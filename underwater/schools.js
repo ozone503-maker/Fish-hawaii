@@ -1,0 +1,220 @@
+// Fish behaviour: boids schools that split and swirl around threats, loose groups,
+// predators on patrol, grazers and fish that rest on the lava.
+import * as THREE from 'three';
+import { SPECIES } from './species.js';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const V = () => new THREE.Vector3();
+
+export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector3(-0.6, 0, 0.15), habitat }) {
+  const fish = [];          // every agent
+  const groups = [];        // schools and groups, each with a home point
+  const threats = new Set();
+  let nextId = 1, time = 0, activity = 1, timeKey = 'day';
+  const cell = 3, grid = new Map();
+  const key = (x, y, z) => ((Math.floor(x / cell) * 73856093) ^ (Math.floor(y / cell) * 19349663) ^ (Math.floor(z / cell) * 83492791));
+
+  function depthOk(sp, y) { return clamp(y, surfaceY - sp.depth[1], surfaceY - sp.depth[0]); }
+
+  function addGroup(spId, { count, center, radius } = {}) {
+    const sp = SPECIES[spId]; if (!sp) throw new Error('Unknown species ' + spId);
+    const n = count ?? Math.round(rand(sp.group[0], sp.group[1]));
+    const home = center ? center.clone() : (habitat ? habitat(spId, sp.depth) : V());
+    if (!center) home.y = clamp(ground(home.x, home.z) + rand(sp.alt[0], sp.alt[1]), surfaceY - sp.depth[1], surfaceY - sp.depth[0]);
+    const grp = { id: groups.length, sp: spId, home: home.clone(), anchor: home.clone(), radius: radius ?? (sp.behavior === 'school' ? 3 + n * 0.08 : 6), swirl: Math.random() < 0.5 ? 1 : -1, members: [], patrol: null, hunt: null };
+    if (sp.behavior === 'patrol') {
+      // a beat along the habitat: a handful of waypoints the predator loops through
+      grp.patrol = []; for (let k = 0; k < 5; k++) { const p = (habitat && !center) ? habitat(spId, sp.depth) : home.clone().add(new THREE.Vector3(rand(-16, 16), 0, rand(-6, 6))); p.y = clamp(ground(p.x, p.z) + rand(sp.alt[0], sp.alt[1]), surfaceY - sp.depth[1], surfaceY - sp.depth[0]); grp.patrol.push(p); }
+      grp.wp = 0; grp.cool = rand(4, 10);
+    }
+    groups.push(grp);
+    const big = rand(0, 1);
+    for (let i = 0; i < n; i++) {
+      const len = sp.behavior === 'school' ? rand(sp.len[0], sp.len[0] + (sp.len[1] - sp.len[0]) * (0.3 + 0.5 * big)) : rand(sp.len[0], sp.len[1]);
+      const p = home.clone().add(new THREE.Vector3(rand(-1, 1), rand(-0.4, 0.4), rand(-1, 1)).multiplyScalar(sp.behavior === 'rest' ? 0 : Math.min(grp.radius, 2.5)));
+      if (sp.behavior === 'rest') p.y = ground(p.x, p.z) + sp.alt[0];
+      const dir = new THREE.Vector3(rand(-1, 1), 0, rand(-1, 1)).normalize();
+      const f = {
+        id: nextId++, sp: spId, S: sp, grp, len, pos: p, vel: dir.clone().multiplyScalar(sp.speed || 0.01), quat: new THREE.Quaternion(),
+        head: dir.clone(), roll: 0, phase: Math.random() * 6.28, panic: 0, state: 'free', restT: rand(0, 6), tint: new THREE.Color(1, 1, 1).multiplyScalar(rand(0.86, 1.08)),
+        yawRest: Math.random() * 6.28
+      };
+      if (spId === 'tako') f.tint.setHSL(rand(0.05, 0.12), rand(0.15, 0.4), rand(0.45, 0.75)).multiplyScalar(1.6);
+      grp.members.push(f); fish.push(f);
+    }
+    return grp;
+  }
+
+  function addThreat(t) { threats.add(t); return () => threats.delete(t); }
+
+  const tmpA = V(), tmpB = V(), tmpC = V(), steer = V(), want = V(), fleeV = V(), up = new THREE.Vector3(0, 1, 0);
+  const eul = new THREE.Euler(0, 0, 0, 'YZX');
+
+  function buildGrid() {
+    grid.clear();
+    for (const f of fish) { if (f.state === 'gone') continue; const k = key(f.pos.x, f.pos.y, f.pos.z); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(f); }
+  }
+  function forNear(p, r, cb) {
+    const n = Math.ceil(r / cell);
+    const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell), cz = Math.floor(p.z / cell);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) {
+      const a = grid.get(((cx + i) * 73856093) ^ ((cy + j) * 19349663) ^ ((cz + k) * 83492791)); if (!a) continue;
+      for (const f of a) cb(f);
+    }
+  }
+
+  function threatList() {
+    const list = [];
+    for (const t of threats) { const p = t.getPosition ? t.getPosition() : t.position; if (p) list.push({ p, r: t.radius ?? 5, s: t.strength ?? 1, src: t.fish }); }
+    for (const g of groups) if (g.hunt) for (const f of g.members) if (f.state === 'free') list.push({ p: f.pos, r: 3.5 + f.len * 6, s: 1.8, src: f });
+    for (const f of fish) if (f.state === 'free' && (f.S.behavior === 'patrol') && !f.grp.hunt) list.push({ p: f.pos, r: 1 + f.len * 2, s: 0.5, src: f });
+    return list;
+  }
+
+  function update(dt) {
+    dt = Math.max(1e-4, Math.min(dt, 0.05)); time += dt;
+    buildGrid();
+    const TL = threatList();
+    // groups: drift homes, run predator logic
+    for (const g of groups) {
+      const sp = SPECIES[g.sp];
+      if (g.patrol) {
+        const lead = g.members.find(m => m.state === 'free'); if (!lead) continue;
+        if (g.hunt) {
+          g.hunt.t -= dt;
+          const tg = g.hunt.target; const c = tg.home;
+          // aim at the school's live centre
+          tmpA.set(0, 0, 0); let n = 0; for (const m of tg.members) if (m.state === 'free') { tmpA.add(m.pos); n++; }
+          if (n) g.home.copy(tmpA.multiplyScalar(1 / n)); else g.home.copy(c);
+          if (g.hunt.t <= 0) { g.hunt = null; g.cool = rand(8, 18); }
+        } else {
+          const wp = g.patrol[g.wp]; g.home.lerp(wp, 1 - Math.exp(-dt * 0.8));
+          if (lead.pos.distanceTo(wp) < 4) g.wp = (g.wp + 1) % g.patrol.length;
+          g.cool -= dt * activity;
+          if (g.cool <= 0) {
+            let best = null, bd = 40;
+            for (const o of groups) if (o !== g && SPECIES[o.sp].behavior === 'school') { const d = o.home.distanceTo(lead.pos); if (d < bd) { bd = d; best = o; } }
+            if (best) g.hunt = { target: best, t: rand(3, 5) }; else g.cool = rand(4, 8);
+          }
+        }
+      } else if (sp.behavior !== 'rest') {
+        // homes wander slowly around their anchor, holding against the current
+        const w = time * 0.05 + g.id * 7.1;
+        g.home.set(g.anchor.x + Math.sin(w) * 4, g.anchor.y + Math.sin(w * 1.7) * 0.6, g.anchor.z + Math.cos(w * 0.8) * 3);
+        g.home.y = clamp(Math.max(g.home.y, ground(g.home.x, g.home.z) + sp.alt[0]), surfaceY - sp.depth[1], surfaceY - sp.depth[0]);
+      }
+    }
+
+    for (const f of fish) {
+      if (f.state !== 'free') continue;
+      const sp = f.S, beh = sp.behavior, g = f.grp;
+      // threats
+      let fear = 0; steer.set(0, 0, 0);
+      const flee = fleeV.set(0, 0, 0);
+      for (const t of TL) {
+        if (t.src === f || (t.src && t.src.grp === g)) continue;
+        if (t.src && SPECIES[t.src.sp].behavior !== 'patrol' && beh !== 'rest') continue; // only predators and outside threats scare
+        tmpA.subVectors(f.pos, t.p); const d = tmpA.length(); const r = t.r * (beh === 'patrol' ? 0.4 : 1);
+        if (d < r && d > 1e-4) {
+          const k = (1 - d / r) * t.s; fear = Math.max(fear, k);
+          tmpA.multiplyScalar(1 / d); flee.addScaledVector(tmpA, k * 2.2);
+          // swirl around the threat so the school wraps around it instead of only bolting
+          tmpB.crossVectors(up, tmpA).multiplyScalar(g.swirl * k * 1.4); flee.add(tmpB);
+        }
+      }
+      f.panic = Math.max(f.panic - dt * 0.6, fear);
+
+      if (beh === 'rest') {
+        if (f.panic > 0.25 && f.restT <= 0) { // dart a short way and settle again
+          f.vel.copy(flee).setY(0).normalize().multiplyScalar(sp.burst); f.restT = 1.5;
+        }
+        f.restT -= dt;
+        if (f.restT > 0.7) { f.pos.addScaledVector(f.vel, dt); f.vel.multiplyScalar(Math.exp(-dt * 3)); }
+        else f.vel.multiplyScalar(0.9);
+        f.pos.y = ground(f.pos.x, f.pos.z) + sp.alt[0] + (sp.flat ? 0 : f.len * 0.12);
+        f.phase += dt * (f.restT > 0.7 ? 14 : 0.6);
+        f.swimAmp = f.restT > 0.7 ? 0.08 : 0.015;
+        if (f.restT <= 0.7) { f.head.set(Math.cos(f.yawRest), 0, Math.sin(f.yawRest)); } else if (f.vel.lengthSq() > 1e-4) f.head.copy(f.vel).normalize();
+        orient(f, dt);
+        continue;
+      }
+
+      // neighbours
+      const rN = beh === 'school' ? 1.6 + f.len * 3 : 2.5 + f.len * 3, sepR = f.len * 1.3 + 0.12;
+      const ali = tmpA.set(0, 0, 0), coh = tmpB.set(0, 0, 0); let na = 0;
+      const sep = want.set(0, 0, 0);
+      forNear(f.pos, rN, o => {
+        if (o === f || o.state !== 'free') return;
+        const dx = f.pos.x - o.pos.x, dy = f.pos.y - o.pos.y, dz = f.pos.z - o.pos.z, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > rN * rN) return;
+        const sr = Math.max(sepR, o.len * 1.3 + 0.12);
+        if (d2 < sr * sr && d2 > 1e-6) { const d = Math.sqrt(d2); const k = (sr - d) / sr; sep.x += dx / d * k; sep.y += dy / d * k * 0.7; sep.z += dz / d * k; }
+        if (o.grp === g) { ali.add(o.vel); coh.add(o.pos); na++; }
+      });
+      const cruise = sp.speed * (beh === 'patrol' && g.hunt ? sp.burst / sp.speed * 0.8 : 1) * (0.6 + 0.4 * activity);
+      if (na) {
+        ali.multiplyScalar(1 / na); coh.multiplyScalar(1 / na).sub(f.pos);
+        const wA = beh === 'school' ? 1.1 : beh === 'hover' ? 0.5 : 0.3, wC = beh === 'school' ? 0.55 : 0.25;
+        steer.addScaledVector(ali.sub(f.vel), wA).addScaledVector(coh, wC);
+      }
+      steer.addScaledVector(sep, beh === 'school' ? 3.2 : 2.2);
+      // home leash: weak inside the group radius, firm outside
+      tmpA.subVectors(g.home, f.pos); const hd = tmpA.length();
+      const leash = beh === 'patrol' ? (g.hunt ? 2.4 : 0.6) : clamp((hd - g.radius) / g.radius, 0, 2) * 0.9 + 0.05;
+      if (hd > 1e-3) steer.addScaledVector(tmpA.multiplyScalar(1 / hd), leash * cruise);
+      // depth band and the bottom
+      const gy = ground(f.pos.x, f.pos.z), alt = f.pos.y - gy;
+      const ahead = tmpC.copy(f.pos).addScaledVector(f.vel, 1.2), gAhead = ground(ahead.x, ahead.z);
+      if (ahead.y < gAhead + sp.alt[0] + f.len * 0.4) steer.y += (gAhead + sp.alt[0] + f.len * 0.4 - ahead.y) * 2.5;
+      if (alt < sp.alt[0]) steer.y += (sp.alt[0] - alt) * 3;
+      if (alt > sp.alt[1] && !f.panic) steer.y -= (alt - sp.alt[1]) * 0.35;
+      const yTop = surfaceY - sp.depth[0], yBot = surfaceY - sp.depth[1];
+      if (f.pos.y > yTop) steer.y -= (f.pos.y - yTop) * 1.5; if (f.pos.y < yBot) steer.y += (yBot - f.pos.y) * 1.5;
+      if (f.pos.y > surfaceY - 0.35) steer.y -= 4;
+      steer.y -= f.vel.y * (beh === 'school' ? 1.6 : 1.0);   // fish swim level unless they mean to climb
+      // grazers nose down to the reef now and then
+      if (beh === 'graze' && Math.sin(time * 0.7 + f.id) > 0.75 && !f.panic) steer.y -= 0.6;
+      // a little wander so nothing moves like clockwork
+      steer.x += Math.sin(time * 0.9 + f.id * 1.7) * 0.25 * cruise; steer.z += Math.cos(time * 0.8 + f.id * 2.3) * 0.25 * cruise; steer.y += Math.sin(time * 0.6 + f.id) * 0.05;
+      // fear
+      if (f.panic > 0) steer.addScaledVector(flee, sp.burst * 1.6);
+
+      f.vel.addScaledVector(steer, dt * (1.5 + f.panic * 3));
+      const maxS = cruise + (sp.burst - cruise) * clamp(f.panic * 1.4, 0, 1);
+      const minS = cruise * 0.35;
+      let s = f.vel.length();
+      if (s > maxS) f.vel.multiplyScalar(maxS / s); else if (s < minS) f.vel.multiplyScalar(minS / Math.max(s, 1e-4));
+      const vy = 0.35 * maxS; if (f.vel.y > vy) f.vel.y = vy; if (f.vel.y < -vy) f.vel.y = -vy;
+      s = f.vel.length();
+      // the current carries everyone a little; fish facing into it hold their place
+      f.pos.addScaledVector(f.vel, dt).addScaledVector(current, dt * 0.25);
+      if (f.pos.y < gy + 0.05) f.pos.y = gy + 0.05;
+      if (s > 1e-4) f.head.lerp(tmpA.copy(f.vel).multiplyScalar(1 / s), 1 - Math.exp(-dt * 6)).normalize();
+      f.phase += dt * (3 + s / f.len * 2.6);
+      f.swimAmp = 0.04 + Math.min(0.1, s / f.len * 0.025);
+      orient(f, dt);
+    }
+  }
+
+  function orient(f, dt) {
+    const h = f.head, yaw = Math.atan2(-h.z, h.x), pitch = Math.asin(clamp(h.y, -0.5, 0.5));
+    const turn = (yaw - (f.lastYaw ?? yaw)); f.lastYaw = yaw;
+    const tw = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1e-3);
+    f.roll += (clamp(-tw * 0.08, -0.5, 0.5) - f.roll) * (1 - Math.exp(-dt * 4));
+    eul.set(f.S.flat ? 0 : f.roll, yaw, f.S.flat ? 0 : pitch, 'YZX'); f.quat.setFromEuler(eul);
+  }
+
+  function nearby(p, r, filter) {
+    const out = [];
+    forNear(p, r, f => { if (f.state !== 'free') return; if (filter?.species && f.sp !== filter.species) return; const d = f.pos.distanceTo(p); if (d <= r) out.push({ id: f.id, species: f.sp, position: f.pos.clone(), velocity: f.vel.clone(), length: f.len, distance: d }); });
+    return out.sort((a, b) => a.distance - b.distance);
+  }
+
+  function setTime(k) {
+    timeKey = k;
+    activity = k === 'night' ? 0.55 : (k === 'dawn' || k === 'dusk') ? 1.1 : 1;
+  }
+
+  return { fish, groups, addGroup, addThreat, update, nearby, setTime, get time() { return time; }, byId: id => fish.find(f => f.id === id) };
+}

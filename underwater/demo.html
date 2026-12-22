@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ka Lae underwater</title>
+<meta name="claude:search" content="A 3D underwater swim-through of the lava ledges off a Hawaiian sea cliff. Swim with a thumb pad, drag to look, and tap fish to learn their Hawaiian names while schools split around you and a giant trevally makes a hunting run. Light shafts, caustics and deep blue water at dawn, day, dusk or night with a dive light.">
+<style>
+  html,body{margin:0;height:100%;background:#021428;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#eaf6ff;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#0b4a72,#021428);z-index:20;transition:opacity .8s}
+  #load h1{font-weight:700;letter-spacing:.04em;margin:0 0 8px;font-size:28px}
+  #load p{opacity:.8;margin:0}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+  #depth{font-size:30px;font-weight:700;line-height:1;text-shadow:0 2px 8px #0008}
+  #depth small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:3px}
+  .sp{flex:1}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;pointer-events:auto;max-width:70%}
+  button{font:600 13px system-ui,sans-serif;color:#eaf6ff;background:#05263fcc;border:1px solid #6fc3ff55;border-radius:18px;padding:8px 12px;backdrop-filter:blur(4px)}
+  button.on{background:#2a8fd0dd;border-color:#bfe6ff}
+  #stick{position:fixed;left:calc(env(safe-area-inset-left) + 24px);bottom:calc(env(safe-area-inset-bottom) + 28px);width:128px;height:128px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff33;z-index:6;touch-action:none}
+  #knob{position:absolute;left:44px;top:44px;width:40px;height:40px;border-radius:50%;background:#ffffff55}
+  #ud{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 30px);display:flex;flex-direction:column;gap:10px;z-index:6}
+  #ud button{width:58px;height:58px;border-radius:50%;font-size:20px;padding:0}
+  #card{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 176px);max-width:420px;margin:auto;background:#031c30e6;border:1px solid #6fc3ff44;border-radius:14px;padding:12px 14px;z-index:7;display:none}
+  #card b{font-size:18px} #card i{opacity:.75} #card p{margin:6px 0 0;font-size:14px;line-height:1.35;opacity:.92}
+  #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 172px);text-align:center;font-size:13px;opacity:.75;z-index:4;pointer-events:none;text-shadow:0 1px 4px #000}
+  #err{position:fixed;left:10px;right:10px;bottom:10px;background:#5a1010e0;padding:10px;border-radius:8px;display:none;z-index:30;font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="load"><h1>Ka Lae</h1><p>Diving in…</p></div>
+<div id="hud">
+  <div id="depth">0.0 m<small>Ka Lae · Tour</small></div>
+  <div class="sp"></div>
+  <div class="btns">
+    <button id="bTour" class="on">Tour</button>
+    <button id="bHunt">Send an ulua</button>
+    <button id="bTime">Day</button>
+    <button id="bTorch" style="display:none">Dive light</button>
+  </div>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="ud"><button id="bUp">▲</button><button id="bDn">▼</button></div>
+<div id="hint">Move with the left pad, drag to look, tap a fish to see what it is</div>
+<div id="card"></div>
+<div id="err"></div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>
