@@ -127,6 +127,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
 .who canvas{width:100%;aspect-ratio:4/5;height:auto;display:block;clip-path:var(--bev6)}
 .who{padding:8px 8px 10px;min-height:0}
 #say{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:240px;transform:translateY(6px);z-index:5;display:flex;align-items:center;gap:8px;max-width:min(92vw,520px);padding:8px 14px 8px 8px;background:rgba(3,16,34,.8);border-radius:14px;font-size:15px;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}#say.on{opacity:1;transform:none}#say canvas{width:40px;height:40px;border-radius:50%;flex:none}#say b{color:#ffd59a;margin-right:2px;flex:none}
+#cut{position:fixed;inset:0;z-index:30;background:#000;display:none;align-items:center;justify-content:center}#cut.on{display:flex}#cut video{width:100%;height:100%;object-fit:cover;object-position:50% 50%}#cut .skip{position:absolute;right:14px;bottom:max(18px,env(safe-area-inset-bottom));padding:8px 14px;border-radius:18px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:600}
 #tsnd{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;z-index:2;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:0;border-radius:24px;background:rgba(3,16,34,.72);color:#fff;font:700 16px/1 inherit;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.4)}#tsnd svg{width:22px;height:22px}#tsnd .on{display:none}#tsnd.live .on{display:inline}#tsnd.live .off{display:none}#title .go{border:0;cursor:pointer;font-family:inherit}
 #title small{margin-top:16px;color:var(--dim);font-size:13px;text-shadow:0 2px 8px #000}
 #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 70%,#0d3a6b,#04142a 70%)}
@@ -152,6 +153,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
   </div>
 </div>
 <button class="tb" id="bCenter" aria-label="Center camera" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Center</span></button>
+<div id="cut"><video id="cutv" playsinline preload="none"></video><span class="skip">Tap to skip</span></div>
 <div id="say" aria-live="polite"></div>
 <div id="toast"></div>
 <div id="bar">
@@ -193,6 +195,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
   <h4>Sound</h4><div class="seg" id="snds"></div>
   <h4>Music</h4><div class="seg" id="musv"></div>
   <h4>Voices</h4><div class="seg" id="vov"></div>
+  <h4>Cut scenes</h4><div class="seg" id="cutsv"></div>
   <h4>Phone motion</h4><div class="seg" id="mots"></div><p class="fact" id="motStat" style="margin:6px 0 0;color:var(--dim);font-size:13px"></p>
   <h4>Fisherman</h4><button class="ghost" id="bWho" style="width:100%">Change fisherman</button>
   <p class="fact" style="margin-top:14px;color:var(--dim)">Drag on the scene to look around. Double tap to recentre. Line is 80 lb (36 kg) mono, so keep drag near a third of that.</p>
@@ -1140,7 +1143,7 @@ function startFight(){const f=G.fish,s=rollSize(f);LINE_BREAK=rod().line*1.15;co
   G.F.d0=G.F.dist;G.fishPos=null;G.phase='fight';showPanel('pFight');$('fightTxt').textContent='Fish on!';G.fightView=G.view;
   if(!G.fishObj){G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}else{const o=G.fishObj;disposeFish(o);G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}
   hint('fight','Crank the reel with your thumb','Clockwise reels in, backwards lets line out. Stop cranking when the line turns red.')}
-function lost(t,sub){MUS.lose();VO.lastAct=U.time.value;if(G.missed){G.missed=false;VO.say('hook_miss',null,{cut:true})}else{VO.flags.add('lost_fish');VO.guess=null;VO.say(G.F&&lbOf(G.F.kg)>=30?'lost_big':'lost',null,{cut:true})}toast(t,sub,3);buzz(200);AU.burst(500,'lowpass',.3,.3);finM.visible=false;retrieve('');G.F=null;G.tens=0}
+function lost(t,sub){MUS.lose();VO.lastAct=U.time.value;if(G.missed){G.missed=false;VO.say('hook_miss',null,{cut:true})}else{VO.flags.add('lost_fish');VO.guess=null;const big=G.F&&lbOf(G.F.kg)>=30,say=()=>VO.say(big?'lost_big':'lost',null,{cut:true});if(G.F&&lbOf(G.F.kg)>=15&&/Snap|lava/.test(t))CUT.play('snap',say,{once:true});else say()}toast(t,sub,3);buzz(200);AU.burst(500,'lowpass',.3,.3);finM.visible=false;retrieve('');G.F=null;G.tens=0}
 /* ---------- crank reel, phone motion, swipe ---------- */
 const crankW=document.createElement('div');crankW.id='crankW';crankW.innerHTML='<canvas id="crank" width="276" height="276"></canvas><em id="crankV"></em>';
 const ccv=crankW.querySelector('canvas'),ccx=ccv.getContext('2d');G.crank=0;G.crankAcc=0;G.crankAng=0;G.reelK=0;G.reel=false;
@@ -1196,7 +1199,7 @@ function land(){MUS.win();const F=G.F;G.phase='trophy';showPanel(null);buzz([30,
   o.position.copy(p);o.quaternion.identity();o.lookAt(p.clone().add(T0));o.rotateZ(Math.PI/2*.97);o.userData.sw.uAmp.value=.02;G.trophy={p,t:0};finM.visible=false;
   const rec=SAVE.log[F.f.id],first=!rec,best=!rec||F.kg>rec.best;showCard(F,first,best)}
 function showCard(F,first,best){const f=F.f,c=$('card');const lb=lbOf(F.kg),inch=F.cm/2.54,trophy=lb>=f.trophy,prized=trophy&&LOC.sig===f.id;
-  const papio=f.id==='ulua'&&lb<10;VO.landed(f,lb,trophy,prized);VO.lastAct=U.time.value;
+  const papio=f.id==='ulua'&&lb<10;VO.lastAct=U.time.value;if(!f.hand&&(prized||(f.id==='ulua'&&lb>=40)))CUT.play('gaff',()=>VO.landed(f,lb,trophy,prized));else VO.landed(f,lb,trophy,prized);
   c.innerHTML=`<h2></h2><h3></h3><div class="sci"></div><div id="bdg"></div><div class="figs"><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div></div><p class="fact"></p><div class="btns" id="cbtns"></div>`;
   c.prepend(artEl(f,false,'cfish'));c.querySelector('h2').textContent=papio?'Pāpio':f.haw;c.querySelector('h3').textContent=papio?'Young ulua, giant trevally':f.eng;c.querySelector('.sci').textContent=f.sci;
   const bs=c.querySelectorAll('.figs b'),sp=c.querySelectorAll('.figs span');bs[0].textContent=`${lb.toFixed(lb<10?1:0)} lb`;sp[0].textContent=` ${F.kg.toFixed(F.kg<2?2:1)} kg`;bs[1].textContent=`${inch.toFixed(0)} in`;sp[1].textContent=` ${Math.round(F.cm)} cm`;
@@ -1297,6 +1300,7 @@ function buildPick(){const g=$('pickGrid');g.innerHTML='';ANGLERS.forEach(a=>{co
   b.innerHTML='<b></b>';if(ARTB[a.id])b.prepend(portrait(a.id,240,300));else{const f=document.createElement('div');f.className='fig';f.innerHTML=`<i class="tr" style="background:${a.shirt}"></i><i class="hd" style="background:${a.skin}"></i>`;b.prepend(f)}
   b.querySelector('b').textContent=a.name;b.onclick=e=>{e.stopPropagation();SAVE.angler=a.id;persist();applyLook(a.id);$('pick').style.display='none';G.picked=true;G.justPicked=true;askMotion();if(VO.ctx&&G.phase!=='title'){VO.hush();VO.say('pick',l=>l.s===a.id,{cut:true,maxWait:5000})}startGame()};g.appendChild(b)})}
 if(SAVE.angler==='dinny')SAVE.angler='ipo';applyLook(SAVE.angler);
+seg($('cutsv'),[['on','On'],['off','Off']],()=>SAVE.cuts===false?'off':'on',k=>{SAVE.cuts=k==='on';persist()});
 seg($('vov'),[['off','Off'],['low','Low'],['med','Med'],['high','High']],()=>SAVE.vo??'med',k=>{SAVE.vo=k;persist();if(VO.ctx)VO.setVol(k)});
 seg($('musv'),[['off','Off'],['low','Low'],['med','Med'],['high','High']],()=>SAVE.music??'med',k=>{SAVE.music=k;persist();if(MUS.ctx)MUS.setVol(k)});
 seg($('mots'),[['on','On'],['off','Off']],()=>MOT.on?'on':'off',k=>{MOT.on=k==='on';SAVE.motion=MOT.on;persist();motStat()});motStat();
@@ -1308,8 +1312,24 @@ $('tgo').addEventListener('click',e=>{e.stopPropagation();startGame()});
 // phones block sound until a tap: this button only turns sound on or off, it never starts the game
 $('tsnd').addEventListener('click',e=>{e.stopPropagation();const v=$('tvid'),b=$('tsnd'),live=!b.classList.contains('live');b.classList.toggle('live',live);b.querySelector('span').textContent=live?'Sound off':'Sound on';b.setAttribute('aria-label',live?'Turn sound off':'Turn sound on');
   if(live){SAVE.snd=true;persist()}AU.on=live;if(live){AU.init();AU.ctx?.resume?.()}if(v){v.muted=!live;if(live){v.removeAttribute('muted');v.volume=1;v.play().catch(()=>{})}}});
-function startGame(){if(G.phase!=='title')return;$('title').style.display='none';const tv=$('tvid');if(tv){tv.pause()}if(!G.picked){buildPick();$('pick').style.display='flex';return}AU.on=SAVE.snd;AU.init();AU.ctx?.resume?.();MUS.init(AU.ctx);VO.init(AU.ctx);VO.sess0=U.time.value;toReady();setTimeout(()=>VO.say(G.justPicked?'pick':'session_start',G.justPicked?l=>l.s===SAVE.angler:null,{maxWait:5000}),900);hint('start','Pick a bait, then hold Cast','Drag the scene to look around');}
+function startGame(){if(G.phase!=='title')return;$('title').style.display='none';const tv=$('tvid');if(tv){tv.pause()}if(!G.picked){buildPick();$('pick').style.display='flex';return}AU.on=SAVE.snd;AU.init();AU.ctx?.resume?.();MUS.init(AU.ctx);VO.init(AU.ctx);VO.sess0=U.time.value;toReady();const opener=()=>setTimeout(()=>VO.say(G.justPicked?'pick':'session_start',G.justPicked?l=>l.s===SAVE.angler:null,{maxWait:5000}),600);CUT.play('intro',opener,{once:true});hint('start','Pick a bait, then hold Cast','Drag the scene to look around');}
 
+/* =================== CUT SCENES (his videos in art/cut/, loaded only when they play) =================== */
+const CUTS={intro:'art/cut/01-ka-lae-flyover.mp4',gaff:'art/cut/02-ulua-cliff-gaff.mp4',snap:'art/cut/03-snapped-line.mp4',payout:'art/cut/04-sunset-payout.mp4',shop:'art/cut/05-bait-shop.mp4'};
+// Wide videos play on desktop and sideways phones. A phone held upright plays only the vertical version:
+// drop NAME-vertical.mp4 into art/video/ (or art/cut/) and it is picked up; until then that scene is skipped upright.
+const CUTNAME={intro:'01-ka-lae-flyover',gaff:'02-ulua-cliff-gaff',snap:'03-snapped-line',payout:'04-sunset-payout',shop:'05-bait-shop'};
+const CUTV={};(async()=>{for(const[k,n]of Object.entries(CUTNAME)){for(const p of['art/cut/','art/video/']){try{const r=await fetch(p+n+'-vertical.mp4',{method:'HEAD',cache:'no-store'});const ct=r.headers.get('content-type')||'';if(r.ok&&/video|octet/.test(ct)){CUTV[k]=p+n+'-vertical.mp4';break}}catch(e){}}}})();
+const cutSrc=k=>innerHeight>innerWidth?(CUTV[k]||null):CUTS[k];
+const CUT={on:false,seen:{},
+  play(k,done,o={}){const el=$('cut'),v=$('cutv');const fin0=()=>{done&&done()};const src=cutSrc(k);if(SAVE.cuts===false||!src||this.on||(o.once&&this.seen[k])){fin0();return false}
+    this.on=true;this.seen[k]=true;VO.hush();let ended=false;
+    const fin=()=>{if(ended)return;ended=true;clearTimeout(this.tm);v.pause();v.removeAttribute('src');v.load();el.classList.remove('on');this.on=false;if(MUS.out)MUS.out.gain.setTargetAtTime(MUS.vol,MUS.ctx.currentTime,.4);fin0()};
+    this.fin=fin;v.onended=fin;v.onerror=fin;this.tm=setTimeout(fin,12000);
+    if(MUS.out)MUS.out.gain.setTargetAtTime(MUS.vol*.15,MUS.ctx.currentTime,.2);
+    v.src=src;v.muted=!SAVE.snd;el.classList.add('on');v.play().catch(()=>{v.muted=true;v.play().catch(fin)});return true},
+  skip(){if(this.on&&this.fin)this.fin()}};
+$('cut').addEventListener('click',e=>{e.stopPropagation();CUT.skip()});
 /* =================== KUDOKEN: shop, session payout, wallet hook =================== */
 // Placeholder for the Kudoken wallet. When the wallet module is ready, set KL.wallet.payout to a function(amount, detail).
 const WALLET={connected:false,payout:null};
@@ -1324,10 +1344,10 @@ function renderShop(){const el=$('shopBody');el.innerHTML='';updKdu();
   h('Rods');RODS.forEach(r=>{const own=SAVE.rods.includes(r.id),use=SAVE.rod===r.id;row(r.name,`${r.note} · breaks at ${r.line} kg`,use?'In use':own?'Use':`${r.price} KDU`,()=>{if(use)return;if(!own){if(!buy(r.price))return;SAVE.rods.push(r.id);VO.say(r.id==='ulua'?'shop_rod_ulua':'shop_rod_biggame',null,{cut:true})}SAVE.rod=r.id;persist();updDrag();renderShop();toast(`${r.name} rigged`,`${r.lb} lb line`)},use||own)});
   h('Bait');PACKS.forEach(([k,q,price])=>{const B=BAITS.find(b=>b[0]===k);row(`${B[1]} × ${q}`,`${B[2]} · you have ${SAVE.bait[k]||0}`,`${price} KDU`,()=>{if(!buy(price))return;VO.say(k==='little'?'shop_little':k==='big'?'shop_big':'shop_bait',null,{cut:true});SAVE.bait[k]=(SAVE.bait[k]||0)+q;persist();updBait();renderShop()})});
   const r=document.createElement('p');r.className='stat';r.textContent=`Live bait: ${SAVE.bait.live||0}. Keep a small fish as live bait from its catch card. Big predators like ulua and ʻōmilu go for it.`;el.append(r)}
-$('bShop').onclick=()=>{renderShop();$('sShop').classList.add('on')};$('xShop').onclick=()=>$('sShop').classList.remove('on');$('sShop').addEventListener('click',e=>{if(e.target.id==='sShop')$('sShop').classList.remove('on')});
+$('bShop').onclick=()=>{CUT.play('shop',()=>{renderShop();$('sShop').classList.add('on')},{once:true})};$('xShop').onclick=()=>$('sShop').classList.remove('on');$('sShop').addEventListener('click',e=>{if(e.target.id==='sShop')$('sShop').classList.remove('on')});
 $('bEnd').onclick=()=>{const t=sessTotals();if(!t.n){VO.say('payout_skunk',null,{cd:20,cut:true});toast('No fish yet','Land a fish before you cash out');return}
   const wKdu=Math.round(t.lb),tK=t.trophies*25,pK=t.prized*500,total=wKdu+tK+pK;
-  VO.say(total>=200?'payout_big':'payout',null,{cut:true,maxWait:4000});
+  CUT.play('payout',()=>VO.say(total>=200?'payout_big':'payout',null,{cut:true,maxWait:4000}));
   SAVE.kdu+=total;SAVE.paid=(SAVE.paid||0)+total;const list=SAVE.session.list.slice();SAVE.session={list:[]};persist();updKdu();updSession();
   try{WALLET.payout&&WALLET.payout(total,{fish:list,lb:t.lb,trophies:t.trophies,prized:t.prized})}catch(e){}
   const c=$('endCard');c.innerHTML='<h2>Session over</h2><h3></h3><div class="figs"><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div></div><p class="fact"></p><button class="big" id="bEndOk">Back to the ledge</button>';
@@ -1462,7 +1482,7 @@ function start(data){
   $('load').style.display='none';$('title').style.display='flex';G.phase='title';showPanel(null);
   frame();
 }
-window.KL={VO,MUS,MOT,onPull,lost,retrieve,wallet:WALLET,TK,startTako,G,setView,applyTime,SAVE,FISH,fishMesh,startGame,toReady,land,startFight,scene,camera,renderer};
+window.KL={CUT,VO,MUS,MOT,onPull,lost,retrieve,wallet:WALLET,TK,startTako,G,setView,applyTime,SAVE,FISH,fishMesh,startGame,toReady,land,startFight,scene,camera,renderer};
 try{window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}catch(e){start({})}
 }
 </script>

@@ -1,39 +1,39 @@
-1. Cinematic aerial flyover of the Big Island of Hawaiʻi at golden hour, Mauna Loa and Mauna Kea in the distance, sweeping south over dry Kaʻū grassland and wind turbines down to the black lava cliffs of Ka Lae, deep blue ocean crashing below, 16:9.
+1. Cinematic aerial flyover of the Big Island of Hawaiʻi at golden hour, Mauna Loa and Mauna Kea in the distance, sweeping south over dry Kaʻū grassland and wind turbines down to the black lava cliffs of Ka Lae, deep blue ocean crashing below, vertical 9:16 phone frame.
 
-2. Ryan, a local shore fisherman [attach Ryan reference], walks across windswept grass to the edge of the black lava cliffs at Ka Lae, heavy surf rod on his shoulder, wind whipping his shirt, ocean far below, cinematic slow push-in, 16:9.
+2. Ryan, a local shore fisherman [attach Ryan reference], walks across windswept grass to the edge of the black lava cliffs at Ka Lae, heavy surf rod on his shoulder, wind whipping his shirt, ocean far below, cinematic slow push-in, vertical 9:16 phone frame.
 
-3. Dave, a shore fisherman [attach Dave reference], walks up to the edge of the black lava cliffs at Ka Lae carrying a cooler and surf rod, stops and squints out at the deep blue water, wind blowing, cinematic, 16:9.
+3. Dave, a shore fisherman [attach Dave reference], walks up to the edge of the black lava cliffs at Ka Lae carrying a cooler and surf rod, stops and squints out at the deep blue water, wind blowing, cinematic, vertical 9:16 phone frame.
 
-4. Skippy, a shore fisherman [attach Skippy reference], strides up to the black lava cliff edge at Ka Lae with a surf rod, grins and looks down at the crashing waves, strong wind, cinematic, 16:9.
+4. Skippy, a shore fisherman [attach Skippy reference], strides up to the black lava cliff edge at Ka Lae with a surf rod, grins and looks down at the crashing waves, strong wind, cinematic, vertical 9:16 phone frame.
 
-5. Ipo [attach Ipo reference] walks up to the edge of the black lava cliffs at Ka Lae with a surf rod, looks out to sea and gives a confident nod, wind blowing, cinematic, 16:9.
+5. Ipo [attach Ipo reference] walks up to the edge of the black lava cliffs at Ka Lae with a surf rod, looks out to sea and gives a confident nod, wind blowing, cinematic, vertical 9:16 phone frame.
 
-6. Inside a small rustic Hawaiian bait shop, wooden counter, buckets and jars labeled Little Buggahs and Big Buggas, live shrimp and crabs, warm afternoon light through the screen door, slow dolly toward the counter, 16:9.
+6. Inside a small rustic Hawaiian bait shop, wooden counter, buckets and jars labeled Little Buggahs and Big Buggas, live shrimp and crabs, warm afternoon light through the screen door, slow dolly toward the counter, vertical 9:16 phone frame.
 
-7. Inside a Hawaiian tackle shop, a wall rack holding three surf fishing rods from basic to heavy-duty, the top rod lit by a spotlight as it unlocks, polished wood and brass details, slow pan across the rack, 16:9.
+7. Inside a Hawaiian tackle shop, a wall rack holding three surf fishing rods from basic to heavy-duty, the top rod lit by a spotlight as it unlocks, polished wood and brass details, slow pan across the rack, vertical 9:16 phone frame.
 
-8. Close-up on a workbench in a Hawaiian tackle shop, spinning and conventional fishing reels lined up, a hand turns the drag knob and line spools tight, shallow depth of field, warm light, 16:9.
+8. Close-up on a workbench in a Hawaiian tackle shop, spinning and conventional fishing reels lined up, a hand turns the drag knob and line spools tight, shallow depth of field, warm light, vertical 9:16 phone frame.
 
-9. Ka Lae, South Point, Hawaiʻi: black lava sea cliffs about 40 feet high, a wooden ladder and fishing hoist bolted to the edge, constant strong wind, wind turbines on the grassy plain behind, deep cobalt water with a fast current, cinematic wide shot, 16:9.
+9. Ka Lae, South Point, Hawaiʻi: black lava sea cliffs about 40 feet high, a wooden ladder and fishing hoist bolted to the edge, constant strong wind, wind turbines on the grassy plain behind, deep cobalt water with a fast current, cinematic wide shot, vertical 9:16 phone frame.
 
-10. Opihikao on the Puna coast of Hawaiʻi: rugged black pāhoehoe lava shoreline, coconut palms, turquoise water breaking over a shallow reef, parrotfish visible in the clear shallows, morning light, cinematic, 16:9.
+10. Opihikao on the Puna coast of Hawaiʻi: rugged black pāhoehoe lava shoreline, coconut palms, turquoise water breaking over a shallow reef, parrotfish visible in the clear shallows, morning light, cinematic, vertical 9:16 phone frame.
 
-11. Makuʻu on the Puna coast of Hawaiʻi: low black lava sea cliffs, white surf exploding against the rocks, silver ʻōmilu bluefin trevally flashing in the whitewater below, overcast tropical sky, cinematic, 16:9.
+11. Makuʻu on the Puna coast of Hawaiʻi: low black lava sea cliffs, white surf exploding against the rocks, silver ʻōmilu bluefin trevally flashing in the whitewater below, overcast tropical sky, cinematic, vertical 9:16 phone frame.
 
-12. Hilo Bay, Hawaiʻi: the long rock breakwall, Mauna Kea in the background, Coconut Island and palm trees, gentle surf rolling onto a dark sand beach, a school of moi in the shallow wash, soft rain clouds, cinematic, 16:9.
+12. Hilo Bay, Hawaiʻi: the long rock breakwall, Mauna Kea in the background, Coconut Island and palm trees, gentle surf rolling onto a dark sand beach, a school of moi in the shallow wash, soft rain clouds, cinematic, vertical 9:16 phone frame.
 
-13. Laupāhoehoe Point on the Hāmākua coast of Hawaiʻi: lava point jutting into big blue swell, tall green sea cliffs behind, ironwood trees, huge waves crashing over black rocks, dramatic light, cinematic, 16:9.
+13. Laupāhoehoe Point on the Hāmākua coast of Hawaiʻi: lava point jutting into big blue swell, tall green sea cliffs behind, ironwood trees, huge waves crashing over black rocks, dramatic light, cinematic, vertical 9:16 phone frame.
 
-14. Kawaihae on the Kohala coast of Hawaiʻi: harbor jetty of black boulders, dry golden hills, Puʻukoholā Heiau on the hill, calm clear water over a reef, unicornfish kala grazing on the reef, sunny, cinematic, 16:9.
+14. Kawaihae on the Kohala coast of Hawaiʻi: harbor jetty of black boulders, dry golden hills, Puʻukoholā Heiau on the hill, calm clear water over a reef, unicornfish kala grazing on the reef, sunny, cinematic, vertical 9:16 phone frame.
 
-15. Slow motion: a fisherman on the black lava cliffs at Ka Lae hauls a giant silver ulua giant trevally up the cliff face with a rope gaff, spray flying, the fish's silver flank flashing in the sun, triumphant, cinematic, 16:9.
+15. Slow motion: a fisherman on the black lava cliffs at Ka Lae hauls a giant silver ulua giant trevally up the cliff face with a rope gaff, spray flying, the fish's silver flank flashing in the sun, triumphant, cinematic, vertical 9:16 phone frame.
 
-16. A big Hawaiian reef fish hangs from a hanging scale on a lava rock ledge, the needle swings and settles, a fisherman grins beside it, quick punchy shot, 16:9.
+16. A big Hawaiian reef fish hangs from a hanging scale on a lava rock ledge, the needle swings and settles, a fisherman grins beside it, quick punchy shot, vertical 9:16 phone frame.
 
-17. Underwater dive down a Hawaiian lava reef, light rays through clear water, the camera finds a tako octopus tucked in a lava hole, its skin shifting color, 16:9.
+17. Underwater dive down a Hawaiian lava reef, light rays through clear water, the camera finds a tako octopus tucked in a lava hole, its skin shifting color, vertical 9:16 phone frame.
 
-18. Close-up of hands hooking a small live reef fish onto a big circle hook, then casting it off the black lava cliff into the deep blue water, 16:9.
+18. Close-up of hands hooking a small live reef fish onto a big circle hook, then casting it off the black lava cliff into the deep blue water, vertical 9:16 phone frame.
 
-19. A surf rod bends hard on the Ka Lae cliffs, the reel screams, the line snaps and whips back in the wind, the fisherman drops his head, a huge shadow disappears in the deep water below, cinematic, 16:9.
+19. A surf rod bends hard on the Ka Lae cliffs, the reel screams, the line snaps and whips back in the wind, the fisherman drops his head, a huge shadow disappears in the deep water below, cinematic, vertical 9:16 phone frame.
 
-20. Sunset on the Ka Lae cliffs, a cooler of fish being weighed one by one on a scale, a glowing gold KDU coin total counts up on screen, warm celebratory light, 16:9.
+20. Sunset on the Ka Lae cliffs, a cooler of fish being weighed one by one on a scale, a glowing gold KDU coin total counts up on screen, warm celebratory light, vertical 9:16 phone frame.
