@@ -431,7 +431,10 @@ const headlamp=new THREE.SpotLight(0xfff2d8,0,60,.42,.6,1.2);scene.add(headlamp,
 /* ---------- ocean ---------- */
 const WAVES=[[-.6,-.8,92,1.05],[-1,-.15,57,.58],[-.8,-.62,31,.33],[-.25,-1,19,.2],[-1,.35,11,.1],[-.5,-.9,6.3,.05]].map(w=>{const l=Math.hypot(w[0],w[1]);return new THREE.Vector4(w[0]/l,w[1]/l,w[2],w[3])});
 const SEA={amp:1};
-function waveH(x,z,t){let h=0;for(const w of WAVES){const k=TAU/w.z,c=Math.sqrt(9.81/k);h+=w.w*SEA.amp*Math.sin(k*(w.x*x+w.y*z-c*t))}return h}
+// Ka Lae has no beach: swells don't break, they reflect off the lava wall, so the sea rises and drops along the cliff
+const WALL_GAIN=.5;
+function wallK(x,z){const gx=(x-FN.x0)/FN.cell,gz=(z-FN.z0)/FN.cell;if(gx<0||gz<0||gx>=FN.n||gz>=FN.n)return 0;const d=clamp(-fieldAt(FN,x,z).d,0,64);return Math.exp(-d/9)}
+function waveH(x,z,t){let h=0;for(const w of WAVES){const k=TAU/w.z,c=Math.sqrt(9.81/k);h+=w.w*SEA.amp*Math.sin(k*(w.x*x+w.y*z-c*t))}return h*(1+WALL_GAIN*wallK(x,z))}
 const AMP_SUM=WAVES.reduce((a,w)=>a+w.w,0);
 // shore distance texture (metres of open water, 0..64)
 const distTex=(()=>{const n=FN.n,data=new Uint8Array(n*n*4);for(let c=0;c<n*n;c++){const d=clamp(-FN.sd[c],0,64);data[c*4]=Math.round(d*3.98);data[c*4+3]=255}const t=new THREE.DataTexture(data,n,n);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t})();
@@ -442,18 +445,19 @@ const waterU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{
   uDeep:{value:new THREE.Color()},uShallow:{value:new THREE.Color()},uFoam:{value:new THREE.Color()},uUnder:{value:new THREE.Color()},
   uDist:{value:distTex},uRect:{value:new THREE.Vector4(FN.x0,FN.z0,FN.n*FN.cell,FN.n*FN.cell)},uNight:{value:0}}]);
 const waterMat=new THREE.ShaderMaterial({uniforms:waterU,fog:true,side:THREE.DoubleSide,
-  vertexShader:`uniform float uTime;uniform vec4 uW[6];uniform float uAmp;varying vec3 vW;varying vec3 vN;varying float vH;
+  vertexShader:`uniform float uTime;uniform vec4 uW[6];uniform float uAmp;uniform sampler2D uDist;uniform vec4 uRect;varying vec3 vW;varying vec3 vN;varying float vH;varying float vRise;
   #include <fog_pars_vertex>
   void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;vec3 T=vec3(1.,0.,0.),B=vec3(0.,0.,1.),o=vec3(0.);
    float dc=length(p.xz-cameraPosition.xz);float fs=1.-smoothstep(900.,4000.,dc);
-   for(int i=0;i<6;i++){vec4 w=uW[i];float k=6.2831853/w.z;float c=sqrt(9.81/k);vec2 d=w.xy;float a=w.w*uAmp*(i>1?fs:1.);
-    float f=k*(dot(d,p.xz)-c*uTime);float qa=a*1.3;float s=sin(f),co=cos(f);
+   vec2 wuv=(p.xz-uRect.xy)/uRect.zw;float wsd=64.;if(wuv.x>0.&&wuv.x<1.&&wuv.y>0.&&wuv.y<1.)wsd=texture2D(uDist,wuv).r*64.2;float wall=exp(-wsd/9.);float rise=0.;
+   for(int i=0;i<6;i++){vec4 w=uW[i];float k=6.2831853/w.z;float c=sqrt(9.81/k);vec2 d=w.xy;float a=w.w*uAmp*(i>1?fs:1.)*(1.+0.5*wall);
+    float f=k*(dot(d,p.xz)-c*uTime);float qa=a*1.3*(1.-wall);rise-=a*k*c*cos(f);float s=sin(f),co=cos(f);
     o+=vec3(d.x*qa*co,a*s,d.y*qa*co);T+=vec3(-d.x*d.x*qa*k*s,d.x*a*k*co,-d.x*d.y*qa*k*s);B+=vec3(-d.x*d.y*qa*k*s,d.y*a*k*co,-d.y*d.y*qa*k*s);}
-   p+=o;vH=o.y;vN=normalize(cross(B,T));vW=p;vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;
+   p+=o;vH=o.y;vRise=rise;vN=normalize(cross(B,T));vW=p;vec4 mvPosition=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;
    #include <fog_vertex>
   }`,
   fragmentShader:`uniform samplerCube uEnv;uniform vec3 uSunDir,uSunCol,uDeep,uShallow,uFoam,uUnder;uniform float uTime,uNight;uniform sampler2D uDist;uniform vec4 uRect;
-  varying vec3 vW;varying vec3 vN;varying float vH;
+  varying vec3 vW;varying vec3 vN;varying float vH;varying float vRise;
   #include <fog_pars_fragment>
   ${NOISE_GLSL}
   float rip(vec2 p){return vn(p*.55+vec2(uTime*.5,uTime*.3))*.6+vn(p*1.4-vec2(uTime*.7,-uTime*.45))*.3+vn(p*3.3+uTime)*.1;}
@@ -474,6 +478,8 @@ const waterMat=new THREE.ShaderMaterial({uniforms:waterU,fog:true,side:THREE.Dou
     float surge=smoothstep(.2,1.7,vH);float sf=1.-smoothstep(0.,1.2+surge*6.,sd);
     float foam=clamp(sf*smoothstep(.3,.85,fn+sf*.55+surge*.35),0.,1.);
     foam+=smoothstep(1.4,2.4,vH)*smoothstep(.5,.85,fn)*.7*(1.-sf);
+    float wallF=1.-smoothstep(0.,7.,sd);float drain=wallF*smoothstep(.05,.7,-vRise);
+    foam+=drain*smoothstep(.2,.7,fn+.35*wallF)*.95;foam+=wallF*smoothstep(.3,1.,vRise)*smoothstep(.4,.8,fn)*.35;
     col=mix(col,uFoam,clamp(foam,0.,1.)*.8);
    }else{
     vec3 vd=-V;float win=smoothstep(.6,.72,vd.y);col=mix(uUnder*.55,uUnder*2.6+uSunCol*.08,win);
@@ -1170,7 +1176,7 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
 function startGaff(){G.phase='gaff';G.gaffMiss=0;showPanel('pGaff');$('gaffTxt').textContent=G.spot==='waa'?'Fish alongside the waʻa. Tap Gaff as the swell rolls it up into the green.':'The fish is at the foot of the cliff. Tap Gaff when the swell lifts it into the green.';G.reel=false;hint('gaff','Time the swell','The green band is the top of the wave')}
 function gaffStep(dt){const F=G.F,inCanoe=G.spot==='waa';const t=U.time.value;
   const base=inCanoe?G.canoe.clone().addScaledVector(T0,1.6):A.clone().addScaledVector(N0,faceOff(0,s0,Gs(C0.x,C0.z))+2.2);
-  const wy=waveH(base.x,base.z,t);G.swellN=clamp((wy/(AMP_SUM*SEA.amp)+1)/2,0,1);$('swellB').style.bottom=`calc(${(G.swellN*100).toFixed(1)}% - 3px)`;
+  const wy=waveH(base.x,base.z,t);G.swellN=clamp((wy/(AMP_SUM*SEA.amp*1.5)+1)/2,0,1);$('swellB').style.bottom=`calc(${(G.swellN*100).toFixed(1)}% - 3px)`;
   const p=base.clone();p.y=wy-.15+Math.sin(t*9)*.08;G.fishPos.lerp(p,1-Math.exp(-dt*3));G.lineTarget=G.fishPos;G.tens=4+Math.sin(t*7)*2;
   const o=G.fishObj;if(o){o.position.copy(G.fishPos);o.userData.sw.uPh.value+=dt*14;o.userData.sw.uAmp.value=.1}
   if(rnd()<dt*4)splash(G.fishPos.x,G.fishPos.z,.35);
@@ -1337,7 +1343,12 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
   birds.forEach(b=>{const a=t*b.sp+b.ph;b.b.position.set(A.x+30+Math.cos(a)*b.r,b.h+Math.sin(a*1.7)*4,A.z+Math.sin(a)*b.r);b.b.rotation.set(0,-a,Math.sin(a*1.3)*.25)});
   if(SAVE.tod==='night')light.material.emissiveIntensity=Math.sin(t*1.2)>.6?4:.15;
   // waves smashing the cliff
-  let surf=0;for(const im of impacts){const h=waveH(im.x,im.z,t);if(im.prev<.75*SEA.amp&&h>=.75*SEA.amp){const pw=clamp((h-.5)/1.5,.2,1.3)*SEA.amp;const dist=camera.position.distanceTo(v3(im.x,0,im.z));if(dist<260){for(let k=0;k<26*pw;k++){SP.emit(im.x+(rnd()-.5)*3,h,im.z+(rnd()-.5)*3,im.nx*(rnd()*2)+(rnd()-.5),3+rnd()*9*pw,im.nz*(rnd()*2)+(rnd()-.5),.6+rnd()*1.4)}}surf+=pw*clamp(1-dist/200,0,1)*.25;if(Math.abs(im.ds)<30)AU.thump(pw*clamp(1-dist/120,.05,1)*.5)}im.prev=h}
+  // sea surging up the lava wall and draining off it (no breaking waves at Ka Lae)
+  let surf=0;const PK=AMP_SUM*SEA.amp;for(const im of impacts){const h=waveH(im.x,im.z,t),rising=h>im.prev;const dist=camera.position.distanceTo(v3(im.x,0,im.z)),near=dist<260;
+    if(rising&&im.prev<.35*PK&&h>=.35*PK&&near){const pw=clamp(SEA.amp,.3,1.3);for(let k=0;k<6*pw;k++)SP.emit(im.x-im.nx*.3+(rnd()-.5)*3,h,im.z-im.nz*.3+(rnd()-.5)*3,im.nx*rnd()*.3,.8+rnd()*1.6*pw,im.nz*rnd()*.3,.5+rnd()*.8)}
+    if(!rising&&im.up&&im.prev>.45*PK){const pw=clamp(im.prev/PK,.3,1.4);im.pour=1.1+pw*.6;im.py=im.prev;im.pw=pw;surf+=pw*clamp(1-dist/200,0,1)*.18;if(Math.abs(im.ds)<30)AU.thump(pw*clamp(1-dist/120,.05,1)*.22)}
+    if(im.pour>0){im.pour-=dt;if(near){const tx=-im.nz,tz=im.nx;const n=dt*55*im.pw;for(let k=0;k<n||rnd()<n-k;k++){const sp=(rnd()-.5)*4.4,y=Math.max(h,im.py-im.pour*.2)+.2+rnd()*1.3;SP.emit(im.x-im.nx*.45+tx*sp,y,im.z-im.nz*.45+tz*sp,im.nx*(.25+rnd()*.6),-rnd()*.5,im.nz*(.25+rnd()*.6),.35+rnd()*.7);if(k>40)break}}}
+    im.up=rising;im.prev=h}
   SP.update(dt,UW.wind.value);
   AU.frame(dt,under,Math.min(surf,.4),G.phase==='fight'&&G.slip>0?.06+.04*Math.sin(t*40):0);
   if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('on')}
