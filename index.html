@@ -23,6 +23,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
 .tb{background:var(--panel);min-height:44px;padding:0 12px;clip-path:var(--bev6);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .tb svg{width:18px;height:18px;flex:none}
+#bCenter{position:fixed;right:10px;top:46%;z-index:6;min-height:48px;padding:0 14px;opacity:.92}
+#bCenter.off{opacity:.55}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:5;pointer-events:none}
 .panel{display:none;width:min(560px,100%);background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 2px,transparent 2px 4px),var(--panel);clip-path:var(--bevel);padding:12px;pointer-events:auto}
 .panel.on{display:block}
@@ -147,6 +149,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
     <button class="tb" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </div>
 </div>
+<button class="tb" id="bCenter" aria-label="Center camera" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Center</span></button>
 <div id="toast"></div>
 <div id="bar">
   <div class="panel" id="pReady">
@@ -156,14 +159,14 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
   </div>
   <div class="panel" id="pWait">
     <div class="stat" id="waitTxt"></div>
-    <div class="row crow" style="margin:0"><div class="cside"><button class="big alt" id="bStrike" style="display:none">STRIKE!</button><div class="chint" id="waitHint">Swipe up or flick the phone to twitch the bait. Circle your thumb on the reel to reel in.</div></div><div class="cslot" id="slotW"></div></div>
+    <div class="row crow" style="margin:0"><div class="cside"><button class="big alt" id="bStrike" style="display:none">STRIKE!</button><div class="chint" id="waitHint">Swipe up or flick the phone to twitch the bait. Circle your thumb clockwise on the reel to reel in, backwards to let line out.</div></div><div class="cslot" id="slotW"></div></div>
   </div>
   <div class="panel" id="pFight">
     <div class="meter"><span>Tension</span><div class="track"><i id="tens"></i><b id="dragMark"></b></div><em id="tensV">0 kg</em></div>
     <div class="meter"><span>Fish</span><div class="track"><i id="stam" style="background:var(--gold)"></i></div><em id="lineV">0 m</em></div>
     <div class="stat" id="fightTxt" style="min-height:22px"></div>
     <div class="row"><button class="ghost" id="dragDn" aria-label="Less drag">Drag −</button><span id="dragV" style="flex:1;text-align:center;font-weight:600">Drag 12 kg</span><button class="ghost" id="dragUp" aria-label="More drag">Drag +</button></div>
-    <div class="row crow" style="margin:0"><div class="cside"><div class="chint" id="fightHint">Crank the reel: circle your thumb on it. Faster circles reel faster.</div><div class="chint" id="pullHint">Pull the phone up, or swipe up, to pump the rod</div></div><div class="cslot" id="slotF"></div></div>
+    <div class="row crow" style="margin:0"><div class="cside"><div class="chint" id="fightHint">Crank clockwise to reel in, faster circles reel faster. Crank backwards to give line.</div><div class="chint" id="pullHint">Pull the phone up, or swipe up, to pump the rod</div></div><div class="cslot" id="slotF"></div></div>
   </div>
   <div class="panel" id="pGaff">
     <div class="row" style="flex-wrap:nowrap;margin:0;align-items:stretch">
@@ -1041,17 +1044,18 @@ function startFight(){const f=G.fish,s=rollSize(f);LINE_BREAK=rod().line*1.15;co
   G.F={f,kg:s.kg,cm:s.cm,stam:1,dist:Math.max(G.hook.distanceTo(tip),2),depth:G.hookDepth,lat:0,run:false,runT:0,runMul:1,jumping:0,slack:0,rock:0,shark:-1,t:0,base:f.pow*(trophyFish?1.25:1)*(2+2.3*Math.pow(s.kg,.72)),spike:0,trophyFish};
   G.F.d0=G.F.dist;G.fishPos=null;G.phase='fight';showPanel('pFight');$('fightTxt').textContent='Fish on!';G.fightView=G.view;
   if(!G.fishObj){G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}else{const o=G.fishObj;disposeFish(o);G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}
-  hint('fight','Crank the reel with your thumb','Faster circles reel faster. Stop cranking when the line turns red.')}
+  hint('fight','Crank the reel with your thumb','Clockwise reels in, backwards lets line out. Stop cranking when the line turns red.')}
 function lost(t,sub){MUS.lose();toast(t,sub,3);buzz(200);AU.burst(500,'lowpass',.3,.3);finM.visible=false;retrieve('');G.F=null;G.tens=0}
 /* ---------- crank reel, phone motion, swipe ---------- */
 const crankW=document.createElement('div');crankW.id='crankW';crankW.innerHTML='<canvas id="crank" width="276" height="276"></canvas><em id="crankV"></em>';
 const ccv=crankW.querySelector('canvas'),ccx=ccv.getContext('2d');G.crank=0;G.crankAcc=0;G.crankAng=0;G.reelK=0;G.reel=false;
 let cdrag=null;const CLOG=[];
 ccv.addEventListener('pointerdown',e=>{e.preventDefault();ccv.setPointerCapture(e.pointerId);const r=ccv.getBoundingClientRect();cdrag={cx:r.left+r.width/2,cy:r.top+r.height/2,a:null};cmove(e)});
-function cmove(e){if(!cdrag)return;const dx=e.clientX-cdrag.cx,dy=e.clientY-cdrag.cy;if(dx*dx+dy*dy<64){cdrag.a=null;return}const a=Math.atan2(dy,dx);if(cdrag.a!==null){let d=a-cdrag.a;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;G.crankAcc+=d;CLOG.push([performance.now(),Math.abs(d)])}cdrag.a=a}
+function cmove(e){if(!cdrag)return;const dx=e.clientX-cdrag.cx,dy=e.clientY-cdrag.cy;if(dx*dx+dy*dy<64){cdrag.a=null;return}const a=Math.atan2(dy,dx);if(cdrag.a!==null){let d=a-cdrag.a;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;G.crankAcc+=d;CLOG.push([performance.now(),d])}cdrag.a=a}
 ccv.addEventListener('pointermove',cmove);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>ccv.addEventListener(ev,()=>{cdrag=null}));
 function crankStep(dt){const now=performance.now();while(CLOG.length&&now-CLOG[0][0]>400)CLOG.shift();let sum=0;for(const e of CLOG)sum+=e[1];const inst=sum/TAU/.4;G.crankAng+=G.crankAcc;G.crankAcc=0;G.crank+=(inst-G.crank)*(1-Math.exp(-dt*12));
-  G.reelK=clamp(G.crank/2.2,0,1.5);G.reel=G.reelK>.12;
+  G.reelK=clamp(G.crank/2.2,0,1.5);G.reel=G.reelK>.12;G.outK=clamp(-G.crank/2.2,0,1.5);G.out=G.outK>.12;
+  if(G.out&&!G.outHint&&['sink','wait','fight','retrieve'].includes(G.phase)){G.outHint=1;hint('lineout','Letting line out','Crank backwards gives line. Crank forwards reels in.')}
   if(G.reel&&G.phase==='bite'){strike()}else if(G.reel&&['sink','wait'].includes(G.phase))retrieve('Reeling in');
   drawCrank()}
 function drawCrank(){const c=ccx,W=276,m=W/2;c.clearRect(0,0,W,W);
@@ -1067,7 +1071,8 @@ function drawCrank(){const c=ccx,W=276,m=W/2;c.clearRect(0,0,W,W);
   // bail ring hint arrows
   c.strokeStyle=G.reel?'rgba(70,211,154,.9)':'rgba(255,255,255,.25)';c.lineWidth=5;c.beginPath();c.arc(m,m,104,-2.4,-.8);c.stroke();
   c.fillStyle=c.strokeStyle;const ex=m+104*Math.cos(-.8),ey=m+104*Math.sin(-.8);c.beginPath();c.moveTo(ex+10,ey-6);c.lineTo(ex-4,ey-12);c.lineTo(ex-2,ey+6);c.fill();
-  crankW.querySelector('em').textContent=G.reel?`${(G.crank).toFixed(1)} turns/s`:'Crank me'}
+  c.strokeStyle=G.out?'rgba(255,150,70,.95)':'rgba(255,255,255,.12)';c.beginPath();c.arc(m,m,104,.8,2.4);c.stroke();c.fillStyle=c.strokeStyle;const fx=m+104*Math.cos(.8),fy=m+104*Math.sin(.8);c.beginPath();c.moveTo(fx+10,fy+6);c.lineTo(fx-4,fy+12);c.lineTo(fx-2,fy-6);c.fill();
+  const em=crankW.querySelector('em');em.textContent=G.reel?`Reeling in · ${(G.crank).toFixed(1)} turns/s`:G.out?'Line out':'Crank me';em.style.color=G.out?'#ffa45a':''}
 const _showPanel=showPanel;showPanel=function(id){_showPanel(id);const slot=id==='pWait'?$('slotW'):id==='pFight'?$('slotF'):null;if(slot&&crankW.parentNode!==slot)slot.appendChild(crankW)};
 // pull-up: phone motion or swipe up
 const MOT={seen:false,events:0,last:0,on:SAVE.motion!==false};
@@ -1128,6 +1133,7 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
   if(force>G.drag){tens=G.drag;slip=vAway*(1-G.drag/force*.4);F.dist+=slip*dt;if(G.reel)F.dist-=.15*k*dt}
   else{tens=force*(.8+.32*k1)+1.2*k1+(F.pump>0?force*.35:0);if(G.reel)F.dist-=(inCanoe?2:rod().reel)*k*(1-.6*force/Math.max(G.drag,1))*dt;else F.dist+=vAway*.18*dt}
   if(F.spike>0){F.spike-=dt;tens=Math.max(tens,Math.min(force*1.35,G.drag*1.3))}
+  if(G.out){const k=Math.min(G.outK,1.3);F.dist+=k*5*dt;tens*=1-.65*Math.min(k,1)}
   if(F.jumping>0){F.jumping-=dt;tens=G.reel?Math.max(tens*2.1,G.drag*1.6):tens*.3;if(G.reel){F.jbad=(F.jbad||0)+dt;if(F.jbad>.85&&rnd()<.3)return lost('It threw the hook on the jump','Stop cranking while it is in the air.')}}else F.jbad=0;
   F.stam=clamp(F.stam-tens*dt/(F.kg*3.8+12)+(tens<force*.3?dt*.01:0),0,1);
   // geometry
@@ -1185,6 +1191,8 @@ function camGoal(dt){const t=U.time.value,inCanoe=G.spot==='waa',c=G.canoe;const
     case'drone':{const a=t*.04,base=inCanoe?A.clone().lerp(c,.5):A.clone().addScaledVector(N0,30);cp.copy(base).add(v3(Math.cos(a)*170,95,Math.sin(a)*170));ct.copy(base);break}
   }}
 let lookDrag=null,lastTap=0;
+const bCenter=$('bCenter');bCenter.onclick=e=>{e.stopPropagation();G.yaw=G.pitch=0;buzz&&buzz(15)};bCenter.addEventListener('pointerdown',e=>e.stopPropagation());
+function centerBtn(){const show=!['title','load'].includes(G.phase)&&!($('pick')&&getComputedStyle($('pick')).display!=='none');bCenter.style.display=show?'flex':'none';bCenter.classList.toggle('off',Math.abs(G.yaw||0)<.02&&Math.abs(G.pitch||0)<.02)}
 renderer.domElement.addEventListener('pointerdown',e=>{lookDrag={x:e.clientX,y:e.clientY,yaw:G.yaw,pitch:G.pitch};const n=performance.now();if(n-lastTap<300){G.yaw=G.pitch=0}lastTap=n;if(G.phase==='title')startGame()});
 addEventListener('pointermove',e=>{if(!lookDrag)return;G.yaw=clamp(lookDrag.yaw-(e.clientX-lookDrag.x)*.005,-1.6,1.6);G.pitch=clamp(lookDrag.pitch-(e.clientY-lookDrag.y)*.004,-.7,.7)});
 addEventListener('pointerup',()=>lookDrag=null);addEventListener('pointercancel',()=>lookDrag=null);
@@ -1282,7 +1290,7 @@ let tkLast=0;function takoFrame(ts){if(!TK.on)return;requestAnimationFrame(takoF
 /* =================== MAIN LOOP =================== */
 const clock=new THREE.Clock();let frames=0,acc=0,autoQ=false,lastY=0;
 const tq=new THREE.Quaternion(),M4=new THREE.Matrix4();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05)*(window.KL.ts||1);U.time.value+=dt;const t=U.time.value;crankStep(dt);MUS.set(G.phase==='bite'?.22:G.phase==='gaff'?.95:G.phase==='fight'&&G.F?.32+.66*clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1):0);waterU.uTime.value=t;waterU.uAmp.value=SEA.amp;
+let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05)*(window.KL.ts||1);U.time.value+=dt;const t=U.time.value;crankStep(dt);if((U.time.value*4|0)!==(t0c||0)){t0c=U.time.value*4|0;centerBtn()}MUS.set(G.phase==='bite'?.22:G.phase==='gaff'?.95:G.phase==='fight'&&G.F?.32+.66*clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1):0);waterU.uTime.value=t;waterU.uAmp.value=SEA.amp;
   // phases
   if(G.phase==='charge'){G.power+=G.pdir*dt*.85;if(G.power>1){G.power=1;G.pdir=-1}if(G.power<0){G.power=0;G.pdir=1}pwEl.style.width=(G.power*100)+'%'}
   if(G.phase==='fly'){G.flyT+=dt/1.3;const k=Math.min(1,G.flyT);G.hook.lerpVectors(G.flyFrom,G.flyTo,k);G.hook.y+=Math.sin(k*Math.PI)*(10+G.castDist*.18)-k*0;G.lineTarget=G.hook;if(k>=1)landed()}
@@ -1297,8 +1305,13 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
       for(let i=0;i<G.nib.length;i++)if(t>G.nib[i]){G.nib.splice(i,1);AU.bell(.35);G.nibble=.25;buzz(15);break}
       if(t>G.biteAt){G.phase='bite';G.biteEnd=t+(G.fish&&G.fish.kg[1]<3?4:4.5);$('bStrike').style.display='';$('bStrike').classList.add('hot');$('pWait').classList.add('biting');document.body.classList.add('biteflash');toast('Fish on the bait!','Tap anywhere, swipe up, pull the phone up or crank',2.2);AU.bell(1);buzz([120,60,120,60,120,60,200]);G.lastBuzz=t;hint('strike','The bell! Strike now',MOT.seen&&MOT.on?'Pull the phone up sharply, swipe up, or tap Strike':'Swipe up or tap Strike')}}
     else{if(rnd()<dt*6)AU.bell(.6);if(t-G.lastBuzz>1.1){G.lastBuzz=t;buzz([90,50,90])}if(t>G.biteEnd){endBiteFx();useBait();lost('Missed it','The fish stole the bait. Next time tap anywhere when the bell rings.')}}}
+  if(G.out&&(G.phase==='wait'||G.phase==='sink')){const k=Math.min(G.outK,1.3);
+    if(G.spot==='waa'){if(G.phase==='wait')G.hookDepth=Math.min(G.bottom-1,G.hookDepth+k*2*dt)}
+    else{const h=v3(G.hook.x-A.x,0,G.hook.z-A.z);if(G.castDist<130&&h.lengthSq()>1){const st=k*3*dt;h.normalize();G.hook.addScaledVector(h,st);G.castDist+=st;G.bottom=bottomAt(G.castDist);if(G.depth==='bottom'||G.depth==='mid')setTarget()}
+      if(G.phase==='wait')G.hookDepth=Math.min(G.depth==='bottom'?G.target:G.bottom-1,G.hookDepth+k*.8*dt)}
+    if(Math.random()<dt*10)AU.click()}
   if(G.nibble>0)G.nibble-=dt;
-  if(G.phase==='retrieve'){const to=v3().subVectors(tip,G.hook);const d=to.length();G.rt=(G.rt||0)+dt;G.idle=G.reel?0:(G.idle||0)+dt;const sp=G.reel?(G.spot==='waa'?7:13)*Math.min(1.3,G.reelK):(G.idle>1?(G.spot==='waa'?2.5:4):0);G.hook.addScaledVector(to.normalize(),Math.min(d,dt*sp));if(G.spot!=='waa'&&d>14){const wy=waveH(G.hook.x,G.hook.z,t);G.hook.y=Math.min(G.hook.y+dt*1.6,wy-.15)}G.lineTarget=G.hook;if(Math.random()<dt*6)AU.click();if(d<1.2||G.rt>90){G.rt=0;toReady()}}
+  if(G.phase==='retrieve'){const to=v3().subVectors(tip,G.hook);const d=to.length();G.rt=(G.rt||0)+dt;G.idle=G.reel?0:(G.idle||0)+dt;const sp=G.out?0:G.reel?(G.spot==='waa'?7:13)*Math.min(1.3,G.reelK):(G.idle>1?(G.spot==='waa'?2.5:4):0);G.hook.addScaledVector(to.normalize(),Math.min(d,dt*sp));if(G.spot!=='waa'&&d>14){const wy=waveH(G.hook.x,G.hook.z,t);G.hook.y=Math.min(G.hook.y+dt*1.6,wy-.15)}G.lineTarget=G.hook;if(Math.random()<dt*6)AU.click();if(d<1.2||G.rt>90){G.rt=0;toReady()}}
   if(G.phase==='fight')fightStep(dt);
   if(G.phase==='gaff')gaffStep(dt);
   if(G.phase==='fight'||G.phase==='gaff'){const tn=G.tens/LINE_BREAK;const te=$('tens');te.style.width=clamp(tn*100,0,100)+'%';te.style.background=tn>.75?'var(--red)':tn>.55?'var(--gold)':'var(--ok)';$('tensV').textContent=`${G.tens.toFixed(0)} kg`;$('stam').style.width=(G.F?G.F.stam*100:0)+'%';$('lineV').textContent=G.F?`${G.F.dist.toFixed(0)} m`:'';if(G.reel&&rnd()<dt*20)AU.click()}
