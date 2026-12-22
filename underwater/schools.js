@@ -7,10 +7,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const V = () => new THREE.Vector3();
 
-export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector3(-0.6, 0, 0.15), habitat }) {
+export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector3(-0.6, 0, 0.15), habitat, onCatch, onNibble }) {
   const fish = [];          // every agent
   const groups = [];        // schools and groups, each with a home point
   const threats = new Set();
+  const baits = new Set();
   let nextId = 1, time = 0, activity = 1, timeKey = 'day';
   const cell = 3, grid = new Map();
   const key = (x, y, z) => ((Math.floor(x / cell) * 73856093) ^ (Math.floor(y / cell) * 19349663) ^ (Math.floor(z / cell) * 83492791));
@@ -22,7 +23,7 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
     const n = count ?? Math.round(rand(sp.group[0], sp.group[1]));
     const home = center ? center.clone() : (habitat ? habitat(spId, sp.depth) : V());
     if (!center) home.y = clamp(ground(home.x, home.z) + rand(sp.alt[0], sp.alt[1]), surfaceY - sp.depth[1], surfaceY - sp.depth[0]);
-    const grp = { id: groups.length, sp: spId, home: home.clone(), anchor: home.clone(), radius: radius ?? (sp.behavior === 'school' ? 3 + n * 0.08 : 6), swirl: Math.random() < 0.5 ? 1 : -1, members: [], patrol: null, hunt: null };
+    const grp = { id: groups.length, dir: new THREE.Vector3(rand(-1, 1), 0, rand(-1, 1)).normalize(), dirT: rand(4, 10), sp: spId, home: home.clone(), anchor: home.clone(), radius: radius ?? (sp.behavior === 'school' ? 3 + n * 0.08 : 6), swirl: Math.random() < 0.5 ? 1 : -1, members: [], patrol: null, hunt: null };
     if (sp.behavior === 'patrol') {
       // a beat along the habitat: a handful of waypoints the predator loops through
       grp.patrol = []; for (let k = 0; k < 5; k++) { const p = (habitat && !center) ? habitat(spId, sp.depth) : home.clone().add(new THREE.Vector3(rand(-16, 16), 0, rand(-6, 6))); p.y = clamp(ground(p.x, p.z) + rand(sp.alt[0], sp.alt[1]), surfaceY - sp.depth[1], surfaceY - sp.depth[0]); grp.patrol.push(p); }
@@ -47,6 +48,8 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
   }
 
   function addThreat(t) { threats.add(t); return () => threats.delete(t); }
+  // a bait small fish come to and nibble at: { position or getPosition(), radius }
+  function addBait(b) { b.nibbles = 0; baits.add(b); return () => baits.delete(b); }
 
   const tmpA = V(), tmpB = V(), tmpC = V(), steer = V(), want = V(), fleeV = V(), up = new THREE.Vector3(0, 1, 0);
   const eul = new THREE.Euler(0, 0, 0, 'YZX');
@@ -66,7 +69,7 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
 
   function threatList() {
     const list = [];
-    for (const t of threats) { const p = t.getPosition ? t.getPosition() : t.position; if (p) list.push({ p, r: t.radius ?? 5, s: t.strength ?? 1, src: t.fish }); }
+    for (const t of threats) { const p = t.getPosition ? t.getPosition() : t.position; if (p) list.push({ p, r: t.radius ?? 5, s: t.strength ?? 1, src: t.fish, shadow: !!t.shadow }); }
     for (const g of groups) if (g.hunt) for (const f of g.members) if (f.state === 'free') list.push({ p: f.pos, r: 3.5 + f.len * 6, s: 1.8, src: f });
     for (const f of fish) if (f.state === 'free' && (f.S.behavior === 'patrol') && !f.grp.hunt) list.push({ p: f.pos, r: 1 + f.len * 2, s: 0.5, src: f });
     return list;
@@ -87,7 +90,20 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
           // aim at the school's live centre
           tmpA.set(0, 0, 0); let n = 0; for (const m of tg.members) if (m.state === 'free') { tmpA.add(m.pos); n++; }
           if (n) g.home.copy(tmpA.multiplyScalar(1 / n)); else g.home.copy(c);
-          if (g.hunt.t <= 0) { g.hunt = null; g.cool = rand(8, 18); }
+          // once close, each hunter picks out one fish and runs it down
+          for (const h of g.members) {
+            if (h.state !== 'free') continue;
+            if (!h.prey || h.prey.state !== 'free' || h.prey.grp !== tg) {
+              h.prey = null; let bd = 9;
+              for (const m of tg.members) if (m.state === 'free') { const d = m.pos.distanceTo(h.pos); if (d < bd) { bd = d; h.prey = m; } }
+            }
+            if (h.prey && h.prey.pos.distanceTo(h.pos) < 0.25 + h.len * 0.35) {
+              if (Math.random() < 0.5) { h.prey.state = 'gone'; onCatch?.({ predator: h.sp, prey: h.prey.sp, position: h.prey.pos.clone() }); g.hunt.t = Math.min(g.hunt.t, 0.8); }
+              h.prey = null;
+            }
+          }
+          if (!n) g.hunt.t = 0;
+          if (g.hunt.t <= 0) { g.hunt = null; g.cool = rand(8, 18); for (const h of g.members) h.prey = null; }
         } else {
           const wp = g.patrol[g.wp]; g.home.lerp(wp, 1 - Math.exp(-dt * 0.8));
           if (lead.pos.distanceTo(wp) < 4) g.wp = (g.wp + 1) % g.patrol.length;
@@ -95,10 +111,12 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
           if (g.cool <= 0) {
             let best = null, bd = 40;
             for (const o of groups) if (o !== g && SPECIES[o.sp].behavior === 'school') { const d = o.home.distanceTo(lead.pos); if (d < bd) { bd = d; best = o; } }
-            if (best) g.hunt = { target: best, t: rand(3, 5) }; else g.cool = rand(4, 8);
+            if (best) g.hunt = { target: best, t: rand(5, 7) }; else g.cool = rand(4, 8);
           }
         }
       } else if (sp.behavior !== 'rest') {
+        // every so often the whole school picks a new heading together
+        if ((g.dirT -= dt) <= 0) { g.dirT = rand(5, 12); const a = Math.atan2(g.dir.z, g.dir.x) + rand(-2.2, 2.2); g.dir.set(Math.cos(a), rand(-0.1, 0.1), Math.sin(a)).normalize(); }
         // homes wander slowly around their anchor, holding against the current
         const w = time * 0.05 + g.id * 7.1;
         g.home.set(g.anchor.x + Math.sin(w) * 4, g.anchor.y + Math.sin(w * 1.7) * 0.6, g.anchor.z + Math.cos(w * 0.8) * 3);
@@ -115,7 +133,10 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
       for (const t of TL) {
         if (t.src === f || (t.src && t.src.grp === g)) continue;
         if (t.src && SPECIES[t.src.sp].behavior !== 'patrol' && beh !== 'rest') continue; // only predators and outside threats scare
-        tmpA.subVectors(f.pos, t.p); const d = tmpA.length(); const r = t.r * (beh === 'patrol' ? 0.4 : 1);
+        tmpA.subVectors(f.pos, t.p); const d = tmpA.length();
+        const above = t.p.y > f.pos.y + 0.8;           // a shape overhead is a silhouette against the bright surface
+        if (t.shadow && !above) continue;
+        const r = t.r * (beh === 'patrol' ? 0.4 : 1) * (above ? 1.5 : 1);
         if (d < r && d > 1e-4) {
           const k = (1 - d / r) * t.s; fear = Math.max(fear, k);
           tmpA.multiplyScalar(1 / d); flee.addScaledVector(tmpA, k * 2.2);
@@ -143,15 +164,17 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
       // neighbours
       const rN = beh === 'school' ? 1.6 + f.len * 3 : 2.5 + f.len * 3, sepR = f.len * 1.3 + 0.12;
       const ali = tmpA.set(0, 0, 0), coh = tmpB.set(0, 0, 0); let na = 0;
-      const sep = want.set(0, 0, 0);
+      const sep = want.set(0, 0, 0); let nPanic = 0; const hunting = beh === 'patrol' && !!g.hunt;
       forNear(f.pos, rN, o => {
         if (o === f || o.state !== 'free') return;
         const dx = f.pos.x - o.pos.x, dy = f.pos.y - o.pos.y, dz = f.pos.z - o.pos.z, d2 = dx * dx + dy * dy + dz * dz;
         if (d2 > rN * rN) return;
         const sr = Math.max(sepR, o.len * 1.3 + 0.12);
-        if (d2 < sr * sr && d2 > 1e-6) { const d = Math.sqrt(d2); const k = (sr - d) / sr; sep.x += dx / d * k; sep.y += dy / d * k * 0.7; sep.z += dz / d * k; }
-        if (o.grp === g) { ali.add(o.vel); coh.add(o.pos); na++; }
+        if (d2 < sr * sr && d2 > 1e-6 && !(hunting && o.grp !== g)) { const d = Math.sqrt(d2); const k = (sr - d) / sr; sep.x += dx / d * k; sep.y += dy / d * k * 0.7; sep.z += dz / d * k; }
+        if (o.grp === g) { ali.add(o.vel); coh.add(o.pos); na++; if (o.panic > nPanic) nPanic = o.panic; }
       });
+      // fright spreads through the school faster than any one fish could see the threat
+      if (beh === 'school' || beh === 'hover') f.panic = Math.max(f.panic, nPanic * 0.85 - 0.05);
       const cruise = sp.speed * (beh === 'patrol' && g.hunt ? sp.burst / sp.speed * 0.8 : 1) * (0.6 + 0.4 * activity);
       if (na) {
         ali.multiplyScalar(1 / na); coh.multiplyScalar(1 / na).sub(f.pos);
@@ -163,16 +186,35 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
       tmpA.subVectors(g.home, f.pos); const hd = tmpA.length();
       const leash = beh === 'patrol' ? (g.hunt ? 2.4 : 0.6) : clamp((hd - g.radius) / g.radius, 0, 2) * 0.9 + 0.05;
       if (hd > 1e-3) steer.addScaledVector(tmpA.multiplyScalar(1 / hd), leash * cruise);
+      // the school's shared heading: they turn together
+      if ((beh === 'school' || beh === 'hover') && !f.panic) steer.addScaledVector(g.dir, cruise * 0.9);
+      // hunters run straight at their chosen fish
+      if (beh === 'patrol' && g.hunt && f.prey) { tmpA.subVectors(f.prey.pos, f.pos); const dl = tmpA.length(); if (dl > 1e-3) steer.addScaledVector(tmpA.multiplyScalar(1 / dl), sp.burst * 3); }
+      // small fish come to a bait, dart in for a bite, and back off
+      f.baitPull = false;
+      if (baits.size && f.len < 0.45 && beh !== 'patrol' && f.panic < 0.2) {
+        for (const b of baits) {
+          const bp = b.getPosition ? b.getPosition() : b.position; if (!bp) continue;
+          tmpA.subVectors(bp, f.pos); const dl = tmpA.length(); if (dl > (b.radius ?? 8) || dl < 1e-3) continue;
+          f.baitPull = true;
+          f.nibT = (f.nibT ?? Math.random() * 3) - dt;
+          if (f.nibT > 1.2) steer.addScaledVector(tmpA, -1.5 / dl);                // backing off after a bite
+          else if (f.nibT > 0) steer.addScaledVector(tmpA, 0.6 / Math.max(dl, 0.5)); // hovering, watching
+          else { steer.addScaledVector(tmpA, 4 / Math.max(dl, 0.2)); if (dl < 0.18 + f.len * 0.3) { f.nibT = rand(1.8, 4.5); b.nibbles++; onNibble?.({ species: f.sp, bait: b, fish: f.id }); } }
+          break;
+        }
+      }
       // depth band and the bottom
       const gy = ground(f.pos.x, f.pos.z), alt = f.pos.y - gy;
       const ahead = tmpC.copy(f.pos).addScaledVector(f.vel, 1.2), gAhead = ground(ahead.x, ahead.z);
-      if (ahead.y < gAhead + sp.alt[0] + f.len * 0.4) steer.y += (gAhead + sp.alt[0] + f.len * 0.4 - ahead.y) * 2.5;
-      if (alt < sp.alt[0]) steer.y += (sp.alt[0] - alt) * 3;
-      if (alt > sp.alt[1] && !f.panic) steer.y -= (alt - sp.alt[1]) * 0.35;
+      const minAlt = f.baitPull ? 0.04 : sp.alt[0];      // a fish going for bait on the bottom gets right down to it
+      if (ahead.y < gAhead + minAlt + f.len * (f.baitPull ? 0.1 : 0.4)) steer.y += (gAhead + minAlt + f.len * 0.4 - ahead.y) * 2.5;
+      if (alt < minAlt) steer.y += (minAlt - alt) * 3;
+      if (alt > sp.alt[1] && !f.panic && !f.baitPull) steer.y -= (alt - sp.alt[1]) * 0.35;
       const yTop = surfaceY - sp.depth[0], yBot = surfaceY - sp.depth[1];
       if (f.pos.y > yTop) steer.y -= (f.pos.y - yTop) * 1.5; if (f.pos.y < yBot) steer.y += (yBot - f.pos.y) * 1.5;
       if (f.pos.y > surfaceY - 0.35) steer.y -= 4;
-      steer.y -= f.vel.y * (beh === 'school' ? 1.6 : 1.0);   // fish swim level unless they mean to climb
+      steer.y -= f.vel.y * (f.baitPull ? 0.3 : beh === 'school' ? 1.6 : 1.0);   // fish swim level unless they mean to climb
       // grazers nose down to the reef now and then
       if (beh === 'graze' && Math.sin(time * 0.7 + f.id) > 0.75 && !f.panic) steer.y -= 0.6;
       // a little wander so nothing moves like clockwork
@@ -202,6 +244,7 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
     const turn = (yaw - (f.lastYaw ?? yaw)); f.lastYaw = yaw;
     const tw = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1e-3);
     f.roll += (clamp(-tw * 0.08, -0.5, 0.5) - f.roll) * (1 - Math.exp(-dt * 4));
+    f.bend = (f.bend ?? 0) + (clamp(tw * 0.06, -0.18, 0.18) - (f.bend ?? 0)) * (1 - Math.exp(-dt * 6));
     eul.set(f.S.flat ? 0 : f.roll, yaw, f.S.flat ? 0 : pitch, 'YZX'); f.quat.setFromEuler(eul);
   }
 
@@ -216,5 +259,5 @@ export function createSchools({ ground, surfaceY = 0, current = new THREE.Vector
     activity = k === 'night' ? 0.55 : (k === 'dawn' || k === 'dusk') ? 1.1 : 1;
   }
 
-  return { fish, groups, addGroup, addThreat, update, nearby, setTime, get time() { return time; }, byId: id => fish.find(f => f.id === id) };
+  return { fish, groups, baits, addGroup, addThreat, addBait, update, nearby, setTime, get time() { return time; }, byId: id => fish.find(f => f.id === id) };
 }

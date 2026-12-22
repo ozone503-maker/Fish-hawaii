@@ -63,7 +63,7 @@ export async function loadFishTexture(src, renderer, size = [512, 256]) {
 // An instanced set of one species: body + card share the same instance matrices and swim phase.
 export function makeSpeciesMesh(id, shape, tex, max, water, { flat = false, quality = 'high' } = {}) {
   const seg = quality === 'low' ? 18 : 28, ring = quality === 'low' ? 8 : 12;
-  const swim = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); swim.setUsage(THREE.DynamicDrawUsage);
+  const swim = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); swim.setUsage(THREE.DynamicDrawUsage);
   const group = new THREE.Group(); group.name = 'fish-' + id;
   const meshes = [];
   const mk = (geo, mat) => {
@@ -93,15 +93,14 @@ export function makeSpeciesMesh(id, shape, tex, max, water, { flat = false, qual
 
 // A single stand-alone animated fish, e.g. the one on the end of the line.
 export function makeSingleFish(shape, tex, water, length = 1, flat = false) {
-  const swim = new THREE.Float32BufferAttribute([0, 0], 2);
   const g = new THREE.Group();
   const parts = [];
   if (flat) {
-    const geo = flatGeometry(); const a = new THREE.InstancedBufferAttribute(new Float32Array([0, 0.03]), 2); geo.setAttribute('aSwim', a);
+    const geo = flatGeometry(); const a = new THREE.InstancedBufferAttribute(new Float32Array([0, 0.03, 0]), 3); geo.setAttribute('aSwim', a);
     const m = new THREE.InstancedMesh(geo, water.patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, alphaTest: 0.5, side: THREE.DoubleSide }), { caustics: true, swim: true }), 1);
     m.setMatrixAt(0, new THREE.Matrix4()); parts.push(m); g.add(m);
   } else {
-    const a = new THREE.InstancedBufferAttribute(new Float32Array([0, 0.06]), 2);
+    const a = new THREE.InstancedBufferAttribute(new Float32Array([0, 0.06, 0]), 3);
     const b = fishGeometry(shape); b.setAttribute('aSwim', a); const c = cardGeometry(); c.setAttribute('aSwim', a);
     const bm = new THREE.InstancedMesh(b, water.patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.12 }), { caustics: true, swim: true, causticStrength: 0.8 }), 1);
     const cm = new THREE.InstancedMesh(c, water.patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, alphaTest: 0.5, side: THREE.DoubleSide }), { swim: true }), 1);
@@ -110,6 +109,6 @@ export function makeSingleFish(shape, tex, water, length = 1, flat = false) {
   g.scale.setScalar(length);
   const attr = parts[0].geometry.attributes.aSwim;
   g.userData.swim = attr; g.userData.length = length;
-  g.userData.setSwim = (phase, amp) => { attr.array[0] = phase; attr.array[1] = amp; attr.needsUpdate = true; };
+  g.userData.setSwim = (phase, amp, bend = 0) => { attr.array[0] = phase; attr.array[1] = amp; attr.array[2] = bend; attr.needsUpdate = true; };
   return g;
 }

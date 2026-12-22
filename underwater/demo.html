@@ -37,14 +37,17 @@
   <div class="btns">
     <button id="bTour" class="on">Tour</button>
     <button id="bHunt">Send an ulua</button>
+    <button id="bBait">Drop bait</button>
+    <button id="bSound" class="on">Sound on</button>
     <button id="bTime">Day</button>
     <button id="bTorch" style="display:none">Dive light</button>
   </div>
 </div>
 <div id="stick"><div id="knob"></div></div>
 <div id="ud"><button id="bUp">▲</button><button id="bDn">▼</button></div>
-<div id="hint">Move with the left pad, drag to look, tap a fish to see what it is</div>
+<div id="hint">Move with the left pad, drag to look, tap a fish to see what it is. Tap anywhere for sound.</div>
 <div id="card"></div>
+<div id="hint2" style="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 96px);text-align:center;font-size:14px;z-index:4;pointer-events:none;text-shadow:0 1px 4px #000;display:none"></div>
 <div id="err"></div>
 <script type="module" src="./demo.js"></script>
 </body>

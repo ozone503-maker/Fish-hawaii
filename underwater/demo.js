@@ -1,6 +1,6 @@
 // Ka Lae swim-through demo for the underwater engine. Open demo.html.
 import * as THREE from 'three';
-import { createUnderwater } from './index.js';
+import { createUnderwater, createUnderwaterSound } from './index.js';
 
 const $ = id => document.getElementById(id);
 window.addEventListener('error', e => { $('err').style.display = 'block'; $('err').textContent = 'Error: ' + e.message; });
@@ -8,7 +8,7 @@ window.addEventListener('unhandledrejection', e => { $('err').style.display = 'b
 
 const phone = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({ antialias: !phone, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 document.body.prepend(renderer.domElement);
@@ -17,7 +17,7 @@ const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 6
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 const uw = await createUnderwater({ renderer, scene, camera, fishData: window.FISH_DATA || null, quality: new URLSearchParams(location.search).get('q') || 'auto' });
-window.uw = uw; window.camera = camera; window.THREE = THREE;
+window.uw = uw; window.camera = camera; window.THREE = THREE; window.renderer = renderer;
 const G = uw.site.ground;
 
 /* ---------- the tour: a loop from the surge out to the drop-off and back ---------- */
@@ -40,6 +40,8 @@ for (const [x, d, z, sp, at] of STOPS) {
     p.grp = uw.spawnSchool(sp, c ? { center: c } : {});
   }
   tourPts.push(p);
+  // swim under the lava arches on the way
+  for (const a of uw.site.arches) if (p.distanceTo(new THREE.Vector3(a.x, p.y, a.z)) < 9 && !a.used) { a.used = true; const q = new THREE.Vector3(a.x, G(a.x, a.z) + 1.7, a.z); tourPts.push(q); }
 }
 const tour = new THREE.CatmullRomCurve3(tourPts, true, 'centripetal', 0.5);
 const tourLen = tour.getLength();
@@ -81,6 +83,21 @@ const keys = {}; addEventListener('keydown', e => { keys[e.code] = 1; if (tourin
 /* ---------- buttons ---------- */
 const TIMES = ['dawn', 'day', 'dusk', 'night'], TN = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' }; let ti = 1;
 $('bTime').onclick = () => { ti = (ti + 1) % 4; const k = TIMES[ti]; uw.setTime(k); $('bTime').textContent = TN[k]; $('bTorch').style.display = k === 'night' ? '' : 'none'; uw.setTorch(k === 'night'); $('bTorch').classList.toggle('on', k === 'night'); };
+const snd = createUnderwaterSound();
+addEventListener('pointerdown', () => snd.start(), { once: false });
+$('bSound').onclick = () => { snd.start(); const on = !snd.on; snd.setOn(on); $('bSound').classList.toggle('on', on); $('bSound').textContent = on ? 'Sound on' : 'Sound off'; };
+uw.on('catch', e => { snd.thump(0.6); showCard(e.predator, `Caught a ${uw.species[e.prey].haw}`); });
+// bait: a piece of ʻōpae sinks in front of you and small fish come to nibble it
+let bait = null, baitN = 0;
+$('bBait').onclick = () => {
+  if (bait) { bait.remove(); scene.remove(bait.mesh); }
+  const f = camera.getWorldDirection(new THREE.Vector3());
+  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.05, 4, 8), uw.patchMaterial(new THREE.MeshStandardMaterial({ color: '#e7a38f', roughness: 0.6 }), {}));
+  mesh.position.copy(camera.position).addScaledVector(f, 1.6); scene.add(mesh);
+  baitN = 0; bait = { mesh, t: 30, remove: uw.addBait({ getPosition: () => mesh.position, radius: 9 }) };
+  $('hint2').textContent = 'Bait down. Small fish will come for it.'; $('hint2').style.display = 'block';
+};
+uw.on('nibble', e => { if (!bait) return; baitN++; snd.bloop(undefined, 0.05); $('hint2').textContent = `${uw.species[e.species].haw} nibbled the bait (${baitN})`; });
 $('bTorch').onclick = () => { const on = !$('bTorch').classList.contains('on'); $('bTorch').classList.toggle('on', on); uw.setTorch(on); };
 $('bHunt').onclick = () => { const f = camera.getWorldDirection(new THREE.Vector3()), rt = new THREE.Vector3().crossVectors(f, camera.up).normalize();
   const r = uw.startHunt(camera.position.clone().addScaledVector(f, 7), camera.position.clone().addScaledVector(f, 18).addScaledVector(rt, 10), 'ulua'); if (r) showCard(r.predator, `Hunting the ${uw.species[r.prey].haw} school`); };
@@ -97,7 +114,7 @@ function pick(x, y) {
 }
 
 /* ---------- loop ---------- */
-const fwd = new THREE.Vector3(), right = new THREE.Vector3(), look = new THREE.Vector3(); let last = performance.now(), breath = 2, fpsT = 0, frames = 0;
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), look = new THREE.Vector3(); let last = performance.now(), breath = 2, exhaleAt = 0, fpsT = 0, frames = 0; const base = new THREE.Vector3(), heave = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
@@ -120,13 +137,23 @@ function frame(now) {
     camera.position.addScaledVector(vel, dt);
     const gy = G(camera.position.x, camera.position.z); if (camera.position.y < gy + 0.6) { camera.position.y = gy + 0.6; vel.y = Math.max(0, vel.y); }
     if (camera.position.y > -0.4) { camera.position.y = -0.4; vel.y = Math.min(0, vel.y); }
-    const b = uw.site.bounds; camera.position.x = Math.max(b.x[0] + 15, Math.min(b.x[1] - 15, camera.position.x)); camera.position.z = Math.max(1, Math.min(b.z[1] - 20, camera.position.z));
+    const b = uw.site.bounds; camera.position.x = Math.max(b.x[0] + 15, Math.min(b.x[1] - 15, camera.position.x)); camera.position.z = Math.max(uw.site.cliffAt(camera.position.x) + 1.5, Math.min(b.z[1] - 20, camera.position.z));
   }
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
-  // breathing out every few seconds
-  if ((breath -= dt) <= 0) { breath = 3.6; camera.getWorldDirection(fwd); uw.emitBubbles(camera.position.clone().addScaledVector(fwd, 0.6).add(new THREE.Vector3(0, 0.25, 0)), 14, 0.15, 0.03); }
+  // breathing: in through the regulator, then out in a burst of bubbles
+  breath -= dt;
+  if (breath <= 0) { breath = 4.6; snd.breathIn(1.1); exhaleAt = 1.4; }
+  if (exhaleAt > 0 && (exhaleAt -= dt) <= 0) { camera.getWorldDirection(fwd); uw.emitBubbles(camera.position.clone().addScaledVector(fwd, 0.5).add(new THREE.Vector3(0, 0.2, 0)), 22, 0.15, 0.03); snd.breathOut(1.4); }
+  // bait sinks to the bottom and lies there a while
+  if (bait) { const gy = G(bait.mesh.position.x, bait.mesh.position.z) + 0.03; if (bait.mesh.position.y > gy) bait.mesh.position.y = Math.max(gy, bait.mesh.position.y - dt * 0.35); bait.mesh.position.x += uw.water.uniforms.uwCurrent.value.x * dt * 0.05;
+    if ((bait.t -= dt) <= 0) { bait.remove(); scene.remove(bait.mesh); bait = null; $('hint2').style.display = 'none'; } }
+  // the swell lifts and drops you with the water
+  base.copy(camera.position); uw.surge(base, heave); camera.position.addScaledVector(heave, 0.85);
   uw.update(dt);
   renderer.render(scene, camera);
+  const dep = uw.depthAt(camera.position), wallD = Math.abs(camera.position.z - uw.site.cliffAt(camera.position.x));
+  snd.update({ depth: dep, heave: heave.y / 0.9, pour: uw.pour, wall: Math.max(0, 1 - wallD / 25), night: TIMES[ti] === 'night' });
+  camera.position.copy(base);
   const d = uw.depthAt(camera.position); $('depth').firstChild.nodeValue = d.toFixed(1) + ' m';
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').style.display = 'none';
   frames++; fpsT += dt; if (fpsT > 1) { window.FPS = frames / fpsT; frames = 0; fpsT = 0; }

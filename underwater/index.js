@@ -6,8 +6,9 @@ import { createSchools } from './schools.js';
 import { makeSpeciesMesh, makeSingleFish, loadFishTexture } from './fishmodel.js';
 import { SPECIES, KALAE_POPULATION } from './species.js';
 import { createKaLae } from './kalae.js';
+import { createUnderwaterSound } from './sound.js';
 
-export { SPECIES, TIMES, createKaLae };
+export { SPECIES, TIMES, createKaLae, createUnderwaterSound };
 
 export async function createUnderwater({
   renderer, scene, camera,
@@ -27,7 +28,7 @@ export async function createUnderwater({
 
   const S = site === 'kalae' ? createKaLae({ quality }) : null;
   const groundFn = ground || S?.ground || (() => surfaceY - 30);
-  const water = createWaterLook({ surfaceY, time, foamLine: S?.foamLine, snow: low ? 550 : 1000, rays: low ? 10 : 16, bubbles: low ? 180 : 300 });
+  const water = createWaterLook({ surfaceY, time, quality, cliffZ: S ? -0.5 : -1e5, swell: S ? 1 : 0.4, snow: low ? 550 : 1000, rays: low ? 10 : 16, bubbles: low ? 360 : 600 });
   if (S) water.uniforms.uwCurrent.value.copy(S.current);
   water.surface.visible = surface;
   scene.add(water.group);
@@ -36,7 +37,7 @@ export async function createUnderwater({
 
   // lights: sun from above plus the blue glow of the water all around
   const sun = new THREE.DirectionalLight(0xffffff, 2.0), hemi = new THREE.HemisphereLight(0x9fd8ff, 0x0a1f2c, 0.7);
-  const torch = new THREE.SpotLight(0xfff2dc, 0, 35, 0.5, 0.55, 1.2); torch.visible = false;
+  const torch = new THREE.SpotLight(0xfff2dc, 0, 28, 0.55, 0.7, 1.6); torch.visible = false;
   const lights = new THREE.Group(); lights.add(sun, sun.target, hemi, torch, torch.target); scene.add(lights);
 
   // fish art
@@ -45,7 +46,10 @@ export async function createUnderwater({
   await Promise.all(Object.entries(shapes).map(async ([id, d]) => { tex[id] = await loadFishTexture(d.img.startsWith('data:') || /^https?:|^blob:/.test(d.img) ? d.img : fishBase + d.img, renderer); }));
   const missing = Object.keys(shapes).filter(k => !tex[k]);
 
-  const schools = createSchools({ ground: groundFn, surfaceY, current: water.uniforms.uwCurrent.value, habitat: S?.habitat });
+  const events = { catch: [], nibble: [] };
+  const schools = createSchools({ ground: groundFn, surfaceY, current: water.uniforms.uwCurrent.value, habitat: S?.habitat,
+    onCatch: e => { water.emitBubbles(e.position, 18, 0.4, 0.025); for (const f of events.catch) f(e); },
+    onNibble: e => { for (const f of events.nibble) f(e); } });
   const meshes = {};
   function speciesMesh(id) {
     if (meshes[id]) return meshes[id];
@@ -83,7 +87,7 @@ export async function createUnderwater({
     f.state = 'gone'; return { species: f.sp, length: f.len, position: f.pos.clone(), velocity: f.vel.clone() };
   }
 
-  const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), tmp = new THREE.Vector3(), sw = new THREE.Vector3();
   let ventT = 0, perfT = 0, perfN = 0, perfSum = 0;
   // keep the frame rate up on slower phones by trimming the render resolution
   function adapt(dt) {
@@ -97,19 +101,22 @@ export async function createUnderwater({
   function update(dt) {
     adapt(dt);
     dt = Math.max(0, Math.min(dt, 0.05));
-    water.update(dt, camera);
+    water.update(dt, camera, S?.cliffAt);
+    S?.animate(dt, camera.getWorldPosition(tmp));
     schools.update(dt);
     // write instances
     const counts = {};
     for (const f of schools.fish) {
       if (f.state !== 'free') continue; const m = meshes[f.sp]; if (!m) continue;
       const i = counts[f.sp] = (counts[f.sp] ?? -1) + 1; if (i >= m.max) continue;
-      sc.setScalar(f.len); m4.compose(f.pos, f.quat, sc); m.setMatrixAt(i, m4);
-      m.swim.array[i * 2] = f.phase; m.swim.array[i * 2 + 1] = f.swimAmp ?? 0.05;
+      // the swell carries every swimming fish with the water; fish on the bottom hold on
+      if (f.S.behavior !== 'rest') { water.surge(f.pos, sw); sw.add(f.pos); } else sw.copy(f.pos);
+      sc.setScalar(f.len); m4.compose(sw, f.quat, sc); m.setMatrixAt(i, m4);
+      m.swim.array[i * 3] = f.phase; m.swim.array[i * 3 + 1] = f.swimAmp ?? 0.05; m.swim.array[i * 3 + 2] = f.bend ?? 0;
       if (!f._tinted || f._tintSlot !== i) { m.setColorAt(i, f.tint); f._tinted = true; f._tintSlot = i; }
     }
     for (const id in meshes) { const m = meshes[id]; m.setCount(Math.min(m.max, (counts[id] ?? -1) + 1)); m.commit(); }
-    for (const h of singles) { h.phase += dt * (6 + 10 * h.thrash); h.object.userData.setSwim(h.phase, 0.05 + 0.1 * h.thrash); }
+    for (const h of singles) { h.phase += dt * (6 + 10 * h.thrash); h.object.userData.setSwim(h.phase, 0.05 + 0.1 * h.thrash, Math.sin(h.phase * 0.23) * 0.12 * h.thrash); }
     // lights follow the camera
     camera.getWorldPosition(tmp);
     const sd = water.uniforms.uwSunDir.value;
@@ -141,11 +148,11 @@ export async function createUnderwater({
     const p = preds[0];
     // bring the hunter in from just out of sight so the run happens where you are looking
     for (const m of p.members) if (m.state === 'free' && (from || m.pos.distanceTo(lead(target)) > 25)) { m.pos.copy(from || lead(target).clone().add(new THREE.Vector3(14, 1, 8))).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)); m.pos.y = Math.max(m.pos.y, groundFn(m.pos.x, m.pos.z) + 1); }
-    p.hunt = { target, t: 5 };
+    p.hunt = { target, t: 7 };
     return { predator: p.sp, prey: target.sp };
   }
 
-  function setTorch(on) { torch.visible = !!on; torch.intensity = on ? 320 : 0; }
+  function setTorch(on) { torch.visible = !!on; torch.intensity = on ? 90 : 0; }
 
   function dispose() {
     scene.remove(water.group, lights); if (S) scene.remove(S.group);
@@ -159,7 +166,12 @@ export async function createUnderwater({
     update, setTime, setTorch,
     spawnSchool,
     getNearbyFish: (pos, radius = 5, filter) => schools.nearby(pos, radius, filter),
-    addThreat: (t) => schools.addThreat(t), // { position | getPosition(), radius, strength } -> remove()
+    addThreat: (t) => schools.addThreat(t), // { position | getPosition(), radius, strength, shadow } -> remove()
+    addShadow: (t) => schools.addThreat({ ...t, shadow: true, radius: t.radius ?? 9 }), // only scares fish it passes over
+    addBait: (b) => schools.addBait(b),      // { position | getPosition(), radius } -> remove(); fish nibble at it
+    on: (name, fn) => { events[name]?.push(fn); return () => { const a = events[name]; a.splice(a.indexOf(fn), 1); }; }, // 'catch', 'nibble'
+    surge: (p, out) => water.surge(p, out),  // how far the swell has carried the water at p
+    get pour() { return water.pour; },       // 0..1, white water pouring down the cliff right now
     attachHookedFish, takeFish, startHunt,
     emitBubbles: (pos, n, spread, size) => water.emitBubbles(pos, n, spread, size),
     patchMaterial: (mat, o) => water.patch(mat, o),

@@ -1,4 +1,4 @@
-// Ka Lae (South Point) underwater: the cliff, a shallow bench in the surge, stepped black lava
+// Ka Lae (South Point) underwater: the cliff dropping straight into 7 m of water, a bench in the surge, stepped black lava
 // ledges with sand pockets, then a steep drop-off into deep blue water a stone's throw from shore.
 // Coordinates: metres. Surface at y = 0. Shoreline runs along X, open sea toward +Z, land at -Z.
 import * as THREE from 'three';
@@ -27,22 +27,31 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
   const N = makeNoise(seed);
   const X0 = -170, X1 = 170, Z0 = -30, Z1 = 260;
   const IX = [-65, 65], IZ = [-12, 108];   // detailed area
+  // two lava arches on the ledges, each a bridge you can swim under (x, z, facing)
+  const ARCHES = [{ x: -2, z: 23, yaw: Math.atan2(-8, 6) }, { x: 13, z: 39, yaw: Math.atan2(-2, -18) }];
 
   // offshore profile, measured from the cliff foot
   const profile = z =>
-    11 - 14 * ss(-2.5, 1.5, z) - 2.5 * ss(2, 10, z) - 5.5 * ss(10, 13, z) - 4 * ss(13, 34, z) - 9 * ss(33.5, 39, z)
+    11 - 18 * ss(-2.5, 1.5, z) - 2 * ss(2, 10, z) - 2 * ss(10, 13, z) - 4 * ss(13, 34, z) - 9 * ss(33.5, 39, z)
     - 5 * ss(39, 57, z) - 41 * ss(57, 84, z) - 40 * ss(84, 175, z);
 
+  const meander = x => 6 * N.fbm(x * 0.025, 0.5, 3) + 1.8 * N.fbm(x * 0.09, 4.2, 2);
+  const gullyRaw = x => Math.pow(Math.max(0, N.fbm(x * 0.05 + 9, 1.3, 2) * 1.6), 2);
   const sandMask = (x, z) => {
     const zone = ss(12, 16, z) * (1 - ss(31, 34, z)) + ss(40, 44, z) * (1 - ss(53, 57, z));
-    return zone * ss(0.05, 0.3, N.fbm(x * 0.045 + 3.1, z * 0.06 - 1.7, 3));
+    const pockets = zone * ss(0.05, 0.3, N.fbm(x * 0.045 + 3.1, z * 0.06 - 1.7, 3));
+    // sand channels: the floors of the grooves between lava fingers, running out to sea
+    const zm = z + meander(x), chan = ss(0.12, 0.3, gullyRaw(x)) * ss(6, 10, zm) * (1 - ss(48, 56, zm));
+    return Math.max(pockets, chan);
   };
+  // where the sea surface meets the cliff, for each x along the shore
+  const cliffAt = x => -0.2 - meander(x);
 
   function ground(x, z) {
-    const zm = z + 6 * N.fbm(x * 0.025, 0.5, 3) + 1.8 * N.fbm(x * 0.09, 4.2, 2);
+    const zm = z + meander(x);
     let y = profile(zm);
     // gullies cut by old lava channels running out to sea
-    const gl = Math.pow(Math.max(0, N.fbm(x * 0.05 + 9, 1.3, 2) * 1.6), 2) * ss(3, 14, zm) * (1 - ss(55, 70, zm));
+    const gl = gullyRaw(x) * ss(3, 14, zm) * (1 - ss(55, 70, zm));
     y -= gl * 6;
     // rough lava on top: lumpy, with flat-topped flows and sharp edges
     const zoneRough = ss(-1, 3, zm);
@@ -132,14 +141,74 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
       const s = 0.05 + N.rand() * 0.12; sc.setScalar(s); e.set(N.rand(), N.rand() * TAU, N.rand()); q.setFromEuler(e); ps.set(x, y + s * 0.3, z); m4.compose(ps, q, sc); urch.setMatrixAt(u++, m4);
     }
     urch.count = u; group.add(urch);
+
+    // limu on the rock: kohu (pink-red), pālahalaha (green) and kala (brown), thickest in the
+    // shallows where the light is, all moving with the swell
+    if (water.limuTex) {
+      const nL = quality === 'low' ? 170 : 340;
+      for (let ty = 0; ty < 3; ty++) {
+        const parts = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(1, 1, 1, 3); p.translate(0, 0.5, 0); p.rotateY(k * Math.PI / 3); parts.push(p); }
+        const lg = mergeUV(parts, ty);
+        const lm = water.patch(new THREE.MeshStandardMaterial({ map: water.limuTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }), { sway: 1, caustics: true, causticStrength: 1.2 });
+        const im = new THREE.InstancedMesh(lg, lm, nL); im.frustumCulled = false; let c = 0;
+        for (let t = 0; t < nL * 8 && c < nL; t++) {
+          const x = IX[0] + 3 + N.rand() * (IX[1] - IX[0] - 6), z = 1 + Math.pow(N.rand(), 1.6) * 50; if (sandMask(x, z) > 0.2) continue;
+          const y = ground(x, z); if (y > -0.6 || y < -24 || N.rand() > Math.exp(y / 9)) continue;
+          const s = (ty === 2 ? 0.35 : 0.22) + N.rand() * 0.35; sc.set(s, s * (0.8 + N.rand() * 0.6), s); e.set((N.rand() - 0.5) * 0.4, N.rand() * TAU, (N.rand() - 0.5) * 0.4); q.setFromEuler(e); ps.set(x, y - 0.03, z); m4.compose(ps, q, sc); im.setMatrixAt(c++, m4);
+        }
+        im.count = c; group.add(im);
+      }
+    }
+
+    // lava arches: old lava tubes whose roofs fell in, leaving a bridge you can swim under
+    const archMat = water.patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), { caustics: true, triplanar: true, uniforms: triU, causticStrength: 1.8 });
+    for (const a of ARCHES) {
+      const R = a.R ?? 3.6, tube = a.tube ?? 0.85;
+      const tg = new THREE.TorusGeometry(R, tube, 10, 36, Math.PI * 1.3); tg.rotateZ(-Math.PI * 0.15);
+      const p = tg.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + N.fbm(v.x * 0.9 + a.x, v.y * 0.9 + v.z * 1.3, 3) * 0.35; const cx = v.clone().setZ(0).normalize().multiplyScalar(R); v.sub(cx).multiplyScalar(k).add(cx); v.z *= 1.6; p.setXYZ(i, v.x, v.y, v.z); }
+      tg.computeVertexNormals(); tg.setAttribute('aSand', new THREE.BufferAttribute(new Float32Array(p.count), 1));
+      const m = new THREE.Mesh(tg, archMat); m.position.set(a.x, ground(a.x, a.z) + 0.6, a.z); m.rotation.y = a.yaw; m.name = 'lava-arch'; group.add(m);
+    }
+
+    // puhi (yellowmargin moray, puhi paka) watching from holes in the ledge faces
+    const pTex = canvasTex(morayCanvas(N)); pTex.colorSpace = THREE.SRGBColorSpace; pTex.wrapT = THREE.ClampToEdgeWrapping;
+    const pMat = water.patch(new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.5, emissive: '#2a2410', emissiveIntensity: 0.6 }), { caustics: true, causticStrength: 0.8 });
+    const holeMat = water.patch(new THREE.MeshStandardMaterial({ color: '#050404', roughness: 1 }), {});
+    const eyeMat = water.patch(new THREE.MeshStandardMaterial({ color: '#d9b84a', roughness: 0.25, metalness: 0.2 }), {});
+    const pupil = water.patch(new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.2 }), {});
+    let made = 0;
+    for (let t = 0; t < 4000 && made < (quality === 'low' ? 5 : 8); t++) {
+      const x = -18 + N.rand() * 40, z = 8 + N.rand() * 45;
+      const drop = ground(x, z - 0.8) - ground(x, z + 0.8); if (drop < 1.6) continue;   // a step face
+      const y = (ground(x, z - 0.8) + ground(x, z + 0.8)) / 2; if (y > -3 || y < -30) continue;
+      if (puhi.some(o => o.base.distanceTo(new THREE.Vector3(x, y, z)) < 6)) continue;
+      const g = makePuhi(pMat, holeMat, eyeMat, pupil, 1.3 + N.rand() * 0.6);
+      g.position.set(x, y, z - 0.25); g.rotation.y = (N.rand() - 0.5) * 0.8;
+      group.add(g); puhi.push({ g, base: g.position.clone(), out: 1, phase: N.rand() * 10 }); made++;
+    }
     return group;
+  }
+
+  const puhi = [];
+  // puhi breathe (the jaw opens and closes), sway, and slide back into the hole when you come close
+  const _v = new THREE.Vector3();
+  function animate(dt, cam) {
+    for (const p of puhi) {
+      p.phase += dt; const d = cam ? _v.copy(p.base).distanceTo(cam) : 99;
+      const want = d < 2.2 ? 0.15 : d < 4 ? 0.6 : 1; p.out += (want - p.out) * (1 - Math.exp(-dt * (want < p.out ? 6 : 0.8)));
+      const u = p.g.userData;
+      u.body.position.z = (p.out - 1) * 0.42; u.head.position.z = u.headZ + (p.out - 1) * 0.42;
+      u.jaw.rotation.x = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(p.phase * 2.1));
+      u.neck.rotation.y = Math.sin(p.phase * 0.6) * 0.18; u.neck.rotation.x = -0.12 + Math.sin(p.phase * 0.43) * 0.06;
+    }
   }
 
   // vents in the surge zone where the swell pumps white water through cracks
   const surgeVents = []; for (let i = 0; i < 14; i++) { const x = -60 + N.rand() * 120, z = 1 + N.rand() * 6; surgeVents.push(new THREE.Vector3(x, ground(x, z) + 0.3, z)); }
 
   return {
-    name: 'Ka Lae', ground, habitat, sandMask, build, group, surgeVents,
+    name: 'Ka Lae', ground, habitat, sandMask, build, group, surgeVents, cliffAt, animate, arches: ARCHES, puhi,
     bounds: { x: IX, z: IZ },
     foamLine: 3,                           // the surge line against the cliff, seen from below
     current: new THREE.Vector3(-0.7, 0, 0.12), // strong westward set off the point
@@ -168,7 +237,7 @@ function rockCanvas(N) {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S);
   const n1 = tileNoise(N, S, 4), n2 = tileNoise(N, S, 16), n3 = tileNoise(N, S, 3);
   for (let i = 0; i < S * S; i++) {
-    let v = 0.3 + n1[i] * 0.28 + n2[i] * 0.22;
+    let v = 0.27 + n1[i] * 0.4 + n2[i] * 0.3;
     let r = v * 0.55, g = v * 0.54, b = v * 0.56;
     const crust = Math.max(0, n3[i] - 0.12) * 2.2;            // pink coralline crust
     r += crust * 0.2; g += crust * 0.08; b += crust * 0.1;
@@ -229,4 +298,41 @@ function urchinGeo() {
   const parts = [new THREE.SphereGeometry(0.5, 8, 6)];
   for (let i = 0; i < 26; i++) { const c = new THREE.ConeGeometry(0.04, 1.3, 3); c.translate(0, 0.65, 0); const d = new THREE.Vector3().randomDirection(); if (d.y < -0.3) d.y = -d.y; c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)); parts.push(c); }
   return mergeSimple(parts);
+}
+
+// merge crossed quads and squeeze their uvs onto one third of the limu sprite sheet
+function mergeUV(list, third) {
+  const pos = [], nor = [], uv = [];
+  for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); const u = g.attributes.uv.array; for (let i = 0; i < u.length; i += 2) uv.push((third + u[i]) / 3, u[i + 1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+
+// yellowmargin moray skin: yellow-brown with dense dark mottling and fine pale flecks
+function morayCanvas(N) {
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#7a6a34'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) { const X = N.rand() * W, Y = N.rand() * H, r = 1.5 + N.rand() * 5; x.fillStyle = `rgba(${40 + N.rand() * 25 | 0},${30 + N.rand() * 18 | 0},${12 + N.rand() * 10 | 0},${0.55 + N.rand() * 0.35})`; x.beginPath(); x.ellipse(X, Y, r * 1.4, r, N.rand() * 3, 0, Math.PI * 2); x.fill(); }
+  for (let i = 0; i < 500; i++) { const X = N.rand() * W, Y = N.rand() * H; x.fillStyle = 'rgba(214,196,120,.55)'; x.fillRect(X, Y, 1.4, 1.4); }
+  // the fin margin along the back is yellow-green
+  const g = x.createLinearGradient(0, 0, 0, 14); g.addColorStop(0, 'rgba(170,190,60,.9)'); g.addColorStop(1, 'rgba(170,190,60,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 14);
+  return c;
+}
+
+// a puhi: a dark hole in the rock, a body coming out of it and a head on a flexible neck.
+// Built pointing +Z out of the hole.
+function makePuhi(mat, holeMat, eyeMat, pupilMat, size) {
+  const g = new THREE.Group();
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.16, 14), holeMat); hole.scale.set(1.25, 0.9, 1); hole.position.z = 0.02; g.add(hole);
+  const neck = new THREE.Group(); neck.position.z = 0.02; g.add(neck);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, -0.35), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.02, 0.03, 0.25), new THREE.Vector3(-0.01, 0.06, 0.46)]);
+  const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.06, 12), mat); neck.add(body);
+  const head = new THREE.Group(); const headZ = 0.5; head.position.set(-0.01, 0.06, headZ); neck.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 10), mat); skull.scale.set(0.85, 0.95, 1.9); skull.position.z = 0.04; head.add(skull);
+  const jawPivot = new THREE.Group(); jawPivot.position.set(0, -0.025, -0.03); head.add(jawPivot);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat); jaw.scale.set(0.8, 0.6, 2.0); jaw.position.z = 0.07; jawPivot.add(jaw);
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6), holeMat); mouth.scale.set(0.7, 0.35, 1.7); mouth.position.set(0, -0.02, 0.08); head.add(mouth);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), eyeMat); e.position.set(sx * 0.038, 0.03, 0.1); head.add(e); const p = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), pupilMat); p.position.set(sx * 0.046, 0.032, 0.104); head.add(p); }
+  g.scale.setScalar(size);
+  g.userData = { body, head, headZ, jaw: jawPivot, neck };
+  return g;
 }
