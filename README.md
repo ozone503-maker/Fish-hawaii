@@ -21,6 +21,7 @@ Shore fishing game off the cliffs at Ka Lae (South Point, Kaʻū, Hawaiʻi Islan
 - Cameras: angler, sea, cliff, underwater, drone.
 - Fishermen to pick from: Ryan, Dave, Skippy, Ipo, with Pidgin voices and talk story. New spot lines show as captions until they are voiced.
 - Cut scenes from art/cut (see art/cut/README.md).
+- Music: River Rhythm (brobots) loops in the background from `art/music/river-rhythm.m4a`. While a fish is on, `art/music/river-rhythm-fish-on.m4a` crossfades in and back out after; until that file is there, the built-in ukulele plays during the fight.
 
 ### Fish image credits
 - Ifremer Océanothèque, CC BY 4.0.
