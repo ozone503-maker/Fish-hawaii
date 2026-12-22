@@ -13,7 +13,7 @@
 8. Reel shop: reels on the bench, drag and line shown.
 
 ## Locations
-9. Ka Lae: the cliff, hoist and ladder, wind and current, ulua country.
+9. Ka Lae: the cliff and old hoist, wind and current, ulua country.
 10. Opihikao: lava shoreline, uhu on the reef.
 11. Makuʻu: rocky coast, ʻōmilu running.
 12. Hilo Bay: bay and breakwall, moi in the surf.
@@ -27,3 +27,6 @@
 18. Live bait: small fish going on the hook for a big one.
 19. Snapped line: the big one gets away.
 20. Payout: cooler, scale and the KDU total at the end.
+
+## Fun
+21. Ka Lae cliff jump: running leap off the cliff by the old hoist, splash, swim back to the rocks.

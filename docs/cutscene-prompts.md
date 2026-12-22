@@ -14,7 +14,7 @@
 
 8. Close-up on a workbench in a Hawaiian tackle shop, spinning and conventional fishing reels lined up, a hand turns the drag knob and line spools tight, shallow depth of field, warm light, vertical 9:16 phone frame.
 
-9. Ka Lae, South Point, Hawaiʻi: black lava sea cliffs about 40 feet high, a wooden ladder and fishing hoist bolted to the edge, constant strong wind, wind turbines on the grassy plain behind, deep cobalt water with a fast current, cinematic wide shot, vertical 9:16 phone frame.
+9. Ka Lae, South Point, Hawaiʻi: black lava sea cliffs about 40 feet high, an old rusted boat hoist on the edge, constant strong wind, wind turbines on the grassy plain behind, deep cobalt water with a fast current, cinematic wide shot, vertical 9:16 phone frame.
 
 10. Opihikao on the Puna coast of Hawaiʻi: rugged black pāhoehoe lava shoreline, coconut palms, turquoise water breaking over a shallow reef, parrotfish visible in the clear shallows, morning light, cinematic, vertical 9:16 phone frame.
 
@@ -37,3 +37,5 @@
 19. A surf rod bends hard on the Ka Lae cliffs, the reel screams, the line snaps and whips back in the wind, the fisherman drops his head, a huge shadow disappears in the deep water below, cinematic, vertical 9:16 phone frame.
 
 20. Sunset on the Ka Lae cliffs, a cooler of fish being weighed one by one on a scale, a glowing gold KDU coin total counts up on screen, warm celebratory light, vertical 9:16 phone frame.
+
+21. A local guy in board shorts takes a running leap off the black lava cliff at Ka Lae beside the old rusted boat hoist, falling about 40 feet feet-first, arms tucked, into deep cobalt water, big white splash, then pops up laughing and swims toward the stepping rocks while friends cheer from the cliff top, strong wind, side angle from along the cliff, vertical 9:16 phone frame.
