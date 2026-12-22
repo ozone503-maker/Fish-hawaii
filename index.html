@@ -988,7 +988,7 @@ const MUS={ctx:null,on:true,vol:.55,level:0,lvTarget:0,beat:0,next:0,bufs:{},cho
   init(ctx){if(this.ctx||!ctx)return;this.ctx=ctx;this.sr=ctx.sampleRate;this.out=ctx.createGain();this.out.gain.value=0;
     const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;this.out.connect(comp);comp.connect(ctx.destination);
     const rv=ctx.createConvolver();const L=Math.floor(this.sr*1.6),ir=ctx.createBuffer(2,L,this.sr);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)*.5}rv.buffer=ir;
-    this.wet=ctx.createGain();this.wet.gain.value=.22;this.bus=ctx.createGain();this.sg=ctx.createGain();this.bus.connect(this.sg);this.sg.connect(this.out);this.sg.connect(rv);rv.connect(this.wet);this.wet.connect(this.out);
+    this.wet=ctx.createGain();this.wet.gain.value=.22;this.bus=ctx.createGain();this.sg=ctx.createGain();this.sg.connect(this.out);this.bus.connect(this.sg);this.bus.connect(rv);this.dr=ctx.createGain();this.dr.gain.value=.9;this.dr.connect(this.sg);rv.connect(this.wet);this.wet.connect(this.sg);
     const nb=ctx.createBuffer(1,this.sr*.2,this.sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;this.noise=nb;
     this.setVol(SAVE.music??'med');this.next=ctx.currentTime+.15;this.timer=setInterval(()=>this.tick(),30);this.loadFiles()},
   // Recorded music: drop ukulele.mp3 (one track) or ukulele-1.mp3, ukulele-2.mp3, ukulele-3.mp3 (mellow to intense) into art/music/.
@@ -1000,12 +1000,12 @@ const MUS={ctx:null,on:true,vol:.55,level:0,lvTarget:0,beat:0,next:0,bufs:{},cho
   FILES:[['art/music/ukulele-1.mp3','art/music/ukulele-2.mp3','art/music/ukulele-3.mp3'],['art/music/ukulele.mp3']],
   async grab(list){for(const u of list){try{const r=await fetch(u,{cache:'force-cache'});const ct=r.headers.get('content-type')||'';if(r.ok&&!/html|json|text/.test(ct)){const blob=await r.blob();if(blob.size>2000)return URL.createObjectURL(blob)}}catch(e){}}return null},
   songEl(u,gain){const c=this.ctx,el=new Audio(u);el.loop=true;const g=c.createGain();g.gain.value=0;c.createMediaElementSource(el).connect(g);g.connect(this.out);el.play().catch(()=>{});return{el,g,max:gain}},
-  async loadSong(){const bg=await this.grab(this.SONG);if(!bg)return false;this.bg=this.songEl(bg,.8);this.songMode=true;this.sg.gain.value=0;this.fishOn=false;this.sgHold=0;
-    this.grab(this.SONG_FISH).then(u=>{if(u)this.fish=this.songEl(u,.8)});return true},
+  async loadSong(){const bg=await this.grab(this.SONG);if(bg){this.bg=this.songEl(bg,.8);this.sg.gain.value=0}this.fishOn=false;this.sgHold=0;
+    this.grab(this.SONG_FISH).then(u=>{if(u){this.fish=this.songEl(u,.85);this.songMode=true}});if(bg)this.songMode=true;return !!bg},
   songTick(){const t=this.ctx.currentTime,on=this.lvTarget>.1,hold=t<this.sgHold;
     if(on&&!this.fishOn&&this.fish){try{this.fish.el.currentTime=0;this.fish.el.play().catch(()=>{})}catch(e){}}this.fishOn=on;
-    const fishG=on&&this.fish?1:0,bgG=on||hold?0:1,synG=hold||(on&&!this.fish)?1:0;
-    this.bg.g.gain.setTargetAtTime(bgG*this.bg.max,t,bgG?1.2:.5);if(this.fish)this.fish.g.gain.setTargetAtTime(fishG*this.fish.max,t,fishG?.5:1.2);this.sg.gain.setTargetAtTime(synG,t,.5)},
+    const fishG=on&&this.fish?1:0,bgG=on||hold?0:1,synG=hold?1:on?(this.fish?0:1):(this.bg?0:1);
+    if(this.bg)this.bg.g.gain.setTargetAtTime(bgG*this.bg.max,t,bgG?1.2:.5);if(this.fish)this.fish.g.gain.setTargetAtTime(fishG*this.fish.max,t,fishG?.5:1.2);this.sg.gain.setTargetAtTime(synG,t,.5)},
   async loadFiles(){if(location.protocol==='file:')return;if(await this.loadSong())return;for(const set of this.FILES){const got=[];for(const u of set){try{const r=await fetch(u,{cache:'force-cache'});const ct=r.headers.get('content-type')||'';if(r.ok&&!/html|json|text/.test(ct)){const blob=await r.blob();if(blob.size>2000)got.push(URL.createObjectURL(blob))}}catch(e){}}
       if(got.length){this.useFiles(got);return}}},
   useFiles(urls){const c=this.ctx;const fg=c.createGain();fg.gain.value=.9;fg.connect(this.out);this.files=urls.map(u=>{const el=new Audio(u);el.loop=true;el.preservesPitch=el.mozPreservesPitch=el.webkitPreservesPitch=true;el.crossOrigin='anonymous';const g=c.createGain();g.gain.value=0;c.createMediaElementSource(el).connect(g);g.connect(fg);return{el,g}});
@@ -1025,9 +1025,9 @@ const MUS={ctx:null,on:true,vol:.55,level:0,lvTarget:0,beat:0,next:0,bufs:{},cho
   BASS:[130.81,98,110,87.31],
   PENT:[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5],
   strum(t,ch,g,down=true,spread=.014){const notes=down?ch:[...ch].reverse();notes.forEach((f,i)=>this.pluck(f,t+i*spread,g*(1-i*.08),(i-1.5)*.15))},
-  tick(){if(!this.ctx)return;const c=this.ctx;this.level+=(this.lvTarget-this.level)*.08;const L=this.level;if(this.fileMode){this.fileTick();return}if(this.songMode)this.songTick();
+  tick(){if(!this.ctx)return;const c=this.ctx;this.level+=(this.lvTarget-this.level)*.08;const L=this.level;if(this.fileMode){this.fileTick();return}if(this.songMode)this.songTick();if(this.dv){this.driveTick();return}
     const bpm=78+L*70,step=60/bpm/2;// eighth notes
-    while(this.next<c.currentTime+.15){const t=this.next,b=this.beat%8;if(b===0){this.bar++;if(this.bar%2===0)this.chord=(this.chord+1)%4}const ch=this.CH[this.chord];
+    while(this.next<c.currentTime+.15){const t=this.next,b=this.beat%8;if(this.biting&&(b===0||b===4)){this.kick(t,.22,70);this.kick(t+.16,.15,65)}if(b===0){this.bar++;if(this.bar%2===0)this.chord=(this.chord+1)%4}const ch=this.CH[this.chord];
       if(L<.18){ // mellow fingerpicking
         const pat=[0,2,1,3,0,2,1,2];this.pluck(ch[pat[b]],t,.22,(pat[b]-1.5)*.2,1.6);if(b===0||b===4)this.pluck(this.BASS[this.chord],t,.25,0,1.8)}
       else{ // island strum builds with the fight
@@ -1036,10 +1036,49 @@ const MUS={ctx:null,on:true,vol:.55,level:0,lvTarget:0,beat:0,next:0,bufs:{},cho
         if(L>.3){this.shake(t,.05+.06*L);if(L>.55)this.shake(t+step/2,.035+.05*L)}
         if(L>.62&&Math.random()<.55+.4*(L-.62)){const n=this.PENT[(this.bar*3+b*2+(Math.random()*3|0))%this.PENT.length];this.pluck(n*(L>.85?2:1),t+(Math.random()<.3?step/2:0),.16+.1*L,.3,.5)}}
       this.next+=step;this.beat++}},
+
+  // ===== FISH ON: the ukulele turns into a driving island fight track =====
+  // Called every frame with the fight state. Tempo, drums, bass and lead climb with line tension, fish size, runs and how close
+  // the fish is; near the snap point a tension riser screams on top. Landing releases into the win jingle; a loss drops it out.
+  kick(t,g,f0=150){const c=this.ctx,o=c.createOscillator(),gn=c.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(gn);gn.connect(this.dr);o.start(t);o.stop(t+.35)},
+  snare(t,g){const c=this.ctx,s=c.createBufferSource();s.buffer=this.noise;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=.7;const gn=c.createGain();gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+.16);s.connect(bp);bp.connect(gn);gn.connect(this.dr);s.start(t);s.stop(t+.18);
+    const o=c.createOscillator(),og=c.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.07);og.gain.setValueAtTime(g*.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og);og.connect(this.dr);o.start(t);o.stop(t+.1)},
+  tom(t,f,g){const c=this.ctx,o=c.createOscillator(),gn=c.createGain();o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(gn);gn.connect(this.dr);o.start(t);o.stop(t+.5)},
+  crash(t,g,len=1.6){const c=this.ctx,L=Math.floor(this.sr*len),b=c.createBuffer(1,L,this.sr),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.2);const s=c.createBufferSource();s.buffer=b;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=4500;const gn=c.createGain();gn.gain.value=g;s.connect(hp);hp.connect(gn);gn.connect(this.dr);s.start(t)},
+  bassN(f,t,g,dur=.16){const c=this.ctx,o=c.createOscillator(),lp=c.createBiquadFilter(),gn=c.createGain();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.setValueAtTime(300+900*this.I,t);lp.frequency.exponentialRampToValueAtTime(160,t+dur);gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(lp);lp.connect(gn);gn.connect(this.dr);o.start(t);o.stop(t+dur+.02)},
+  // Am, F, G, E: minor with a pull back home on E
+  DCH:[[440,523.25,659.25,880],[440,523.25,698.46,880],[392,587.33,783.99,987.77],[415.3,493.88,659.25,987.77]],
+  DBASS:[110,87.31,98,82.41],DPENT:[440,523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5,1567.98],
+  drive(st){if(!this.ctx)return;if(!st){if(this.dv)this.driveOff();return}
+    if(!this.dv){this.dv=true;this.I=.62;this.s16=0;this.dbar=0;const t=this.ctx.currentTime+.03;this.next=t+.18;
+      this.kick(t,.95);this.crash(t,.5);this.tom(t,70,.7);this.strum(t,this.DCH[0].map(f=>f/2),.4);this.strum(t+.06,this.DCH[0],.35);this.riserOn()}
+    this.st=st},
+  driveOff(){this.dv=false;this.next=this.ctx.currentTime+.4;this.beat=0;this.riserSet(0);this.bar=0},
+  riserOn(){if(this.rs)return;const c=this.ctx,s=c.createBufferSource(),L=this.sr*2,b=c.createBuffer(1,L,this.sr),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=Math.random()*2-1;s.buffer=b;s.loop=true;
+    const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=6;bp.frequency.value=800;const o=c.createOscillator();o.type='square';o.frequency.value=880;const og=c.createGain();og.gain.value=.25;const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=9;lg.gain.value=.5;
+    const gn=c.createGain();gn.gain.value=0;s.connect(bp);o.connect(og);og.connect(bp);bp.connect(gn);lfo.connect(lg);lg.connect(gn.gain);gn.connect(this.sg);s.start();o.start();lfo.start();this.rs={bp,o,gn,lfo}},
+  riserSet(x){if(!this.rs)return;const t=this.ctx.currentTime;this.rs.gn.gain.setTargetAtTime(.32*x,t,.15);this.rs.bp.frequency.setTargetAtTime(700+4200*x,t,.2);this.rs.o.frequency.setTargetAtTime(660+880*x,t,.2);this.rs.lfo.frequency.setTargetAtTime(6+14*x,t,.2)},
+  driveTick(){const c=this.ctx,S=this.st||{};const tens=S.tens||0,target=clamp(S.gaff?1:.55+.32*tens+.12*Math.min(S.size||0,1.2)+(S.run?.22:0)+.12*(S.near||0),0,1);
+    this.I+=(target-this.I)*(target>this.I?.18:.04);const I=this.I;this.riserSet(clamp((tens-.68)/.3,0,1)*(S.gaff?0:1));
+    const bpm=128+56*I,step=60/bpm/4;// sixteenths
+    while(this.next<c.currentTime+.12){const t=this.next,k=this.s16%16;if(k===0){this.dbar++;if(this.dbar%2===0||I>.85)this.dch=((this.dch||0)+1)%4}const ci=this.dch||0,ch=this.DCH[ci],bs=this.DBASS[ci];
+      // drums: four on the floor once it gets heavy, backbeat snare, 16th hats, taiko rolls on runs
+      if(k%8===0||(I>.72&&k%4===0))this.kick(t,.75+.2*I);if(k===10&&I<.72)this.kick(t,.55);
+      if(k===4||k===12)this.snare(t,.38+.25*I);if(I>.9&&(k===14||k===15))this.snare(t,.22);
+      this.shake(t,(k%2?.05:.09)+.06*I);
+      if(S.run&&k>=12)this.tom(t,k%2?95:72,.45+.2*I);if(S.gaff&&k%4===2)this.tom(t,60,.5);
+      // driving bass: eighths with octave pops
+      if(k%2===0)this.bassN(bs*(k%8===6?2:1),t,.32+.12*I);
+      // chop strums on the offbeats
+      if(k%4===2)this.strum(t,ch,.13+.12*I,true,.008);if(I>.65&&k%4===3)this.strum(t,ch,.08+.08*I,false,.006);
+      // lead: minor pentatonic runs climbing with intensity
+      if(I>.7&&Math.random()<(I-.6)*1.3){const top=Math.floor(4+6*I),n=this.DPENT[(this.dbar*5+k*3+(Math.random()*3|0))%top];this.pluck(n,t,.14+.12*I,.3,.35)}
+      if(k===0&&this.dbar%4===1)this.crash(t,.18+.25*I,1.2);
+      this.next+=step;this.s16++}},
   set(level){this.lvTarget=clamp(level,0,1)},
   duck(sec){if(!this.out)return;const t=this.ctx.currentTime;this.out.gain.cancelScheduledValues(t);this.out.gain.setTargetAtTime(this.vol*.35,t,.08);this.out.gain.setTargetAtTime(this.vol,t+sec+.2,.4)},
-  win(){if(!this.ctx)return;const t=this.ctx.currentTime+.05;this.sgHold=t+2.6;[523.25,659.25,783.99,1046.5,1318.5,1568].forEach((f,i)=>this.pluck(f,t+i*.07,.3,(i-2.5)*.15,1.4));this.strum(t+.5,this.CH[0],.35);this.strum(t+.75,this.CH[0],.3,false);this.lvTarget=0;this.level=.3},
-  lose(){if(!this.ctx)return;const t=this.ctx.currentTime+.05;this.sgHold=t+2;[659.25,523.25,440].forEach((f,i)=>this.pluck(f,t+i*.22,.18,0,1.6));this.lvTarget=0;this.level=Math.min(this.level,.12);this.out.gain.cancelScheduledValues(t);this.out.gain.setValueAtTime(this.vol*.35,t);this.out.gain.linearRampToValueAtTime(this.vol,t+3)}};
+  win(){if(!this.ctx)return;const t=this.ctx.currentTime+.05;this.sgHold=t+2.6;if(this.dv)this.driveOff();this.next=t+2.4;this.kick(t,.9);this.crash(t,.55,2.4);this.tom(t+.1,90,.5);[523.25,659.25,783.99,1046.5,1318.5,1568].forEach((f,i)=>this.pluck(f,t+i*.07,.3,(i-2.5)*.15,1.4));this.strum(t+.5,this.CH[0],.35);this.strum(t+.75,this.CH[0],.3,false);this.lvTarget=0;this.level=.3},
+  lose(){if(!this.ctx)return;const t=this.ctx.currentTime+.05;this.sgHold=t+2;if(this.dv)this.driveOff();this.next=t+2.2;this.tom(t,55,.8);[659.25,523.25,440].forEach((f,i)=>this.pluck(f,t+i*.22,.18,0,1.6));this.lvTarget=0;this.level=Math.min(this.level,.12);this.out.gain.cancelScheduledValues(t);this.out.gain.setValueAtTime(this.vol*.35,t);this.out.gain.linearRampToValueAtTime(this.vol,t+3)}};
 
 /* =================== VOICES: the four fishermen talking story =================== */
 // Each line is voice/<id>.mp3 next to index.html, loaded only when it is about to play.
@@ -1822,7 +1861,7 @@ let tkLast=0;function takoFrame(ts){if(!TK.on)return;requestAnimationFrame(takoF
 /* =================== MAIN LOOP =================== */
 const clock=new THREE.Clock();let frames=0,acc=0,autoQ=false,lastY=0;
 const tq=new THREE.Quaternion(),M4=new THREE.Matrix4();
-let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05)*(window.KL.ts||1);U.time.value+=dt;const t=U.time.value;crankStep(dt);if((U.time.value*4|0)!==(t0c||0)){t0c=U.time.value*4|0;centerBtn();VO.idle()}MUS.set(G.phase==='bite'?.22:G.phase==='gaff'?.95:G.phase==='fight'&&G.F?.32+.66*clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1):0);waterU.uTime.value=t;waterU.uAmp.value=SEA.amp;
+let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05)*(window.KL.ts||1);U.time.value+=dt;const t=U.time.value;crankStep(dt);if((U.time.value*4|0)!==(t0c||0)){t0c=U.time.value*4|0;centerBtn();VO.idle()}MUS.set(G.phase==='bite'?.22:G.phase==='gaff'?.95:G.phase==='fight'&&G.F?.32+.66*clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1):0);MUS.biting=G.phase==='bite';MUS.drive((G.phase==='fight'||G.phase==='gaff')&&G.F?{tens:clamp((G.tens||0)/LINE_BREAK,0,1),run:!!G.F.run,size:lbOf(G.F.kg)/(G.F.f.trophy||50),near:clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1),gaff:G.phase==='gaff'}:null);waterU.uTime.value=t;waterU.uAmp.value=SEA.amp;
   // phases
   if(G.phase==='charge'){G.holdT+=dt;G.load=Math.max(G.dragLoad||0,Math.min(1,G.holdT*.5));pwEl.style.width=(G.load*100)+'%';$('castTxt').textContent=G.load<.98?'Pull back… flick up':'Loaded! Flick up'}
   if(G.phase==='whip'){G.whipT+=dt;if(G.whipT>=.17){$('castTxt').textContent=G.spot==='waa'?'Drop the line':'Pull back & flick';launch()}}
