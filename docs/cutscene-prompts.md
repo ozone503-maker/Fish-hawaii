@@ -39,3 +39,5 @@
 20. Sunset on the Ka Lae cliffs, a cooler of fish being weighed one by one on a scale, a glowing gold KDU coin total counts up on screen, warm celebratory light, vertical 9:16 phone frame.
 
 21. A local guy in board shorts takes a running leap off the black lava cliff at Ka Lae beside the old rusted boat hoist, falling about 40 feet feet-first, arms tucked, into deep cobalt water, big white splash, then pops up laughing and swims toward the stepping rocks while friends cheer from the cliff top, strong wind, side angle from along the cliff, vertical 9:16 phone frame.
+
+22. Drone flyover of Kailua Pier in Kailua-Kona at golden hour: the long rock pier with fishermen along the edge, Ahuʻena heiau with its thatched hale and tall white tower on the little point at Kamakahonu, charter boats on moorings in the calm bay, Hualālai behind the town, ends low over the end of the pier where a fisherman casts, vertical 9:16 phone frame.

@@ -28,5 +28,7 @@
 19. Snapped line: the big one gets away.
 20. Payout: cooler, scale and the KDU total at the end.
 
+22. Kailua Pier intro (file 22-kailua-pier): flyover of the pier, Ahuʻena heiau and Kailua Bay, ending on the end of the pier.
+
 ## Fun
 21. Ka Lae cliff jump: running leap off the cliff by the old hoist, splash, swim back to the rocks.
