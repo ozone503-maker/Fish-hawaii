@@ -114,6 +114,9 @@ footer p{margin:0 0 8px}
 <h2 id="spots-h">Fishing spots</h2>
 <p class="sub">Each spot has a prized fish. Land it to open the next spot.</p>
 <div class="spots" id="spotlist"></div>
+<h2>Dive and snorkel spots</h2>
+<p class="sub">From reef surveys and site reports, for spearfishing and the snorkel photo mode.</p>
+<div class="spots" id="divelist"></div>
 
 <footer>
  <p><b>Size and bag limits</b> come from the Hawaiʻi DLNR Division of Aquatic Resources, read on Dec 23, 2026. Rules change, so check <a href="https://dlnr.hawaii.gov/dar/?p=115" rel="noopener">DLNR's fish rules</a> and <a href="https://dlnr.hawaii.gov/dar/?p=95" rel="noopener">Hawaiʻi Island regulated areas</a> before you fish for real.</p>
@@ -129,11 +132,11 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 let D;
 try { D = await (await fetch('fish.json', { cache: 'no-cache' })).json(); }
 catch (e) { $('list').innerHTML = '<p class="empty">The fish list did not load. Pull down to try again.</p>'; return; }
-const G = D.games, SP = D.spots, ORDER = D.spotOrder;
+const G = D.games, SP = D.spots, ORDER = D.spotOrder, DS = D.diveSpots || {};
 const inGame = D.species.filter(s => s.status === 'in'), gaps = D.species.filter(s => s.status === 'missing'), odd = D.species.filter(s => s.status === 'odd');
-$('count').innerHTML = `<span><b>${inGame.length}</b> in the games</span><span><b>${gaps.length}</b> not in a game yet</span><span><b>${ORDER.length}</b> spots</span>`;
+$('count').innerHTML = `<span><b>${inGame.length}</b> in the games</span><span><b>${gaps.length}</b> not in a game yet</span><span><b>${ORDER.length}</b> fishing spots</span><span><b>${Object.keys(DS).length}</b> dive spots</span>`;
 
-for (const k of ORDER) $('spot').insertAdjacentHTML('beforeend', `<option value="${k}">${esc(SP[k].name)}</option>`);
+$('spot').insertAdjacentHTML('beforeend', `<optgroup label="Fishing spots">${ORDER.map(k => `<option value="${k}">${esc(SP[k].name)}</option>`).join('')}</optgroup><optgroup label="Dive and snorkel spots">${Object.entries(DS).map(([k, v]) => `<option value="d:${k}">${esc(v.name)} (dive)</option>`).join('')}</optgroup>`);
 const FILTERS = [['all', 'All fish'], ['shore', 'Shore fishing'], ['spear', 'Spearfishing'], ['deep', 'Deep sea'], ['snorkel', 'Snorkel ideas'], ['missing', 'Not in a game yet']];
 let F = 'all';
 $('chips').innerHTML = FILTERS.map(([k, n]) => `<button class="chip${k === F ? ' sel' : ''}" data-f="${k}">${n}</button>`).join('');
@@ -171,7 +174,7 @@ function gameBlock(s) {
   }
   if (g.spear) {
     const p = g.spear;
-    out.push(`<h3>${G.spear.name}</h3><dl class="facts"><dt>Depth</dt><dd>${range(p.depthFt)} ft</dd><dt>Seen in</dt><dd>${p.group[1] > 1 ? `groups of ${range(p.group)}` : 'alone'}</dd><dt>Most active</dt><dd>${list(p.active.map(a => ACT[a] || a))}</dd>${p.minIn ? `<dt>Keep it at</dt><dd>${p.minIn} in or longer</dd>` : ''}</dl>`);
+    out.push(`<h3>${G.spear.name}</h3><dl class="facts"><dt>Depth</dt><dd>${range(p.depthFt)} ft</dd><dt>Seen in</dt><dd>${p.group[1] > 1 ? `groups of ${range(p.group)}` : 'alone'}</dd><dt>Most active</dt><dd>${list(p.active.map(a => ACT[a] || a))}</dd>${p.minIn ? `<dt>Keep it at</dt><dd>${p.minIn} in or longer</dd>` : ''}${p.diveSpots?.length ? `<dt>Dive spots</dt><dd>${esc(p.diveSpots.map(k => DS[k]?.name || k).join(', '))}</dd>` : ''}</dl>`);
   }
   if (g.deep) {
     const d = g.deep;
@@ -211,8 +214,11 @@ function card(s) {
 
 function gapCard(s) {
   const fits = s.fits.map(k => `<span class="b ${k === 'snorkel' ? 'idea' : 'miss'}">Fits ${G[k].name.toLowerCase()}</span>`).join('');
-  const where = s.spots.length ? `Spots: ${s.spots.map(k => SP[k].name).join(', ')}` : 'Offshore, for the deep sea game';
-  return `<div class="gap" id="f-${s.id}"><div class="name"><b>${esc(s.haw)}</b><span>${esc(s.eng)}</span></div>
+  const w = [];
+  if (s.spots.length) w.push(`Fishing spots: ${s.spots.map(k => SP[k].name).join(', ')}`);
+  if (s.dive?.length) w.push(`Dive spots: ${s.dive.map(k => DS[k]?.name || k).join(', ')}`);
+  const where = w.length ? w.join('. ') : 'Offshore, for the deep sea game';
+  return `<div class="gap" id="f-${s.id}"><div class="name"><b>${esc(s.haw)}</b>${s.noHaw ? '' : `<span>${esc(s.eng)}</span>`}</div>
    <div class="sci">${esc(s.sci)}</div><div class="badges">${fits}</div>
    <p>${esc(s.about)}</p><p class="where">${esc(where)}</p>
    <p class="rule" style="margin-top:8px">${esc(s.rule)}</p>${s.note ? `<p class="warn">${esc(s.note)}</p>` : ''}</div>`;
@@ -229,7 +235,12 @@ function matches(s, q, spot) {
   if (F === 'deep' && !g.deep && !(s.fits || []).includes('deep')) return false;
   if (F === 'snorkel' && !g.spear && !(s.fits || []).includes('snorkel')) return false;
   if (F === 'missing' && s.status !== 'missing') return false;
-  if (spot) {
+  if (spot && spot.startsWith('d:')) {
+    const d = spot.slice(2);
+    if (s.status === 'in') { if (!(g.spear?.diveSpots || []).includes(d)) return false; }
+    else if (s.status === 'missing') { if (!(s.dive || []).includes(d)) return false; }
+    else return false;
+  } else if (spot) {
     if (s.status === 'in') { if (!g.shore || !(g.shore.stars?.[spot] > 0)) return false; }
     else if (s.status === 'missing') { if (!s.spots.includes(spot)) return false; }
     else if (spot !== 'kalae') return false;
@@ -240,10 +251,10 @@ function matches(s, q, spot) {
 function render() {
   const q = $('q').value.trim().normalize('NFD').replace(/[\u0300-\u036f\u02bb\u02bc']/g, '').toLowerCase(), spot = $('spot').value;
   let a = inGame.filter(s => matches(s, q, spot));
-  if (spot) a.sort((x, y) => (y.games.shore.prizedAt.includes(spot)) - (x.games.shore.prizedAt.includes(spot)) || y.games.shore.stars[spot] - x.games.shore.stars[spot]);
+  if (spot && !spot.startsWith('d:')) a.sort((x, y) => (y.games.shore.prizedAt.includes(spot)) - (x.games.shore.prizedAt.includes(spot)) || y.games.shore.stars[spot] - x.games.shore.stars[spot]);
   const b = gaps.filter(s => matches(s, q, spot)), c = F === 'all' && !q ? odd.filter(s => matches(s, q, spot)) : [];
   let h = '';
-  if (a.length) h += `<h2>In the games</h2><p class="sub">${spot ? `Best first at ${esc(SP[spot].name)}.` : 'Tap a fish for its full story, its numbers in each game and the state rules.'}</p>` + a.map(card).join('');
+  if (a.length) h += `<h2>In the games</h2><p class="sub">${spot ? (spot.startsWith('d:') ? `Seen at ${esc(DS[spot.slice(2)].name)}.` : `Best first at ${esc(SP[spot].name)}.`) : 'Tap a fish for its full story, its numbers in each game and the state rules.'}</p>` + a.map(card).join('');
   if (b.length) h += `<h2>Not in a game yet</h2><p class="sub">Real fish a player could meet at these spots that no game has yet. Each one says which game it would fit.</p>` + b.map(gapCard).join('');
   if (c.length) h += `<h2>Odd finds</h2>` + c.map(s => `<div class="gap"><div class="name"><b>${esc(s.haw)}</b><span>${esc(s.eng)}</span></div><p>${esc(s.about)}</p></div>`).join('');
   $('list').innerHTML = h || '<p class="empty">No fish match that. Try another name or spot.</p>';
@@ -255,6 +266,9 @@ $('spot').addEventListener('change', render);
 
 $('spotlist').innerHTML = ORDER.map(k => { const s = SP[k], p = D.species.find(x => x.id === s.prized);
   return `<div class="spot"><b>${esc(s.name)}</b> <span class="sci" style="font-style:normal">${esc(s.district)}</span><p>${esc(s.shore)}</p><p>Prized fish: <a href="#f-${p.id}" data-open="${p.id}">${esc(p.haw)}</a></p>${s.rule ? `<p class="rule" style="margin-top:6px">${esc(s.rule)}</p>` : ''}</div>`; }).join('');
+
+const MODE = { spear: 'spearfishing', snorkel: 'snorkel photos' };
+$('divelist').innerHTML = Object.entries(DS).map(([k, v]) => `<div class="spot"><b>${esc(v.name)}</b> <span class="sci" style="font-style:normal">${esc(v.area)}</span><p>Modes: ${esc(v.modes.map(m => MODE[m] || m).join(' and '))}. Water clear to about ${v.visibilityFt} ft on a good day.</p>${v.noTake ? `<p class="rule" style="margin-top:6px">${esc(v.noTake)}${k === 'kealakekua' ? ': no taking marine life except hook and line or thrownet for fish in Subzone B. No fish feeding.' : '.'}</p>` : ''}</div>`).join('');
 
 function openFish(id) {
   if (!$('f-' + id)) { $('q').value = ''; $('spot').value = ''; F = 'all'; for (const c of $('chips').children) c.classList.toggle('sel', c.dataset.f === 'all'); render(); }

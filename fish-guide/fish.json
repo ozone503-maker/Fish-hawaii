@@ -77,6 +77,42 @@
   "kawaihae",
   "kailua"
  ],
+ "diveSpots": {
+  "kalae": {
+   "name": "Ka Lae",
+   "area": "South Point, Kaʻū",
+   "modes": [
+    "spear",
+    "snorkel"
+   ],
+   "visibilityFt": 98
+  },
+  "kealakekua": {
+   "name": "Kealakekua Bay",
+   "area": "Kaʻawaloa, South Kona",
+   "modes": [
+    "snorkel"
+   ],
+   "noTake": "Marine Life Conservation District",
+   "visibilityFt": 82
+  },
+  "twostep": {
+   "name": "Two Step",
+   "area": "Hōnaunau Bay, South Kona",
+   "modes": [
+    "snorkel"
+   ],
+   "visibilityFt": 136
+  },
+  "richardson": {
+   "name": "Richardson's",
+   "area": "Leleiwi, Hilo",
+   "modes": [
+    "snorkel"
+   ],
+   "visibilityFt": 49
+  }
+ },
  "species": [
   {
    "id": "ulua",
@@ -150,7 +186,10 @@
       "night"
      ],
      "behavior": "patrol",
-     "minIn": 10
+     "minIn": 10,
+     "diveSpots": [
+      "kalae"
+     ]
     }
    }
   },
@@ -203,6 +242,25 @@
       "kailua": 3
      },
      "prizedAt": []
+    },
+    "spear": {
+     "id": "akule",
+     "depthFt": [
+      3,
+      197
+     ],
+     "group": [
+      70,
+      160
+     ],
+     "active": [
+      "night"
+     ],
+     "behavior": "school",
+     "minIn": 0,
+     "diveSpots": [
+      "richardson"
+     ]
     }
    }
   },
@@ -274,7 +332,11 @@
       "day"
      ],
      "behavior": "patrol",
-     "minIn": 10
+     "minIn": 10,
+     "diveSpots": [
+      "kalae",
+      "kealakekua"
+     ]
     }
    }
   },
@@ -343,7 +405,8 @@
       "night"
      ],
      "behavior": "loose",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": []
     }
    }
   },
@@ -410,7 +473,13 @@
       "day"
      ],
      "behavior": "school",
-     "minIn": 14
+     "minIn": 14,
+     "diveSpots": [
+      "kalae",
+      "kealakekua",
+      "twostep",
+      "richardson"
+     ]
     }
    }
   },
@@ -478,7 +547,12 @@
       "day"
      ],
      "behavior": "graze",
-     "minIn": 14
+     "minIn": 14,
+     "diveSpots": [
+      "kalae",
+      "kealakekua",
+      "twostep"
+     ]
     }
    }
   },
@@ -551,7 +625,10 @@
       "dusk"
      ],
      "behavior": "school",
-     "minIn": 11
+     "minIn": 11,
+     "diveSpots": [
+      "kalae"
+     ]
     }
    }
   },
@@ -617,7 +694,12 @@
       "day"
      ],
      "behavior": "school",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": [
+      "kalae",
+      "twostep",
+      "richardson"
+     ]
     }
    }
   },
@@ -686,7 +768,8 @@
       "night"
      ],
      "behavior": "rest",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": []
     }
    }
   },
@@ -754,7 +837,10 @@
       "night"
      ],
      "behavior": "school",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua"
+     ]
     }
    }
   },
@@ -822,7 +908,10 @@
       "night"
      ],
      "behavior": "school",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua"
+     ]
     }
    }
   },
@@ -888,7 +977,11 @@
       "day"
      ],
      "behavior": "hover",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua",
+      "twostep"
+     ]
     }
    }
   },
@@ -951,7 +1044,11 @@
       "day"
      ],
      "behavior": "rest",
-     "minIn": 0
+     "minIn": 0,
+     "diveSpots": [
+      "kalae",
+      "richardson"
+     ]
     }
    }
   },
@@ -1393,7 +1490,8 @@
    "spots": [
     "kailua",
     "kawaihae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "aweoweo",
@@ -1412,7 +1510,8 @@
     "kailua",
     "kawaihae",
     "kalae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "uu",
@@ -1434,7 +1533,8 @@
     "laupahoehoe",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "aholehole",
@@ -1453,7 +1553,8 @@
     "makuu",
     "opihikao",
     "laupahoehoe"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "kumu",
@@ -1473,7 +1574,8 @@
     "opihikao",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "moano",
@@ -1494,7 +1596,8 @@
     "makuu",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "oio",
@@ -1510,7 +1613,8 @@
    "spots": [
     "hilo",
     "kawaihae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "amaama",
@@ -1525,7 +1629,8 @@
    ],
    "spots": [
     "hilo"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "awa",
@@ -1540,7 +1645,8 @@
    ],
    "spots": [
     "hilo"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "kaku",
@@ -1561,7 +1667,8 @@
     "hilo",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "lai",
@@ -1579,7 +1686,8 @@
     "hilo",
     "kawaihae",
     "makuu"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "roi",
@@ -1599,7 +1707,8 @@
     "kailua",
     "kawaihae",
     "kalae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "taape",
@@ -1617,7 +1726,8 @@
    "spots": [
     "kailua",
     "kawaihae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "puhi",
@@ -1638,7 +1748,8 @@
     "makuu",
     "laupahoehoe",
     "kawaihae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "uhuuliuli",
@@ -1658,7 +1769,8 @@
     "makuu",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "manini",
@@ -1679,7 +1791,8 @@
     "kawaihae",
     "kailua",
     "kalae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "palani",
@@ -1697,7 +1810,8 @@
     "kailua",
     "kawaihae",
     "kalae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "kole",
@@ -1714,10 +1828,14 @@
     "kailua",
     "kawaihae",
     "opihikao"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep"
    ]
   },
   {
-   "id": "laipala",
+   "id": "laupala",
    "haw": "Lauʻīpala",
    "eng": "Yellow tang",
    "sci": "Zebrasoma flavescens",
@@ -1730,6 +1848,11 @@
    "spots": [
     "kailua",
     "kawaihae"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep",
+    "richardson"
    ]
   },
   {
@@ -1747,7 +1870,8 @@
     "kailua",
     "kawaihae",
     "opihikao"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "kihikihi",
@@ -1764,7 +1888,8 @@
     "kailua",
     "kawaihae",
     "opihikao"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "lauwiliwili",
@@ -1780,7 +1905,8 @@
    "spots": [
     "kailua",
     "kawaihae"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "nunu",
@@ -1797,10 +1923,11 @@
     "kailua",
     "kawaihae",
     "kalae"
-   ]
+   ],
+   "dive": []
   },
   {
-   "id": "hinalea",
+   "id": "hinalea_lauwili",
    "haw": "Hīnālea lauwili",
    "eng": "Saddle wrasse",
    "sci": "Thalassoma duperrey",
@@ -1816,6 +1943,11 @@
     "opihikao",
     "makuu",
     "kalae"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep",
+    "richardson"
    ]
   },
   {
@@ -1834,6 +1966,9 @@
     "kawaihae",
     "kailua",
     "hilo"
+   ],
+   "dive": [
+    "richardson"
    ]
   },
   {
@@ -1850,7 +1985,8 @@
    ],
    "spots": [
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "hahalua",
@@ -1865,7 +2001,8 @@
    ],
    "spots": [
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "lalakea",
@@ -1883,7 +2020,8 @@
     "kalae",
     "kawaihae",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "niuhi",
@@ -1902,7 +2040,8 @@
     "kalae",
     "hilo",
     "kailua"
-   ]
+   ],
+   "dive": []
   },
   {
    "id": "ahipoonui",
@@ -1915,7 +2054,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "ahipalaha",
@@ -1928,7 +2068,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "hebi",
@@ -1941,7 +2082,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "aulepe",
@@ -1954,7 +2096,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "shutome",
@@ -1967,7 +2110,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "opah",
@@ -1980,7 +2124,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "kahala",
@@ -1995,7 +2140,8 @@
     "deep",
     "spear"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "uku",
@@ -2009,7 +2155,8 @@
     "deep",
     "spear"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "onaga",
@@ -2022,7 +2169,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "paka",
@@ -2035,7 +2183,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "ehu",
@@ -2048,7 +2197,8 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
   },
   {
    "id": "hapuu",
@@ -2061,7 +2211,157 @@
    "fits": [
     "deep"
    ],
-   "spots": []
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "chromis",
+   "haw": "Chromis damselfish",
+   "noHaw": true,
+   "eng": "Chromis damselfish",
+   "sci": "Chromis spp.",
+   "about": "Small blue-green and gray damselfish that hover in clouds above the coral picking plankton.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "kealakekua"
+   ]
+  },
+  {
+   "id": "hinalea_akilolo",
+   "haw": "Hīnālea ʻakilolo",
+   "eng": "Yellowtail coris",
+   "sci": "Coris gaimard",
+   "about": "Orange-red wrasse with blue spots and a yellow tail. Flips rocks to find food.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "bluestripe_butterfly",
+   "haw": "Bluestripe butterflyfish",
+   "noHaw": true,
+   "eng": "Bluestripe butterflyfish",
+   "sci": "Chaetodon fremblii",
+   "about": "Found only in Hawaiʻi. Yellow with slanted blue stripes.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "fourspot_butterfly",
+   "haw": "Lauhau",
+   "eng": "Fourspot butterflyfish",
+   "sci": "Chaetodon quadrimaculatus",
+   "about": "Dark brown above and yellow below, with two white spots on each side.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "rockmover",
+   "haw": "Rockmover wrasse",
+   "noHaw": true,
+   "eng": "Rockmover wrasse",
+   "sci": "Novaculichthys taeniourus",
+   "about": "Turns over rocks and rubble to find food. Young ones drift like a piece of seaweed.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "guineafowl_puffer",
+   "haw": "ʻOʻopu hue",
+   "eng": "Guineafowl puffer",
+   "sci": "Arothron meleagris",
+   "about": "Black with white spots, sometimes bright yellow. Puffs up when scared and its flesh is poisonous.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "spotted_moray",
+   "haw": "Puhi",
+   "eng": "Spotted moray",
+   "sci": "Gymnothorax moringa",
+   "about": "Pale with dark speckles. Looks out from holes in the reef by day.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel",
+    "spear"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "zebra_moray",
+   "haw": "Puhi",
+   "eng": "Zebra moray",
+   "sci": "Gymnomuraena zebra",
+   "about": "Dark bands on a brown body and blunt teeth for crushing crabs and shells. Shy.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "bigfin_squid",
+   "haw": "Bigfin reef squid",
+   "noHaw": true,
+   "eng": "Bigfin reef squid",
+   "sci": "Sepioteuthis lessoniana",
+   "about": "Hovers in small groups in calm coves, flashing colors at each other.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
   },
   {
    "id": "croc",
