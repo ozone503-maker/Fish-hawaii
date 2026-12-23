@@ -1,4 +1,6 @@
-# Spearfishing (fishhawaii.space/spearfishing)
+# Spearfishing and snorkeling (fishhawaii.space/spearfishing)
+
+Spots: Ka Lae (spear or snorkel), Kealakekua Bay, Two Step, Richardson's (camera only). `?spot=kealakekua&mode=snorkel`. Snorkel mode swaps the spear for a camera: photos are scored on size in frame, side-on angle, distance, sharpness, colour at depth and whether the fish is doing something; best photo per species is kept in localStorage `fishhawaii-snorkel`.
 
 Freediving spearfishing at Ka Lae on the shared underwater engine (`/underwater/`). Own page, own folder: nothing here touches the shore game's `index.html`.
 

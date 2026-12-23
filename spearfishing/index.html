@@ -11,7 +11,13 @@
   button{font:700 14px system-ui,sans-serif;color:#f2fbff;background:#063a5acc;border:1px solid #9fe3ff66;border-radius:20px;padding:8px 13px;backdrop-filter:blur(4px)}
   button.on{background:#1f9ad0dd;border-color:#d4f3ff}
   .ov{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
-  #title{background:linear-gradient(#57d3e8 0%,#1a9cc4 38%,#0a5d86 75%,#05304d 100%)}
+  #title{background:linear-gradient(#57d3e8 0%,#1a9cc4 38%,#0a5d86 75%,#05304d 100%);overflow:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 46px)}
+  .modes{display:flex;gap:8px;margin-bottom:10px} .modes button{font-size:15px;padding:9px 18px} .modes button:disabled{opacity:.35}
+  #spots{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;width:100%}
+  .spot{text-align:left;border-radius:12px;padding:8px 10px;line-height:1.2} .spot b{display:block;font-size:14px} .spot small{font-weight:500;font-size:11px;opacity:.85}
+  #blurb{max-width:340px;font-size:13px;line-height:1.4;opacity:.92;margin:10px 0}
+  #end .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:360px;width:100%;margin:8px 0}
+  #end figure{margin:0;font-size:11px;line-height:1.25} #end figure img{width:100%;border-radius:6px;display:block;aspect-ratio:3/4;object-fit:cover}
   #title h1{margin:0;font-size:44px;letter-spacing:.02em;text-shadow:0 3px 14px #00264099}
   #title h2{margin:4px 0 22px;font-weight:600;font-size:17px;opacity:.9}
   #title .how{max-width:340px;font-size:14px;line-height:1.45;background:#03304c88;border-radius:14px;padding:12px 14px;text-align:left}
@@ -65,9 +71,12 @@
 </head>
 <body>
 <div id="title" class="ov">
-  <h1>Spearfishing</h1>
-  <h2>Ka Lae · Fish Hawaiʻi</h2>
-  <div class="how">
+  <h1 id="tt">Spearfishing</h1>
+  <h2 id="ts">Ka Lae · Fish Hawaiʻi</h2>
+  <div class="modes"><button id="mSpear">Spearfish</button><button id="mSnork">Snorkel</button></div>
+  <div id="spots"></div>
+  <p id="blurb"></p>
+  <div class="how" id="how">
     <b>Breathe up</b> at the surface, then <b>Dive</b>.<br>
     <b>Left pad</b> to swim, <b>drag</b> to look.<br>
     <b>Hold the spear button</b> to load, <b>let go</b> to shoot. A shot behind the eye kills clean; a body shot fights, so tap fast to grab it.<br>

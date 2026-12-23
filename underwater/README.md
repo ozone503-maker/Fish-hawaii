@@ -98,4 +98,4 @@ What you get back:
 
 ## Fish photo credits
 
-Ifremer Océanothèque, CC BY 4.0 (ulua, ʻōmilu, mū, toʻau, weke, nenue, tako, humu; moi and nohu are close relatives: Polydactylus oligodon and Scorpaena isthmensis, Marc Léopold IRD). Kala: Brian Gratwicke, CC BY 3.0. Uhu: US FDA, public domain.
+Ifremer Océanothèque, CC BY 4.0 (ulua, ʻōmilu, mū, toʻau, weke, nenue, tako, humu; moi and nohu are close relatives: Polydactylus oligodon and Scorpaena isthmensis, Marc Léopold IRD). Kala: Brian Gratwicke, CC BY 3.0. Akule: NOAA Photo Library, SEFSC Pascagoula Laboratory, public domain. Uhu: US FDA, public domain.

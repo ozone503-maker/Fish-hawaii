@@ -1,7 +1,7 @@
 // Fish Hawaiʻi: Spearfishing at Ka Lae. Freediving with a pole spear or speargun on the shared underwater engine.
 // Lives on its own page (/spearfishing) and only reads from /underwater/; the shore game's files are not touched.
 import * as THREE from 'three';
-import { createUnderwater, createUnderwaterSound } from '/underwater/index.js';
+import { createUnderwater, createUnderwaterSound, SITES } from '/underwater/index.js';
 import { RULES, kgOf, lbOf, inOf, legal } from '/spearfishing/rules.js';
 import { equipped, loadSave, addKdu } from '/spearfishing/gear.js';
 
@@ -16,8 +16,31 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /* ---------- gear ---------- */
 const override = {}; if (Q.get('gear')) for (const id of Q.get('gear').split(',')) override[id.split('.')[0]] = id;
 const GEAR = equipped(loadSave(), override);
-const SP = GEAR.spear.stats, FINS = GEAR.fins.stats, MASK = GEAR.mask.stats, SUIT = GEAR.suit.stats;
-$('gearline').textContent = `${GEAR.spear.name} · ${GEAR.fins.name} · ${GEAR.suit.name}`;
+const SP = GEAR.spear.stats, FINS = GEAR.fins.stats, MASK = GEAR.mask.stats, SUIT = GEAR.suit.stats, CAM = GEAR.camera.stats;
+
+/* ---------- spot and mode ---------- */
+const SPOT_ID = SITES[Q.get('spot')] ? Q.get('spot') : 'kalae', SPOT = SITES[SPOT_ID];
+const SNORK = Q.get('mode') === 'snorkel' || !SPOT.spear;
+const VIS = { kalae: 30, kealakekua: 25, twostep: 40, richardson: 15 }[SPOT_ID] ?? 25;   // metres you can see, from the 1975 and 2013 surveys where there is one
+$('gearline').textContent = SNORK ? `${GEAR.camera.name} · ${GEAR.fins.name} · ${GEAR.suit.name}` : `${GEAR.spear.name} · ${GEAR.fins.name} · ${GEAR.suit.name}`;
+document.title = (SNORK ? 'Snorkeling' : 'Spearfishing') + ' · ' + SPOT.title + ' · Fish Hawaiʻi';
+$('tt').textContent = SNORK ? 'Snorkeling' : 'Spearfishing'; $('ts').textContent = `${SPOT.title} · ${SPOT.area}`;
+$('how').innerHTML = SNORK
+  ? '<b>Breathe up</b> at the surface, then <b>Dive</b>, or shoot from the top.<br><b>Left pad</b> to swim, <b>drag</b> to look.<br><b>Tap Photo</b> to take a picture. Fill the frame, side on, close and still for the best shots. Fish doing something (hunting, biting, schooling up) score extra.<br>Every new species goes in your log.<br>Watch your <b>air</b>. Go up before the yellow line.'
+  : $('how').innerHTML;
+{ // spot and mode pickers: changing either reloads the page with the new spot built
+  const box = $('spots');
+  for (const [id, s] of Object.entries(SITES)) {
+    const b = document.createElement('button'); b.className = 'spot' + (id === SPOT_ID ? ' on' : '');
+    b.innerHTML = `<b>${s.title}</b><small>${s.area}${s.spear ? '' : ' · camera only'}</small>`;
+    b.onclick = () => { if (id !== SPOT_ID) location.search = `?spot=${id}&mode=${SNORK && s.spear ? 'snorkel' : s.spear ? 'spear' : 'snorkel'}`; };
+    box.appendChild(b);
+  }
+  $('blurb').textContent = SPOT.blurb + (SPOT.noTake ? ' ' + SPOT.noTake : '');
+  $('mSpear').classList.toggle('on', !SNORK); $('mSnork').classList.toggle('on', SNORK); $('mSpear').disabled = !SPOT.spear;
+  $('mSpear').onclick = () => { if (SNORK && SPOT.spear) location.search = `?spot=${SPOT_ID}&mode=spear`; };
+  $('mSnork').onclick = () => { if (!SNORK) location.search = `?spot=${SPOT_ID}&mode=snorkel`; };
+}
 
 /* ---------- scene ---------- */
 const phone = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -27,19 +50,19 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.04, 600);
+const camera = new THREE.PerspectiveCamera(SNORK ? CAM.fov : 72, innerWidth / innerHeight, 0.04, 600);
 scene.add(camera);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
-const uw = await createUnderwater({ renderer, scene, camera, quality: Q.get('q') || 'auto', time: 'day' });
+const uw = await createUnderwater({ renderer, scene, camera, site: SPOT_ID, quality: Q.get('q') || 'auto', time: 'day' });
 const U = uw.water.uniforms, G = uw.ground, SITE = uw.site;
 // Ka Lae on a calm day: clear turquoise water you can see 30 m through
-function clearWater() { U.uwShallow.value.set('#46d3ee'); U.uwDeep.value.set('#0b4a8a'); U.uwHaze.value = 0.006; U.uwAbsorb.value.set(0.2, 0.032, 0.016); }
+function clearWater() { const L = SPOT.look || { shallow: '#46d3ee', deep: '#0b4a8a', haze: 0.006 }; U.uwShallow.value.set(L.shallow); U.uwDeep.value.set(L.deep); U.uwHaze.value = L.haze; U.uwAbsorb.value.set(0.2, 0.032, 0.016); }
 clearWater();
 window.uw = uw; window.camera = camera; window.THREE = THREE;
 
 /* ---------- diver ---------- */
-const diver = V3(3, -0.25, 9);       // where the diver is, before the swell moves them
+const diver = SPOT.start ? V3(...SPOT.start) : V3(3, -0.25, 9);       // where the diver is, before the swell moves them
 const vel = V3(); let yaw = 0.25, pitch = -0.25;
 const heave = V3(), shown = V3();     // shown = diver + swell, where the camera is drawn
 if (Q.get('cam')) { const c = Q.get('cam').split(',').map(Number); diver.set(c[0], c[1], c[2]); yaw = c[3] * Math.PI / 180; pitch = c[4] * Math.PI / 180; }
@@ -79,8 +102,12 @@ const SFX = {
   thrash: () => noise(0.12, 300 + Math.random() * 300, 1.2, 0.35),
   beat: () => { tone(55, 40, 0.12, 0.6); setTimeout(() => tone(52, 38, 0.14, 0.45), 170); },
   contraction: () => tone(70, 35, 0.25, 0.7),
-  splash: () => noise(0.35, 900, 0.5, 0.6, 'lowpass')
+  splash: () => noise(0.35, 900, 0.5, 0.6, 'lowpass'),
+  shutter: () => { noise(0.03, 3500, 1, 0.5); setTimeout(() => noise(0.04, 2500, 1, 0.4), 60); },
+  crunch: g => { for (let i = 0; i < 3; i++) setTimeout(() => noise(0.04, 1500 + Math.random() * 1500, 2, g), i * 55); }
 };
+// uhu biting the rock: a crunch you hear underwater, and a little puff of coral dust
+uw.on('bite', e => { const d = e.position.distanceTo(diver); if (d < 10 && !D.atSurface) { SFX.crunch(0.35 * (1 - d / 10)); uw.emitBubbles(e.position, 3, 0.1, 0.012); } });
 let soundOn = true;
 const startAudio = () => { snd.start(); sfxStart(); if (ac?.state === 'suspended') ac.resume(); };
 addEventListener('pointerdown', startAudio);
@@ -89,7 +116,7 @@ $('bVib').onclick = () => { vibOn = !vibOn; $('bVib').classList.toggle('on', vib
 
 /* ---------- the spear ---------- */
 // Camera space: the spear runs from low right toward the aim point a few metres ahead.
-const P0 = V3(0.12, -0.16, -0.22), AX = V3(-0.11, 0.135, -2.6).normalize();
+const P0 = SNORK ? V3(0, 0, 0) : V3(0.12, -0.16, -0.22), AX = SNORK ? V3(0, 0, -1) : V3(-0.11, 0.135, -2.6).normalize();
 const gunKind = SP.kind === 'gun', REST = SP.kind === 'pole' ? 0.5 : 0.78;
 const metal = uw.patchMaterial(new THREE.MeshStandardMaterial({ color: '#c9d2d8', metalness: 0.85, roughness: 0.28 }), {});
 const dark = uw.patchMaterial(new THREE.MeshStandardMaterial({ color: '#1b2226', metalness: 0.3, roughness: 0.5 }), {});
@@ -123,7 +150,7 @@ function placeSpear() {
   const back = SP.kind === 'pole' && S.state === 'ready' ? S.charge * 0.28 : 0;
   spear.position.copy(P0).addScaledVector(AX, S.ext - back);
   if (S.shake > 0) spear.position.add(V3(rand(-1, 1), rand(-1, 1), 0).multiplyScalar(S.shake * 0.012));
-  stock.visible = SP.kind !== 'pole';
+  stock.visible = SP.kind !== 'pole' && !SNORK; spear.visible = !SNORK;
 }
 const tipWorld = (out = V3()) => spear.localToWorld(out.set(0, 0, -0.07));
 
@@ -142,7 +169,7 @@ let aimed = null;
 function updateAim() {
   axisO.copy(P0).applyMatrix4(camera.matrixWorld); axisW.copy(AX).transformDirection(camera.matrixWorld);
   aimed = null; let best = 1e9;
-  const reach = S.maxExt + 0.15;
+  const reach = SNORK ? 6 : S.maxExt + 0.15;
   for (const f of uw.schools.fish) {
     if (f.state !== 'free') continue;
     fishShown(f, sw); tA.subVectors(sw, axisO); const along = tA.dot(axisW); if (along < 0.2 || along > 9) continue;
@@ -151,15 +178,16 @@ function updateAim() {
     if (along < best) { best = along; aimed = { f, along, inRange: along < reach + f.len * 0.3 }; }
   }
   // reticle where the spear axis points, at the reach of the shot
-  tC.copy(P0).addScaledVector(AX, Math.min(S.maxExt, aimed ? aimed.along : S.maxExt) + 0.1).applyMatrix4(camera.matrixWorld).project(camera);
+  tC.copy(P0).addScaledVector(AX, SNORK ? 3 : Math.min(S.maxExt, aimed ? aimed.along : S.maxExt) + 0.1).applyMatrix4(camera.matrixWorld).project(camera);
   const rx = (tC.x * 0.5 + 0.5) * innerWidth, ry = (-tC.y * 0.5 + 0.5) * innerHeight;
   const ret = $('ret'); ret.style.left = rx + 'px'; ret.style.top = ry + 'px'; ret.classList.toggle('inr', !!aimed?.inRange);
   const tag = $('tag');
   if (aimed && !S.fish && aimed.along < 7) {
     const f = aimed.f, sp = uw.species[f.sp], inch = Math.round(inOf(f.len));
-    const lg = legal(f.sp, f.len, D.bag);
+    if (SNORK) { const b = LOG.best[f.sp]; tag.textContent = `${sp.haw}${b ? ' · best ' + '★'.repeat(b.stars) : ' · new'}`; tag.className = b ? '' : 'good'; }
+    else { const lg = legal(f.sp, f.len, D.bag);
     tag.textContent = `${sp.haw} · about ${inch} in${lg.ok ? '' : ' · ' + lg.why}`;
-    tag.className = lg.ok ? 'good' : 'bad'; tag.style.display = 'block'; tag.style.left = rx + 'px'; tag.style.top = ry + 'px';
+    tag.className = lg.ok ? 'good' : 'bad'; } tag.style.display = 'block'; tag.style.left = rx + 'px'; tag.style.top = ry + 'px';
   } else tag.style.display = 'none';
 }
 
@@ -286,8 +314,60 @@ function stringFish() {
   updateBag();
 }
 function updateBag() {
+  if (SNORK) { const n = new Set(PH.map(p => p.sp)).size; $('bag').textContent = PH.length ? `${PH.length} photo${PH.length > 1 ? 's' : ''} · ${n} species` : `${Object.keys(LOG.best).length} species in your log`; return; }
   const ok = D.bag.filter(f => f.legal), lb = ok.reduce((a, f) => a + lbOf(f.kg), 0);
   $('bag').textContent = ok.length ? `${ok.length} fish · ${lb.toFixed(1)} lb` : (D.bag.length ? 'nothing legal yet' : '0 fish');
+}
+
+/* ---------- snorkel photos ---------- */
+const LOGKEY = 'fishhawaii-snorkel';
+const LOG = (() => { try { return JSON.parse(localStorage.getItem(LOGKEY) || 'null') || { best: {} }; } catch (e) { return { best: {} }; } })();
+const PH = [];             // this session's photos
+let photoAt = -1, flashT = 0;
+function snapPhoto() {
+  if (photoAt >= 0) return;
+  photoAt = CAM.lag; SFX.shutter(); buzz(18);
+}
+// score the frame like a photo editor would: a fish that fills the frame, side on, sharp, close, doing something
+function judgePhoto() {
+  const view = V3(), p = V3(), v = V3(); let best = null;
+  const halfW = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+  const depth = Math.max(0, -diver.y);
+  for (const f of uw.schools.fish) {
+    if (f.state !== 'free') continue;
+    fishShown(f, p); const dist = p.distanceTo(shown); if (dist > 16 || dist < 0.25) continue;
+    v.copy(p).project(camera); if (v.z > 1 || Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
+    view.subVectors(p, shown).normalize();
+    const side = 1 - Math.abs(view.dot(f.head));
+    const frac = f.len * (0.35 + 0.65 * side) / (2 * halfW * dist);           // share of the frame width the fish fills
+    const sizeS = clamp(frac / 0.42, 0, 1) * (frac > 0.9 ? 0.7 : 1);           // cut off at the edges if it is too close
+    const centre = 1 - clamp(Math.hypot(v.x, v.y * 0.8), 0, 1);
+    const clear = Math.exp(-dist / (VIS * 0.35));
+    const blur = clamp(vel.length() * 0.7 + f.vel.length() / (f.len * 10) * (1.2 - CAM.sharp * 0.4), 0, 1);
+    const colour = CAM.strobe ? 1 : clamp(1 - Math.max(0, depth - 4) / 18, 0.4, 1);
+    const g = f.grp; const action = (g.hunt ? 1 : 0) || (g.millT > 0 ? 1 : 0) || (f.panic > 0.4 ? 0.6 : 0) || (f.baitPull ? 0.7 : 0) || (f.biteT !== undefined && f.biteT > 2.6 ? 0.8 : 0);
+    let s = 38 * sizeS + 14 * centre + 18 * side + 14 * clear + 10 * (1 - blur) + 6 * colour + 10 * action;
+    s = clamp(s * CAM.sharp, 0, 100);
+    if (!best || s > best.score) best = { f, sp: f.sp, score: Math.round(s), action };
+  }
+  // a school in frame counts as one picture of that species, with a bonus for many fish together
+  if (best) { const n = uw.getNearbyFish(best.f.pos, 3, { species: best.sp }).length; if (n > 8) best.score = Math.min(100, best.score + 6); }
+  return best;
+}
+function capturePhoto() {
+  const src = renderer.domElement, w = 240, h = Math.round(w * src.height / src.width);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(src, 0, 0, w, h);
+  const img = c.toDataURL('image/jpeg', 0.72);
+  const j = judgePhoto(); flashT = 0.12; $('dark').style.background = '#fff';
+  if (!j) { toast('No fish in that one'); PH.push({ sp: null, score: 0, stars: 0, img }); return; }
+  const stars = j.score >= 85 ? 5 : j.score >= 70 ? 4 : j.score >= 52 ? 3 : j.score >= 32 ? 2 : 1;
+  const prev = LOG.best[j.sp], isNew = !prev;
+  PH.push({ sp: j.sp, score: j.score, stars, img, isNew });
+  if (!prev || j.score > prev.score) { LOG.best[j.sp] = { score: j.score, stars, img, spot: SPOT_ID, date: new Date().toISOString().slice(0, 10) }; try { localStorage.setItem(LOGKEY, JSON.stringify(LOG)); } catch (e) {} }
+  const nm = uw.species[j.sp].haw;
+  toast(`${isNew ? 'New species! ' : ''}${nm} ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`, 2.6);
+  buzz(isNew ? [30, 40, 30, 40, 60] : 25);
+  updateBag();
 }
 
 /* ---------- curious fish: lie still on the bottom and they come to look ---------- */
@@ -319,9 +399,9 @@ function stickMove(e) { let dx = e.clientX - sc.x, dy = e.clientY - sc.y; const 
 const upB = $('up'); upB.addEventListener('pointerdown', e => { e.stopPropagation(); move.up = 1; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) upB.addEventListener(ev, () => move.up = 0);
 $('dive').addEventListener('pointerdown', e => { e.stopPropagation(); duckDive(); });
 const shootB = $('shoot');
-shootB.addEventListener('pointerdown', e => { e.stopPropagation(); shootB.setPointerCapture(e.pointerId); pressShoot(); });
+shootB.addEventListener('pointerdown', e => { e.stopPropagation(); try { shootB.setPointerCapture(e.pointerId); } catch (er) {} pressShoot(); });
 shootB.addEventListener('pointerup', () => releaseShoot()); shootB.addEventListener('pointercancel', () => { S.held = false; S.charge = 0; });
-function pressShoot() { if (D.dead) return; if (S.fish && S.state === 'fight') { grabTap(); return; } S.held = true; }
+function pressShoot() { if (D.dead || !D.started) return; if (SNORK) { snapPhoto(); return; } if (S.fish && S.state === 'fight') { grabTap(); return; } S.held = true; }
 function releaseShoot() { if (!S.held) return; S.held = false; if (D.atSurface || S.fish) { S.charge = 0; return; } release(); }
 const cv = renderer.domElement; const looks = new Map();
 cv.addEventListener('pointerdown', e => looks.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() }));
@@ -377,8 +457,22 @@ $('blkok').onclick = () => {
 };
 
 /* ---------- end of the session ---------- */
+function pauSnorkel() {
+  const shots = PH.filter(p => p.sp), kdu = shots.reduce((a, p) => a + p.stars, 0) + shots.filter(p => p.isNew).length * 10;
+  const cells = shots.map(p => `<figure><img src="${p.img}"><figcaption>${uw.species[p.sp].haw}${p.isNew ? ' · new' : ''}<br>${'★'.repeat(p.stars)}</figcaption></figure>`).join('');
+  const logN = Object.keys(LOG.best).length, all = Object.keys(uw.species).length;
+  $('end').innerHTML = `<h3>Pau for today</h3>
+    ${shots.length ? `<div class="grid">${cells}</div>` : '<p>No fish photos yet.</p>'}
+    <p>${shots.length} photo${shots.length === 1 ? '' : 's'} · ${logN} of ${all} species in your log</p>
+    <div class="big">${kdu} KDU</div><p style="opacity:.8;font-size:13px">1 KDU per star, 10 more for each species new to your log.</p>
+    <div><button id="eMore">Keep swimming</button><button id="eCash" style="background:#ffd84a;color:#073a52;border:none">Cash out</button></div>`;
+  $('end').style.display = 'flex';
+  $('eMore').onclick = () => $('end').style.display = 'none';
+  $('eCash').onclick = () => { const bal = addKdu(kdu); PH.length = 0; updateBag(); $('end').innerHTML = `<h3>${kdu} KDU added</h3><p>Balance ${bal} KDU. Wallet payouts switch on when the Kudoken wallet is linked.</p><div><button id="eAgain">Swim again</button><button onclick="location.href='/'">Back to fishing</button></div>`; $('eAgain').onclick = () => $('end').style.display = 'none'; };
+}
 $('bPau').onclick = () => {
   if (!D.atSurface) { toast('Come up first'); return; }
+  if (SNORK) { pauSnorkel(); return; }
   const ok = D.bag.filter(f => f.legal), lb = ok.reduce((a, f) => a + lbOf(f.kg), 0), kdu = Math.round(lb);
   const rows = D.bag.map(f => `<tr class="${f.legal ? '' : 'bad'}"><td>${uw.species[f.sp].haw}${f.stone ? ' ★' : ''}</td><td class="r">${Math.round(inOf(f.len))} in</td><td class="r">${f.legal ? lbOf(f.kg).toFixed(1) + ' lb' : f.why}</td></tr>`).join('');
   $('end').innerHTML = `<h3>Pau for today</h3>
@@ -409,6 +503,8 @@ function frame(now) {
   if (D.started) updateSpear(dt);
   uw.update(dt);
   renderer.render(scene, camera);
+  if (photoAt >= 0 && (photoAt -= dt) <= 0) { photoAt = -1; capturePhoto(); }
+  if (flashT > 0 && (flashT -= dt) <= 0) $('dark').style.background = '#000';
   updateAim();
   hud(dt);
   frames++; fpsT += dt; if (fpsT > 1) { window.FPS = frames / fpsT; frames = 0; fpsT = 0; }
@@ -480,13 +576,14 @@ function hud(dt) {
   const need = D.atSurface ? 0.1 : turnPoint(d);
   $('turn').style.left = Math.round(clamp(need, 0, 1) * 100) + '%';
   af.style.background = D.o2 < need ? '#ff6a4a' : D.o2 < need + 0.12 ? '#ffd84a' : '#7ef0ff';
-  $('dark').style.opacity = D.dead ? 1 : D.atSurface ? 0 : clamp((need + 0.1 - D.o2) * 2.2, 0, 0.6);
+  $('dark').style.opacity = flashT > 0 ? 0.85 : D.dead ? 1 : D.atSurface ? 0 : clamp((need + 0.1 - D.o2) * 2.2, 0, 0.6);
   $('dive').style.display = D.atSurface && D.started ? 'block' : 'none';
   $('up').style.display = D.atSurface ? 'none' : 'block';
   $('bPau').style.display = D.atSurface ? '' : 'none';
   const L = $('shootL'), ring = shootB.querySelector('.ring');
   let p = 0;
-  if (S.fish && S.state === 'fight') { L.innerHTML = 'GRAB!'; p = S.fish.progress; }
+  if (SNORK) { L.innerHTML = photoAt >= 0 ? '…' : 'Photo'; }
+  else if (S.fish && S.state === 'fight') { L.innerHTML = 'GRAB!'; p = S.fish.progress; }
   else if (S.fish) { L.innerHTML = 'Take it<br>up'; p = 1; }
   else if (D.atSurface) L.innerHTML = 'Dive<br>first';
   else if (S.state === 'reload') { L.innerHTML = 'Loading'; p = 1 - S.reloadT / SP.reload; }
@@ -501,7 +598,7 @@ requestAnimationFrame(frame);
 
 /* ---------- start ---------- */
 const go = $('go'); go.disabled = false; go.textContent = 'Dive in';
-function begin() { if (Q.get('cam') && diver.y < -0.5) D.atSurface = false; $('title').style.display = 'none'; $('back').style.display = 'none'; D.started = true; startAudio(); toast('Breathe up, then dive', 2.5); }
+function begin() { updateBag(); if (Q.get('cam') && diver.y < -0.5) D.atSurface = false; $('title').style.display = 'none'; $('back').style.display = 'none'; D.started = true; startAudio(); toast('Breathe up, then dive', 2.5); }
 go.onclick = begin;
 if (Q.get('auto')) begin();
 // testing: put the diver a few metres from a fish of one species, aimed down the spear
@@ -528,5 +625,5 @@ function aimTrack() {
   }
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
 }
-window.G = { D, S, diver, lookAt, camera, invited, track: id => trackId = id, get aimed() { return aimed; }, invite, release: () => { S.held = true; S.charge = 1; releaseShoot(); }, grabTap, setLook: (y, p) => { yaw = y; pitch = p; } };
+window.G = { D, S, diver, lookAt, camera, invited, judgePhoto, track: id => trackId = id, get aimed() { return aimed; }, invite, release: () => { S.held = true; S.charge = 1; releaseShoot(); }, grabTap, setLook: (y, p) => { yaw = y; pitch = p; } };
 window.__ready = true;

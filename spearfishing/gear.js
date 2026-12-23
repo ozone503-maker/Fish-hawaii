@@ -6,6 +6,7 @@
 //   fins:  kick (thrust), cost (air used per kick)
 //   mask:  cost (air used on the way down, easier equalizing)
 //   suit:  stealth (how close fish let you come, lower is closer), air (breath-hold multiplier)
+//   camera (snorkel mode): fov (degrees, lower is more zoom), lag (s before the shutter fires), strobe (1 brings back colour at depth), sharp (photo score multiplier)
 
 export const SPEAR_GEAR = [
   { id: 'spear.pole', game: 'spearfishing', slot: 'spear', price: 0, name: 'Three-prong pole spear',
@@ -35,12 +36,19 @@ export const SPEAR_GEAR = [
   { id: 'mask.low', game: 'spearfishing', slot: 'mask', price: 60, name: 'Low-volume freediving mask',
     desc: 'Less air to push into the mask on the way down.', stats: { cost: 0.93 } },
 
+  { id: 'cam.phone', game: 'spearfishing', slot: 'camera', price: 0, name: 'Phone in a dry pouch',
+    desc: 'It works. Slow shutter, muddy colour at depth.', stats: { fov: 72, lag: 0.3, strobe: 0, sharp: 0.8 } },
+  { id: 'cam.action', game: 'spearfishing', slot: 'camera', price: 180, name: 'Action camera',
+    desc: 'Wide lens and a fast shutter. Fish look smaller, nothing is missed.', stats: { fov: 88, lag: 0.06, strobe: 0, sharp: 0.95 } },
+  { id: 'cam.housing', game: 'spearfishing', slot: 'camera', price: 900, name: 'Mirrorless camera, housing and strobes',
+    desc: 'A real lens and two strobes that bring back the reds the water takes away.', stats: { fov: 52, lag: 0.08, strobe: 1, sharp: 1.1 } },
+
   { id: 'suit.rash', game: 'spearfishing', slot: 'suit', price: 0, name: 'Rash guard', desc: 'Sun shirt. Fish see you coming.', stats: { stealth: 1, air: 1 } },
   { id: 'suit.camo3', game: 'spearfishing', slot: 'suit', price: 200, name: '3 mm camo wetsuit',
     desc: 'Reef camo and warmth. Fish let you closer and you hold your breath longer.', stats: { stealth: 0.75, air: 1.1 } }
 ];
 
-export const STARTER = { spear: 'spear.pole', fins: 'fins.snorkel', mask: 'mask.basic', suit: 'suit.rash' };
+export const STARTER = { spear: 'spear.pole', fins: 'fins.snorkel', mask: 'mask.basic', suit: 'suit.rash', camera: 'cam.phone' };
 export const gearById = id => SPEAR_GEAR.find(g => g.id === id);
 
 // Shared save with the shore game and store (localStorage 'kalae-v1'): kdu balance, `own` ({ id: 1 } for each owned item),

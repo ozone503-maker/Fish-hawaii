@@ -23,22 +23,25 @@ function makeNoise(seed = 1) {
   return { n2, fbm, rand: r };
 }
 
-export function createKaLae({ quality = 'high', seed = 7 } = {}) {
+// cfg (from sites.js) reshapes the coast for other places; left out, it builds Ka Lae.
+export function createKaLae({ quality = 'high', seed = 7, cfg = {} } = {}) {
+  const C = cfg || {}; seed = C.seed ?? seed;
   const N = makeNoise(seed);
   const X0 = -170, X1 = 170, Z0 = -30, Z1 = 260;
   const IX = [-65, 65], IZ = [-12, 108];   // detailed area
   // two lava arches on the ledges, each a bridge you can swim under (x, z, facing)
-  const ARCHES = [{ x: -2, z: 23, yaw: Math.atan2(-8, 6) }, { x: 13, z: 39, yaw: Math.atan2(-2, -18) }];
+  const ARCHES = C.arches ?? [{ x: -2, z: 23, yaw: Math.atan2(-8, 6) }, { x: 13, z: 39, yaw: Math.atan2(-2, -18) }];
 
   // offshore profile, measured from the cliff foot
-  const profile = z =>
+  const profile = C.profile ?? (z =>
     11 - 18 * ss(-2.5, 1.5, z) - 2 * ss(2, 10, z) - 2 * ss(10, 13, z) - 4 * ss(13, 34, z) - 9 * ss(33.5, 39, z)
-    - 5 * ss(39, 57, z) - 41 * ss(57, 84, z) - 40 * ss(84, 175, z);
+    - 5 * ss(39, 57, z) - 41 * ss(57, 84, z) - 40 * ss(84, 175, z));
 
-  const meander = x => 6 * N.fbm(x * 0.025, 0.5, 3) + 1.8 * N.fbm(x * 0.09, 4.2, 2);
-  const gullyRaw = x => Math.pow(Math.max(0, N.fbm(x * 0.05 + 9, 1.3, 2) * 1.6), 2);
+  const MA = C.meander ?? 1, GU = C.gully ?? 1, RO = C.rough ?? 1;
+  const meander = x => MA * (6 * N.fbm(x * 0.025, 0.5, 3) + 1.8 * N.fbm(x * 0.09, 4.2, 2));
+  const gullyRaw = x => GU * Math.pow(Math.max(0, N.fbm(x * 0.05 + 9, 1.3, 2) * 1.6), 2);
   const sandMask = (x, z) => {
-    const zone = ss(12, 16, z) * (1 - ss(31, 34, z)) + ss(40, 44, z) * (1 - ss(53, 57, z));
+    const zone = C.sandZone ? C.sandZone(z) : ss(12, 16, z) * (1 - ss(31, 34, z)) + ss(40, 44, z) * (1 - ss(53, 57, z));
     const pockets = zone * ss(0.05, 0.3, N.fbm(x * 0.045 + 3.1, z * 0.06 - 1.7, 3));
     // sand channels: the floors of the grooves between lava fingers, running out to sea
     const zm = z + meander(x), chan = ss(0.12, 0.3, gullyRaw(x)) * ss(6, 10, zm) * (1 - ss(48, 56, zm));
@@ -59,7 +62,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
     const q = 1.3, t = r / q, fl = Math.floor(t); r = (fl + ss(0.55, 0.95, t - fl)) * q * 0.7 + r * 0.3;
     const s = sandMask(x, z);
     r += N.fbm(x * 1.1 + 2.7, z * 1.1 - 5.1, 2) * 0.32;   // fist-sized clinker on top of the flows
-    y += r * zoneRough * (1 - s);
+    y += r * RO * zoneRough * (1 - s);
     // sand settles into the hollows, a little below the surrounding rock
     y = y * (1 - s * 0.85) + (profile(zm) - 0.6 - gl * 6) * s * 0.85;
     return y;
@@ -67,6 +70,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
 
   // Random spot for a species' habitat, used to place schools and patrol beats.
   function habitat(spId, depth) {
+    if (C.population) return habitatByDepth(spId, depth);
     const SP = { surge: [2.5, 11], reef: [7, 34], ledge: [[10, 14], [33, 41], [55, 60]], dropoff: [54, 72], sand: [13, 56] };
     const pickX = () => -38 + N.rand() * 76;
     const sp = { ulua: 'dropoff', omilu: 'ledge', mu: 'ledge', kala: 'reef', uhu: 'reef', moi: 'surge', nenue: 'surge', rock: 'ledge', weke: 'sand', toau: 'ledge', humu: 'dropoff', tako: 'reef' }[spId] || 'reef';
@@ -81,10 +85,24 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
     const x = pickX(), z = 20; return new THREE.Vector3(x, ground(x, z), z);
   }
 
-  const group = new THREE.Group(); group.name = 'ka-lae-seabed';
+  // other coasts: pick a spot by the species' depth band and what it lives on
+  const slope = (x, z) => Math.abs(ground(x, z + 1.2) - ground(x, z - 1.2)) / 2.4;
+  function habitatByDepth(spId, depth) {
+    const kind = { ulua: 'dropoff', omilu: 'ledge', mu: 'ledge', kala: 'reef', uhu: 'reef', moi: 'surge', nenue: 'surge', rock: 'ledge', weke: 'sand', toau: 'ledge', humu: 'dropoff', tako: 'reef' }[spId] || 'reef';
+    for (let tries = 0; tries < 200; tries++) {
+      const x = IX[0] + 8 + N.rand() * (IX[1] - IX[0] - 16), z = 1 + N.rand() * (IZ[1] - 25), d = -ground(x, z), sm = sandMask(x, z), sl = slope(x, z);
+      if (depth && tries < 160 && (d < depth[0] + 0.3 || d > depth[1])) continue;
+      const ok = kind === 'sand' ? sm > 0.6 : kind === 'surge' ? d < 5 : kind === 'ledge' ? sl > 0.35 && sm < 0.3 : kind === 'dropoff' ? d > 9 && sl > 0.2 : sm < 0.3;
+      if (!ok && tries < 150) continue;
+      return new THREE.Vector3(x, ground(x, z), z);
+    }
+    const x = 0, z = 15; return new THREE.Vector3(x, ground(x, z), z);
+  }
+
+  const group = new THREE.Group(); group.name = (C.name || 'ka-lae') + '-seabed';
 
   function build(water) {
-    const rockTex = canvasTex(rockCanvas(N)), sandTex = canvasTex(sandCanvas(N));
+    const rockTex = canvasTex(rockCanvas(N, C.rockLight ?? 1)), sandTex = canvasTex(sandCanvas(N, C.sandColor));
     const triU = { uRock: { value: rockTex }, uSand: { value: sandTex }, uTexS: { value: 0.42 } };
     const mat = water.patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), { caustics: true, triplanar: true, uniforms: triU, causticStrength: 1.5 });
     const sheet = (x0, x1, z0, z1, sx, sz, drop) => {
@@ -100,7 +118,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
     sheet(X0, X1, Z0, Z1, lo ? 70 : 100, lo ? 70 : 100, 0.35);
 
     // boulders and lava blocks
-    const nB = quality === 'low' ? 260 : 480;
+    const nB = Math.round((quality === 'low' ? 260 : 480) * (C.boulders ?? 1));
     const bg = rockGeo(N); bg.setAttribute('aSand', new THREE.BufferAttribute(new Float32Array(bg.attributes.position.count), 1));
     const bMat = water.patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), { caustics: true, triplanar: true, uniforms: triU, causticStrength: 1.8 });
     const boulders = new THREE.InstancedMesh(bg, bMat, nB); boulders.frustumCulled = false;
@@ -119,15 +137,16 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
 
     // coral heads: cauliflower coral (Pocillopora meandrina) and lobe coral (Porites lobata),
     // sparse and low like on a high-energy lava coast
-    const coral = [['poc', pocilloporaGeo(), '#c7a796', 0.9], ['por', poritesGeo(N), '#8f8a62', 1.0]];
-    const nC = quality === 'low' ? 40 : 90;
+    const CC = C.coral ?? { poc: 1, por: 1, fin: 0, z: [4, 54], depth: [2.5, 26] };
+    const coral = [['poc', pocilloporaGeo(), '#c7a796', 0.9], ['por', poritesGeo(N), '#8f8a62', 1.0], ['fin', fingerGeo(N), '#b3a77a', 0.9]];
     for (const [name, geo, col, rough] of coral) {
+      const nC = Math.round((quality === 'low' ? 40 : 90) * (CC[name] ?? 0)); if (!nC) continue;
       const cm = water.patch(new THREE.MeshStandardMaterial({ color: col, roughness: rough }), { caustics: true, causticStrength: 1.4 });
       const im = new THREE.InstancedMesh(geo, cm, nC); im.frustumCulled = false; let c = 0;
       for (let t = 0; t < nC * 6 && c < nC; t++) {
-        const x = IX[0] + 3 + N.rand() * (IX[1] - IX[0] - 6), z = 4 + N.rand() * 50;
-        if (sandMask(x, z) > 0.15) continue; const y = ground(x, z); if (y > -2.5 || y < -26) continue;
-        const s = name === 'poc' ? 0.22 + N.rand() * 0.3 : 0.3 + N.rand() * 0.55;
+        const x = IX[0] + 3 + N.rand() * (IX[1] - IX[0] - 6), z = CC.z[0] + N.rand() * (CC.z[1] - CC.z[0]);
+        if (sandMask(x, z) > 0.15) continue; const y = ground(x, z); if (y > -CC.depth[0] || y < -CC.depth[1]) continue;
+        const s = name === 'poc' ? 0.22 + N.rand() * 0.3 : name === 'fin' ? 0.6 + N.rand() * 1.4 : 0.3 + N.rand() * 0.55;
         sc.set(s, s * (0.7 + N.rand() * 0.4), s); e.set(0, N.rand() * TAU, 0); q.setFromEuler(e); ps.set(x, y - 0.05, z); m4.compose(ps, q, sc); im.setMatrixAt(c++, m4);
       }
       im.count = c; group.add(im);
@@ -135,7 +154,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
 
     // wana: rock-boring and long-spined urchins tucked into the lava
     const ug = urchinGeo(), um = water.patch(new THREE.MeshStandardMaterial({ color: '#141018', roughness: 0.6 }), {});
-    const nU = quality === 'low' ? 160 : 400, urch = new THREE.InstancedMesh(ug, um, nU); urch.frustumCulled = false; let u = 0;
+    const nU = Math.round((quality === 'low' ? 160 : 400) * (C.urchins ?? 1)), urch = new THREE.InstancedMesh(ug, um, nU); urch.frustumCulled = false; let u = 0;
     for (let t = 0; t < nU * 4 && u < nU; t++) {
       const x = IX[0] + 3 + N.rand() * (IX[1] - IX[0] - 6), z = 1 + N.rand() * 40; if (sandMask(x, z) > 0.1) continue; const y = ground(x, z); if (y > -1 || y < -20) continue;
       const s = 0.05 + N.rand() * 0.12; sc.setScalar(s); e.set(N.rand(), N.rand() * TAU, N.rand()); q.setFromEuler(e); ps.set(x, y + s * 0.3, z); m4.compose(ps, q, sc); urch.setMatrixAt(u++, m4);
@@ -145,7 +164,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
     // limu on the rock: kohu (pink-red), pālahalaha (green) and kala (brown), thickest in the
     // shallows where the light is, all moving with the swell
     if (water.limuTex) {
-      const nL = quality === 'low' ? 170 : 340;
+      const nL = Math.round((quality === 'low' ? 170 : 340) * (C.limu ?? 1));
       for (let ty = 0; ty < 3; ty++) {
         const parts = []; for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(1, 1, 1, 3); p.translate(0, 0.5, 0); p.rotateY(k * Math.PI / 3); parts.push(p); }
         const lg = mergeUV(parts, ty);
@@ -178,7 +197,7 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
     const eyeMat = water.patch(new THREE.MeshStandardMaterial({ color: '#d9b84a', roughness: 0.25, metalness: 0.2 }), {});
     const pupil = water.patch(new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.2 }), {});
     let made = 0;
-    for (let t = 0; t < 4000 && made < (quality === 'low' ? 5 : 8); t++) {
+    for (let t = 0; t < 4000 && made < Math.round((quality === 'low' ? 5 : 8) * (C.puhi ?? 1)); t++) {
       const x = -18 + N.rand() * 40, z = 8 + N.rand() * 45;
       const drop = ground(x, z - 0.8) - ground(x, z + 0.8); if (drop < 1.6) continue;   // a step face
       const y = (ground(x, z - 0.8) + ground(x, z + 0.8)) / 2; if (y > -3 || y < -30) continue;
@@ -205,14 +224,15 @@ export function createKaLae({ quality = 'high', seed = 7 } = {}) {
   }
 
   // vents in the surge zone where the swell pumps white water through cracks
-  const surgeVents = []; for (let i = 0; i < 14; i++) { const x = -60 + N.rand() * 120, z = 1 + N.rand() * 6; surgeVents.push(new THREE.Vector3(x, ground(x, z) + 0.3, z)); }
+  const surgeVents = []; for (let i = 0; i < (C.vents ?? 14); i++) { const x = -60 + N.rand() * 120, z = 1 + N.rand() * 6; surgeVents.push(new THREE.Vector3(x, ground(x, z) + 0.3, z)); }
 
   return {
-    name: 'Ka Lae', ground, habitat, sandMask, build, group, surgeVents, cliffAt, animate, arches: ARCHES, puhi,
+    name: C.title || 'Ka Lae', ground, habitat, sandMask, build, group, surgeVents, cliffAt, animate, arches: ARCHES, puhi,
     bounds: { x: IX, z: IZ },
     foamLine: 3,                           // the surge line against the cliff, seen from below
-    current: new THREE.Vector3(-0.7, 0, 0.12), // strong westward set off the point
-    startPos: new THREE.Vector3(0, -6, 16)
+    current: C.current ? new THREE.Vector3(...C.current) : new THREE.Vector3(-0.7, 0, 0.12), // strong westward set off the point
+    startPos: C.start ? new THREE.Vector3(...C.start) : new THREE.Vector3(0, -6, 16),
+    swell: C.swell ?? 1, population: C.population, look: C.look
   };
 }
 
@@ -233,11 +253,11 @@ function tileNoise(N, S, f, ox, oy) { // periodic value-noise fbm, so the textur
   }
   return out;
 }
-function rockCanvas(N) {
+function rockCanvas(N, light = 1) {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S);
   const n1 = tileNoise(N, S, 4), n2 = tileNoise(N, S, 16), n3 = tileNoise(N, S, 3);
   for (let i = 0; i < S * S; i++) {
-    let v = 0.27 + n1[i] * 0.4 + n2[i] * 0.3;
+    let v = (0.27 + n1[i] * 0.4 + n2[i] * 0.3) * light;
     let r = v * 0.55, g = v * 0.54, b = v * 0.56;
     const crust = Math.max(0, n3[i] - 0.12) * 2.2;            // pink coralline crust
     r += crust * 0.2; g += crust * 0.08; b += crust * 0.1;
@@ -250,13 +270,15 @@ function rockCanvas(N) {
   for (let k = 0; k < 260; k++) { const X = N.rand() * S, Y = N.rand() * S, r = 0.6 + N.rand() * 2.4; for (const [dx, dy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) { x.fillStyle = 'rgba(5,4,4,.55)'; x.beginPath(); x.arc(X + dx, Y + dy, r, 0, TAU); x.fill(); } }
   return c;
 }
-function sandCanvas(N) {
+function sandCanvas(N, kind = 'olivine') {
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S);
   const n1 = tileNoise(N, S, 4), n2 = tileNoise(N, S, 32);
   for (let i = 0; i < S * S; i++) {
     const v = 0.72 + n1[i] * 0.12 + n2[i] * 0.18; const sp = N.rand();
     let r = v * 0.86, g = v * 0.84, b = v * 0.72;
-    if (sp < 0.06) { r *= 0.3; g *= 0.3; b *= 0.3; }         // black basalt grains
+    if (kind === 'white') { r = v * 0.98; g = v * 0.95; b = v * 0.86; if (sp < 0.03) { r *= 0.5; g *= 0.5; b *= 0.5; } else if (sp < 0.08) { r *= 1.05; g *= 0.85; b *= 0.8; } } // coral sand, a few lava grains and pink shell bits
+    else if (kind === 'black') { r = v * 0.24; g = v * 0.24; b = v * 0.25; if (sp < 0.14) { r *= 1.5; g *= 2.6; b *= 1.1; } }                                 // black basalt sand with green olivine grains
+    else if (sp < 0.06) { r *= 0.3; g *= 0.3; b *= 0.3; }         // black basalt grains
     else if (sp < 0.1) { r *= 0.55; g *= 0.72; b *= 0.38; }   // olivine, like nearby Papakōlea
     im.data[i * 4] = r * 255; im.data[i * 4 + 1] = g * 255; im.data[i * 4 + 2] = b * 255; im.data[i * 4 + 3] = 255;
   }
@@ -292,6 +314,19 @@ function pocilloporaGeo() {
 function poritesGeo(N) {
   const g = new THREE.SphereGeometry(1, 20, 12, 0, TAU, 0, Math.PI / 2); const p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + N.fbm(v.x * 2.5 + 11, v.z * 2.5 + v.y * 2, 3) * 0.45; v.x *= k; v.z *= k; v.y *= 0.65 * (1 + N.fbm(v.x * 3, v.z * 3 + 5, 2) * 0.5); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+// finger coral (Porites compressa): thickets of blunt branches, the coral that carpets the slopes of Kona's calm bays
+function fingerGeo(N) {
+  // a lumpy thicket: a low dome covered in close-packed blunt finger tips
+  const g = new THREE.SphereGeometry(1, 48, 18, 0, TAU, 0, Math.PI / 2); const p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const up = Math.max(0, v.y);
+    const lobe = 1 + N.fbm(v.x * 2.2 + 5, v.z * 2.2 - 3, 3) * 0.35;
+    const knobs = Math.pow(Math.abs(Math.sin(v.x * 21 + N.n2(v.z * 3, v.x * 3) * 2) * Math.sin(v.z * 21 + N.n2(v.x * 3 + 7, v.z * 3) * 2)), 0.6);
+    const k = lobe * (1 + up * knobs * 0.16);
+    v.x *= k; v.z *= k; v.y = v.y * 0.5 * lobe * (1 + knobs * 0.28) - 0.04; p.setXYZ(i, v.x, v.y, v.z);
+  }
   g.computeVertexNormals(); return g;
 }
 function urchinGeo() {

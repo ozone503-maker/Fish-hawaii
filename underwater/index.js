@@ -7,12 +7,13 @@ import { makeSpeciesMesh, makeSingleFish, loadFishTexture } from './fishmodel.js
 import { SPECIES, KALAE_POPULATION } from './species.js';
 import { createKaLae } from './kalae.js';
 import { createUnderwaterSound } from './sound.js';
+import { SITES } from './sites.js';
 
-export { SPECIES, TIMES, createKaLae, createUnderwaterSound };
+export { SPECIES, TIMES, SITES, createKaLae, createUnderwaterSound };
 
 export async function createUnderwater({
   renderer, scene, camera,
-  site = 'kalae',            // 'kalae' builds the Ka Lae seabed; null to use your own ground
+  site = 'kalae',            // a key of SITES ('kalae', 'kealakekua', 'twostep', 'richardson'); null to use your own ground
   ground = null,             // (x, z) => seabed y, needed when site is null
   surfaceY = 0,
   fishBase = new URL('./fish/', import.meta.url).href, // folder with shapes.json and the photos
@@ -26,9 +27,9 @@ export async function createUnderwater({
   if (quality === 'auto') quality = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) || (window.devicePixelRatio || 1) > 2 ? 'low' : 'high';
   const low = quality === 'low';
 
-  const S = site === 'kalae' ? createKaLae({ quality }) : null;
+  const S = site && SITES[site] ? createKaLae({ quality, cfg: site === 'kalae' ? null : SITES[site] }) : null;
   const groundFn = ground || S?.ground || (() => surfaceY - 30);
-  const water = createWaterLook({ surfaceY, time, quality, cliffZ: S ? -0.5 : -1e5, swell: S ? 1 : 0.4, snow: low ? 550 : 1000, rays: low ? 10 : 16, bubbles: low ? 360 : 600 });
+  const water = createWaterLook({ surfaceY, time, quality, cliffZ: S ? -0.5 : -1e5, swell: S ? S.swell : 0.4, snow: low ? 550 : 1000, rays: low ? 10 : 16, bubbles: low ? 360 : 600 });
   if (S) water.uniforms.uwCurrent.value.copy(S.current);
   water.surface.visible = surface;
   scene.add(water.group);
@@ -46,10 +47,11 @@ export async function createUnderwater({
   await Promise.all(Object.entries(shapes).map(async ([id, d]) => { tex[id] = await loadFishTexture(d.img.startsWith('data:') || /^https?:|^blob:/.test(d.img) ? d.img : fishBase + d.img, renderer); }));
   const missing = Object.keys(shapes).filter(k => !tex[k]);
 
-  const events = { catch: [], nibble: [] };
+  const events = { catch: [], nibble: [], bite: [] };
   const schools = createSchools({ ground: groundFn, surfaceY, current: water.uniforms.uwCurrent.value, habitat: S?.habitat,
     onCatch: e => { water.emitBubbles(e.position, 18, 0.4, 0.025); for (const f of events.catch) f(e); },
-    onNibble: e => { for (const f of events.nibble) f(e); } });
+    onNibble: e => { for (const f of events.nibble) f(e); },
+    onBite: e => { for (const f of events.bite) f(e); } });
   const meshes = {};
   function speciesMesh(id) {
     if (meshes[id]) return meshes[id];
@@ -61,7 +63,7 @@ export async function createUnderwater({
 
   function spawnSchool(id, opts = {}) { speciesMesh(id); return schools.addGroup(id, opts); }
   if (populate && S) {
-    for (const { sp, schools: n } of KALAE_POPULATION) for (let i = 0; i < (low ? Math.max(1, Math.round(n * 0.75)) : n); i++) {
+    for (const { sp, schools: n } of (S.population || KALAE_POPULATION)) for (let i = 0; i < (low ? Math.max(1, Math.round(n * 0.75)) : n); i++) {
       const g = spawnSchool(sp);
       if (low && SPECIES[sp].behavior === 'school') { while (g.members.length > SPECIES[sp].group[1] * 0.7) { const f = g.members.pop(); f.state = 'gone'; } }
     }
@@ -125,7 +127,7 @@ export async function createUnderwater({
     sun.intensity = 2.2 * I * Math.exp(-camDep * 0.03); hemi.intensity = 0.65 * I + 0.06;
     if (torch.visible) { torch.position.copy(tmp); camera.getWorldDirection(torch.target.position).multiplyScalar(5).add(tmp); }
     // white water pumping through the cracks in the surge zone
-    if (S && (ventT -= dt) <= 0) { ventT = 0.12; const v = S.surgeVents[Math.floor(Math.random() * S.surgeVents.length)]; if (v.distanceTo(tmp) < 40) water.emitBubbles(v, 5, 0.6, 0.02); }
+    if (S && S.surgeVents.length && (ventT -= dt) <= 0) { ventT = 0.12; const v = S.surgeVents[Math.floor(Math.random() * S.surgeVents.length)]; if (v.distanceTo(tmp) < 40) water.emitBubbles(v, 5, 0.6, 0.02); }
   }
 
   function setTime(key) {
@@ -169,7 +171,7 @@ export async function createUnderwater({
     addThreat: (t) => schools.addThreat(t), // { position | getPosition(), radius, strength, shadow } -> remove()
     addShadow: (t) => schools.addThreat({ ...t, shadow: true, radius: t.radius ?? 9 }), // only scares fish it passes over
     addBait: (b) => schools.addBait(b),      // { position | getPosition(), radius } -> remove(); fish nibble at it
-    on: (name, fn) => { events[name]?.push(fn); return () => { const a = events[name]; a.splice(a.indexOf(fn), 1); }; }, // 'catch', 'nibble'
+    on: (name, fn) => { events[name]?.push(fn); return () => { const a = events[name]; a.splice(a.indexOf(fn), 1); }; }, // 'catch', 'nibble', 'bite' (uhu crunching the rock)
     surge: (p, out) => water.surge(p, out),  // how far the swell has carried the water at p
     get pour() { return water.pour; },       // 0..1, white water pouring down the cliff right now
     attachHookedFish, takeFish, startHunt,
