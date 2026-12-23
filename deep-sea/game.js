@@ -389,8 +389,11 @@ function drawDash() {
   c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(0, 16, W, 14);
   c.fillStyle = tk > .85 ? '#ff5a3d' : tk > .6 ? '#ffb347' : '#46d39a'; c.fillRect(0, 16, W * Math.min(tk, 1), 14);
   const dk = clamp(S.dragEff / C, 0, 1); c.fillStyle = '#fff'; c.fillRect(W * dk - 1.5, 12, 3, 22);
-  c.fillStyle = '#eaf6ff'; c.textAlign = 'left'; c.fillText(`Pull ${S.peak.toFixed(0)} lb`, 0, 6); c.textAlign = 'right'; c.fillStyle = '#a9bfd2'; c.fillText(`Breaks at ${C} lb`, W, 6);
+  c.fillStyle = '#eaf6ff'; c.textAlign = 'left'; c.fillText(`Line strain ${S.peak.toFixed(0)} lb`, 0, 6); c.textAlign = 'right'; c.fillStyle = '#a9bfd2'; c.fillText(`Breaks at ${C} lb`, W, 6);
   c.textAlign = 'left'; c.fillStyle = '#a9bfd2'; c.fillText(`Drag ${S.dragEff.toFixed(0)} lb${S.spoolR < .8 ? ' (spool low)' : ''}`, 0, 42);
+  // fish energy, the same meter the shore game shows
+  c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(W * .5, 37, W * .5, 8); c.fillStyle = '#f4c44e'; c.fillRect(W * .5, 37, W * .5 * S.E, 8);
+  c.textAlign = 'right'; c.fillStyle = '#a9bfd2'; c.fillText('Fish energy', W, 52);
   // spool: line left on the reel
   const sx = W * .25, sy = 104, R = Math.min(W * .22, 46);
   const left = clamp(1 - S.L / S.cap, 0, 1);

@@ -44,3 +44,7 @@ export function saveShared(fn) {
   fn(s); try { localStorage.setItem(KEY, JSON.stringify(s)) } catch (e) { }
   return s;
 }
+
+// The same items in the shape the shared storefront's CATALOG uses (index.html):
+// { id, game: 'deep', cat, name, price, ...stats, note }. Ownership in SAVE.own[id], rigged in SAVE.eq[cat].
+export const STORE_ITEMS = DEEP_GEAR.map(g => ({ id: g.id, game: 'deep', cat: g.slot, name: g.name, price: g.price, ...g.stats, note: g.desc }));
