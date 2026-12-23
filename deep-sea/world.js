@@ -27,8 +27,9 @@ export function coastDist(x, z) {
 export function seaDepth(x, z) {
   const s = coastDist(x, z);
   if (s <= 0) return 0;
-  if (s < 450) return 1.5 + s * .045 + Math.max(0, s - 300) * .25;
-  if (s < 1400) return 40 + (s - 450) * .6;
+  if (s < 450) return 1.5 + s * .04;
+  if (s < 700) return 19.5 + (s - 450) * .2;
+  if (s < 1400) return 69.5 + (s - 700) * .77;
   return Math.min(4500, 610 + (s - 1400) * .35);
 }
 
@@ -41,7 +42,7 @@ float coastDist(vec2 p){float best=1e12;float sg=1.;
   for(int i=0;i<NC-1;i++){vec2 a=CP[i],b=CP[i+1];vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);vec2 q=a+d*t-p;float dd=dot(q,q);
     if(dd<best){best=dd;sg=(d.x*(p.y-a.y)-d.y*(p.x-a.x))>0.?1.:-1.;}}
   return sqrt(best)*sg;}
-float seaDepth(vec2 p){float s=coastDist(p);if(s<=0.)return 0.;if(s<450.)return 1.5+s*.045+max(0.,s-300.)*.25;if(s<1400.)return 40.+(s-450.)*.6;return min(4500.,610.+(s-1400.)*.35);}
+float seaDepth(vec2 p){float s=coastDist(p);if(s<=0.)return 0.;if(s<450.)return 1.5+s*.04;if(s<700.)return 19.5+(s-450.)*.2;if(s<1400.)return 69.5+(s-700.)*.77;return min(4500.,610.+(s-1400.)*.35);}
 `;
 })();
 
@@ -165,7 +166,7 @@ export function makeOcean() {
         float caust=pow(abs(sin(fbm(rfr*.5+uTime*.12)*12.)),6.)*.35*(1.-smoothstep(5.,25.,depth));
         reef+=caust;
         vec3 shallow=vec3(.07,.78,.78);vec3 deep=vec3(.008,.11,.33);
-        float vis=exp(-depth/(9.+4.*max(v.y,.0)));
+        float vis=pow(exp(-depth/(12.+5.*max(v.y,.0))),.8);
         vec3 body=mix(deep,mix(shallow*.55,reef*shallow*1.15,.8),vis);
         body=mix(body,deep*.7+vec3(0.,.04,.1),smoothstep(60.,600.,depth)*.4);
         // light scattered in the swell

@@ -242,11 +242,13 @@ function nextMode(S, ev) {
 
 // The leader is up: the wireman (or you, on a kayak) takes it. Returns 'land', 'surge' or null.
 export function leaderStep(S, dt) {
-  const r = S.rng(), hot = S.E > .2;
-  if (hot && r < dt * (.6 + S.E)) {
-    S.near = false; S.L += 10 + S.E * 30; S.D = S.L * .985; S.mode = 'run'; S.modeT = 3 + S.E * 5; S.E = Math.max(0, S.E - .04);
+  if (S.lb < 12) return 'land'; // small fish get swung aboard
+  const big = Math.min(1, S.lb / 60), r = S.rng(), hot = S.E > .18;
+  if (hot && r < dt * (.25 + S.E) * big) {
+    S.near = false; S.L += 6 + S.E * 24 * big; S.D = S.L * .985; S.mode = 'run'; S.modeT = 2 + S.E * 4; S.E = Math.max(0, S.E - .05);
     return 'surge';
   }
-  if (!hot) return 'land';
+  S.E = Math.max(0, S.E - dt * .05); // the wireman wears it down
+  if (S.E <= .18) return 'land';
   return null;
 }

@@ -41,7 +41,7 @@ const ocean = makeOcean(); ocean.material.transparent = true; scene.add(ocean);
 const OU = ocean.userData.U;
 const island = makeIsland(); scene.add(island);
 scene.add(makeClouds());
-const UNDER_FOG = new THREE.FogExp2(0x0d5a74, .045);
+const UNDER_FOG = new THREE.FogExp2(0x0d5a74, .045), AIR_FOG = new THREE.Fog(0xa9c9e2, 2500, 75000); scene.fog = AIR_FOG;
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); lineMats.forEach(m => m.resolution.set(w, h)) }
 const lineMats = [];
@@ -56,7 +56,7 @@ function offshore(x, z, dist) {
   return { x: px, z: pz, head: Math.atan2(-gz, -gx) }; // heading along the coast, north-ish
 }
 const SPOTS = {
-  reef: offshore(1700, 4300, 380),
+  reef: offshore(1700, 4300, 300),
   fad: offshore(3500, 8700, 5200),
   grounds: offshore(-6900, -9800, 3200),
   ledge: offshore(0, 0, 11000)
@@ -585,7 +585,7 @@ function frame() {
   if (VIEWS[G.view] !== 'Under' && camPos.y < sea + .6) camPos.y = sea + .6;
   camera.position.copy(camPos); camera.lookAt(camTgt);
   const under = camPos.y < sea - .1;
-  OU.uUnder.value = under ? 1 : 0; sky.material.uniforms.uUnder.value = under ? 1 : 0; scene.fog = under ? UNDER_FOG : null;
+  OU.uUnder.value = under ? 1 : 0; sky.material.uniforms.uUnder.value = under ? 1 : 0; scene.fog = under ? UNDER_FOG : AIR_FOG;
   ocean.material.transparent = !under;
   OU.uTime.value = G.t; OU.uCam.value.set(Math.round(camPos.x), camPos.y, Math.round(camPos.z)); OU.uCamE.value.copy(camPos);
   if (G.fishObj && S) { const fp = G.fishObj.position, d = Math.max(0, waveH(fp.x, fp.z, G.t) - fp.y); OU.uFish.value.set(fp.x, fp.z, G.fishObj.userData.len * .9 + .5, Math.exp(-d / 9)) } else OU.uFish.value.w = 0;

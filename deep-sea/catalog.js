@@ -5,13 +5,13 @@ export const BOATS = [
   { id: 'kayak', game: 'deep-sea', kind: 'boat', name: 'Fishing kayak', kdu: 0,
     blurb: 'Pedal kayak with one rod holder. Big fish tow you on a sleigh ride.',
     maxLine: 30, rods: 1, grounds: ['reef'], back: 1.1, tow: true, mass: 120, crank: 18, chair: false, wireman: false, len: 4.1 },
-  { id: 'skiff', game: 'deep-sea', kind: 'boat', name: '17 ft skiff', kdu: 600,
+  { id: 'skiff', game: 'deep-sea', kind: 'boat', name: '17 ft skiff', kdu: 400,
     blurb: 'Small outboard skiff. Reaches the FAD buoys.',
     maxLine: 50, rods: 2, grounds: ['reef', 'fad'], back: 1.8, tow: false, mass: 900, crank: 22, chair: false, wireman: false, len: 5.2 },
-  { id: 'console', game: 'deep-sea', kind: 'boat', name: '25 ft center console', kdu: 2500,
+  { id: 'console', game: 'deep-sea', kind: 'boat', name: '25 ft center console', kdu: 1800,
     blurb: 'Twin outboards, outriggers and a stand-up harness. Runs to the Grounds.',
     maxLine: 80, rods: 4, grounds: ['reef', 'fad', 'grounds'], back: 2.6, tow: false, mass: 3500, crank: 28, chair: false, wireman: true, len: 7.6 },
-  { id: 'sport', game: 'deep-sea', kind: 'boat', name: '38 ft sportfisher', kdu: 8000,
+  { id: 'sport', game: 'deep-sea', kind: 'boat', name: '38 ft sportfisher', kdu: 6000,
     blurb: 'Kona charter boat with a flybridge, fighting chair and a wireman. Marlin water.',
     maxLine: 130, rods: 5, grounds: ['reef', 'fad', 'grounds', 'ledge'], back: 3.4, tow: false, mass: 12000, crank: 40, chair: true, wireman: true, len: 11.6 }
 ];
@@ -33,7 +33,7 @@ export const OUTFITS = [
 
 export const TACKLE = [
   { id: 'feather', game: 'deep-sea', kind: 'lure', name: 'Feather jig', kdu: 0, blurb: 'Aku and kawakawa candy.' },
-  { id: 'konahead', game: 'deep-sea', kind: 'lure', name: 'Kona head lure', kdu: 120, blurb: 'Hand-made Kona marlin lure that smokes in the wake.' },
+  { id: 'konahead', game: 'deep-sea', kind: 'lure', name: 'Kona head lure', kdu: 80, blurb: 'Hand-made Kona marlin lure that smokes in the wake.' },
   { id: 'bullet', game: 'deep-sea', kind: 'lure', name: 'Bullet head', kdu: 160, blurb: 'Runs at 13 knots. Ono love it.' },
   { id: 'wire', game: 'deep-sea', kind: 'leader', name: 'Wire leader', kdu: 60, blurb: 'Ono can’t bite through it. Tuna see it and shy away.' }
 ];
