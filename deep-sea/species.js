@@ -1,20 +1,21 @@
 // Kona offshore species for the Fish Hawaii deep sea game.
+// haw = Hawaiian name (aʻu covers every marlin); local = the market name used in Hawaii, where it differs.
 // Sizes in lb. pow = pull per lb^0.75, vmax = top run speed (m/s, game scale),
 // beh = fight style, jump = chance per run to jump, teeth = bites through mono.
 // Colours drive the painted texture until a real photo sits in /deep-sea/art/fish/<id>.png.
 export const SPECIES = {
   kajiki: {
-    id: 'kajiki', haw: 'Kajiki', eng: 'Pacific blue marlin', sci: 'Makaira nigricans',
+    id: 'kajiki', haw: 'Aʻu', local: 'kajiki', eng: 'Pacific blue marlin', sci: 'Makaira nigricans',
     min: 110, mode: 260, max: 1000, trophy: 500, pow: 1.25, vmax: 11, endure: 1.25,
     beh: 'billfish', jump: .75, bill: true, len: k => .5 * Math.pow(k, .333),
-    fact: 'Kona is the blue marlin capital of the world. The big ones, over 300 lb, are nearly all females.',
+    fact: 'Aʻu is the Hawaiian name for every marlin; Hawaii fish markets call this one kajiki. Kona is the blue marlin capital of the world. The big ones, over 300 lb, are nearly all females.',
     look: { back: '#0d1f4a', side: '#3a5fa0', belly: '#e9eef2', bars: '#8fc4ff', nbars: 14, fin: '#13285a', shape: 'marlin' }
   },
   nairagi: {
-    id: 'nairagi', haw: 'Nairagi', eng: 'Striped marlin', sci: 'Kajikia audax',
+    id: 'nairagi', haw: 'Aʻu', local: 'nairagi', eng: 'Striped marlin', sci: 'Kajikia audax',
     min: 35, mode: 70, max: 160, trophy: 110, pow: 1.1, vmax: 10, endure: 1,
     beh: 'billfish', jump: .85, bill: true, len: k => .58 * Math.pow(k, .333),
-    fact: 'Lighter than kajiki, with a tall first dorsal fin and bold pale blue stripes that light up when it hunts.',
+    fact: 'Aʻu in Hawaiian; nairagi at the Hawaii fish market. Lighter than the blue marlin, with a tall first dorsal fin and bold pale blue stripes that light up when it hunts.',
     look: { back: '#10275a', side: '#2f5aa6', belly: '#eef2f5', bars: '#a8dcff', nbars: 12, fin: '#1a3a7a', shape: 'marlin', tallDorsal: true }
   },
   ahi: {
@@ -108,3 +109,6 @@ export function rollSize(id, sizeBias = 1, rng = Math.random) {
   lb = Math.max(s.min, Math.min(s.max, lb));
   return { lb, cm: s.len(lb) * 100 };
 }
+
+// what to call a species on screen: Hawaiian name, plus the market name where two share one
+export const fishName = f => f.local ? `${f.haw} (${f.local})` : f.haw;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
-import { SPECIES, GROUNDS, LURES, pickSpecies, rollSize } from './species.js';
+import { SPECIES, GROUNDS, LURES, pickSpecies, rollSize, fishName } from './species.js';
 import { DEEP_GEAR, STARTER, gearById, bySlot, loadShared, saveShared } from './catalog.js';
 import { newFight, stepFight, leaderStep, LEVER, dragLb } from './fight.js';
 import { makeSky, makeOcean, makeIsland, makeClouds, waveH, waveSlope, coastDist, seaDepth, SUN_DIR } from './world.js';
@@ -261,7 +261,7 @@ function toBoatside() {
   const c = $('card'); c.innerHTML = '';
   const fc = paintFish(f, 1024, 256); fc.id = 'fishCv'; fc.style.aspectRatio = '4/1';
   const h2 = document.createElement('h2'); h2.textContent = f.haw;
-  const h3 = document.createElement('h3'); h3.textContent = f.eng;
+  const h3 = document.createElement('h3'); h3.textContent = f.local ? `${f.eng} · ${f.local} at the market` : f.eng;
   const sci = document.createElement('div'); sci.className = 'sci'; sci.textContent = f.sci;
   const figs = document.createElement('div'); figs.className = 'figs';
   for (const [b, s] of [[`${lb.toFixed(lb < 20 ? 1 : 0)} lb`, `${kg.toFixed(1)} kg`], [`${(cm / 2.54).toFixed(0)} in`, `${cm.toFixed(0)} cm`], [`${Math.round(S.t / 60)}:${String(Math.round(S.t % 60)).padStart(2, '0')}`, 'fight time']]) { const d = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; const ss = document.createElement('span'); ss.textContent = s; d.append(bb, ss); figs.append(d) }
@@ -310,7 +310,7 @@ function renderMenu() {
   $('tSound').textContent = SAVE.sound ? 'On' : 'Off'; $('tVib').textContent = SAVE.vib ? 'On' : 'Off'; $('tTilt').textContent = SAVE.tilt ? 'On' : 'Off'; $('tTod').textContent = SAVE.tod === 'sunset' ? 'Sunset' : 'Afternoon';
   const ids = Object.keys(SPECIES), got = ids.filter(i => SAVE.log[i]);
   $('logN').textContent = `${got.length} of ${ids.length} species`;
-  $('logList').innerHTML = ''; for (const i of ids) { const d = document.createElement('div'); const r = SAVE.log[i]; d.textContent = r ? `${SPECIES[i].haw}: ${r.n} caught, best ${r.best.toFixed(0)} lb` : `${SPECIES[i].haw}: not yet`; $('logList').append(d) }
+  $('logList').innerHTML = ''; for (const i of ids) { const d = document.createElement('div'); const r = SAVE.log[i]; d.textContent = r ? `${fishName(SPECIES[i])}: ${r.n} caught, best ${r.best.toFixed(0)} lb` : `${fishName(SPECIES[i])}: not yet`; $('logList').append(d) }
 }
 
 // store: the deep sea shelf of the Fish Hawaii store, one wallet with the other games

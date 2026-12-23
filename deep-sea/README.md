@@ -9,7 +9,7 @@ Kona offshore trolling on its own page. It lives in this folder only and never t
 - The fight: drag lever on the left (Free, Strike, Full, Max), reel handle on the right, Pump the rod, Back down (kayak: Paddle to it). Tilt the phone (or drag sideways) to point the rod at the fish.
 - Leader up: small fish are swung aboard; big ones go to the wireman, and can surge off again. Tag and release billfish for a bonus, or keep. Keep a small aku for live bait.
 - Kona sunset (Settings, Time of day, on by default): starts at golden hour, the sun sinks west-southwest over open ocean about a degree every 22 seconds, sky goes orange to pink to violet, a glitter path runs across the water, warm light on Hualālai and the coast, clouds pick up the color, and sometimes the last sliver flashes green. Afternoon is the other choice.
-- Pays 1 KDU per lb, 25 for a trophy, 500 for each ground's prized fish (reef ono 40 lb, FAD mahimahi 30 lb, Grounds ʻahi 100 lb, curve kajiki 500 lb).
+- Pays 1 KDU per lb, 25 for a trophy, 500 for each ground's prized fish (reef ono 40 lb, FAD mahimahi 30 lb, Grounds ʻahi 100 lb, curve aʻu, the blue marlin, 500 lb).
 
 ## The fight (fight.js)
 Pure logic, no 3D, so spearfishing or the shore game can use it.
@@ -21,7 +21,7 @@ Pure logic, no 3D, so spearfishing or the shore game can use it.
 - Phone vibration tracks the pull on the line (Android; iPhone browsers can't vibrate).
 
 ## Files
-- `species.js`: kajiki, nairagi, ʻahi, aku, kawakawa, mahimahi, ono; grounds; lures.
+- `species.js`: aʻu (Pacific blue marlin, sold as kajiki), aʻu (striped marlin, sold as nairagi), ʻahi, aku, kawakawa, mahimahi, ono; grounds; lures.
 - `fight.js`: the fight model. `catalog.js`: `DEEP_GEAR`, the boats, outfits, lures and leaders with KDU prices, in the same shape as `spearfishing/gear.js` so the shared Fish Hawaii store can import it.
 - `world.js`: sky, Kona coast and mountains, ocean with the reef shelf and drop-off. `fishmesh.js`: 3D fish. `vessels.js`: kayak to sportfisher. `audio.js`: synthesised sound and vibration. `game.js`: everything else.
 - Real fish photos drop in as `art/fish/<id>.png` (side view, head left, transparent background, 4:1). Until then the skins are painted from each species' real colours and markings.
