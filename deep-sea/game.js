@@ -26,7 +26,7 @@ const boat = () => byId(SAVE.boat), outfit = () => byId(SAVE.outfit);
 
 /* ---------------- renderer and scene ---------------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -194,8 +194,9 @@ function lost(t, sub) {
   setTimeout(() => { if (G.phase !== 'card') toSetup() }, 1400); G.phase = 'lost';
 }
 function endFight(d) {
-  if (d.kind === 'snap') { A.snap(); A.buzz(400); say('dave', 'Ho! Broke off.', 3) } else A.buzz(200);
-  if (d.kind === 'shark') say('skippy', 'Taxman! Da manō wen take um.', 3);
+  const why = d.why || d.kind;
+  if (why === 'snap') { A.snap(); A.buzz(400); say('dave', 'Ho! Broke off.', 3) } else A.buzz(200);
+  if (why === 'shark') say('skippy', 'Taxman! Da manō wen take um.', 3);
   lost(d.t, d.sub);
 }
 function toLeader() {

@@ -57,7 +57,11 @@ export function stepFight(S, I, dt) {
   S.t += dt; S.modeT -= dt; S.msg = '';
 
   // ---- fish behaviour ----
-  if (S.modeT <= 0) nextMode(S, ev);
+  if (S.modeT <= 0) {
+    const was = S.mode; nextMode(S, ev);
+    // a fresh run jolts the line: the heavier the drag, the harder the jolt
+    if (S.mode === 'run' && was !== 'run') S.spike = Math.max(S.spike, (S.dragEff || 0) * .55 + S.Fmax * .35 * S.E);
+  }
   const tail = 1 + .12 * Math.sin(S.t * 7.1) + .08 * Math.sin(S.t * 13.3 + 1);
   const pE = .25 + .75 * S.E;
   let pullK = 0, vf = 0, zT = S.z;
@@ -168,12 +172,12 @@ export function stepFight(S, I, dt) {
   } else S.inAir = false;
 
   // head shakes
-  if (rng() < dt * (.6 + S.E)) S.spike = Math.max(S.spike, P * (.3 + .5 * rng()));
+  if (rng() < dt * (.6 + S.E)) S.spike = Math.max(S.spike, P * (.2 + .35 * rng()));
   // rod aim: a rod pointed at the fish cushions spikes
   const aim = I.aim ?? S.b;
   const err = Math.abs(((S.b - aim + 540) % 360) - 180);
   S.aimErr = err;
-  const cushion = 1 + .9 * clamp(err / 70, 0, 1);
+  const cushion = 1 + .7 * clamp(err / 70, 0, 1);
   const peak = tension + S.spike * cushion;
   S.spike = Math.max(0, S.spike - dt * 25);
   S.tension = tension; S.peak = peak; S.slip = slip;
@@ -218,7 +222,7 @@ export function stepFight(S, I, dt) {
     else if (S.slackT > 3 && rng() < dt * (f.bill ? .5 : .3)) S.done = { kind: 'thrown', t: 'The hook pulled', sub: 'The line went slack too long. Crank hard when it swims at you.' };
     else if (f.teeth && !S.wire && S.near && rng() < dt * .05) S.done = { kind: 'bite', t: 'Bit off at the boat!', sub: 'Ono teeth cut the mono. Wire leader next time.' };
   }
-  if (S.done) ev.push({ kind: 'end', ...S.done });
+  if (S.done) ev.push({ ...S.done, why: S.done.kind, kind: 'end' });
   return ev;
 }
 const TAU = Math.PI * 2;
