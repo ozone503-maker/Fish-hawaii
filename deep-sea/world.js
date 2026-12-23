@@ -84,19 +84,33 @@ vec3 waveNormal(vec2 p,float t,float fade){vec2 s=vec2(0.);for(int i=0;i<NW;i++)
 
 const SKY_GLSL = `
 uniform vec3 uSun;
-vec3 skyCol(vec3 d){float y=max(d.y,-.05);vec3 zen=vec3(.07,.27,.66),hor=vec3(.62,.79,.93);
-  vec3 c=mix(hor,zen,pow(clamp(y,0.,1.),.45));float sd=max(dot(d,uSun),0.);
-  c+=vec3(1.,.86,.62)*(pow(sd,8.)*.25+pow(sd,64.)*.6);
-  if(d.y<0.)c=mix(c,vec3(.36,.55,.72),clamp(-d.y*12.,0.,1.));return c;}
+// Kona sky from afternoon blue to sunset: orange low toward the sun, pink belt and violet away from it
+float duskK(){return 1.-smoothstep(0.,.32,uSun.y);}
+vec3 sunCol(){return mix(vec3(1.,.93,.8),vec3(1.,.46,.14),duskK());}
+vec3 skyCol(vec3 d){float dusk=duskK();float below=smoothstep(.01,-.08,uSun.y);
+  float y=max(d.y,-.05);float hy=pow(clamp(y,0.,1.),.45);
+  vec2 dh=normalize(d.xz+vec2(1e-5)),sh=normalize(uSun.xz+vec2(1e-5));float toward=dot(dh,sh)*.5+.5;
+  vec3 zen=mix(vec3(.07,.27,.66),vec3(.08,.12,.34),dusk);
+  vec3 horS=mix(vec3(.5,.36,.6),vec3(1.,.52,.2),pow(toward,2.2));
+  vec3 hor=mix(vec3(.62,.79,.93),horS,dusk);
+  vec3 c=mix(hor,zen,hy);
+  c+=dusk*vec3(.38,.1,.22)*exp(-pow((y-.14)*6.,2.))*(1.-toward*.6);
+  c+=dusk*vec3(.35,.12,.0)*exp(-y*14.)*pow(toward,6.);
+  float sd=max(dot(d,uSun),0.);
+  c+=sunCol()*(pow(sd,8.)*(.25+.55*dusk)+pow(sd,64.)*(.6+.9*dusk));
+  c*=mix(1.,.32,below);
+  if(d.y<0.)c=mix(c,mix(vec3(.36,.55,.72),vec3(.22,.17,.26),dusk),clamp(-d.y*12.,0.,1.));
+  return c;}
 `;
 
 export function makeSky() {
   const g = new THREE.SphereGeometry(140000, 32, 16);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { uSun: { value: SUN_DIR }, uUnder: { value: 0 } },
+    uniforms: { uSun: { value: SUN_DIR }, uUnder: { value: 0 }, uFlash: { value: 0 } },
     vertexShader: `varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-    fragmentShader: `${SKY_GLSL}uniform float uUnder;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);float sd=max(dot(d,uSun),0.);c+=vec3(1.,.95,.85)*smoothstep(.9994,.9997,sd)*3.;
+    fragmentShader: `${SKY_GLSL}uniform float uUnder,uFlash;varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);float sd=max(dot(d,uSun),0.);float dk=duskK();
+      float disc=smoothstep(.9993-dk*.0004,.9996-dk*.0003,sd)*smoothstep(-.001,.002,d.y);vec3 dc=mix(vec3(1.,.95,.85)*3.,vec3(1.,.42,.12)*2.2,dk);dc=mix(dc,vec3(.25,1.,.45)*2.,uFlash);c+=dc*disc;
       if(uUnder>.5){c=mix(vec3(.01,.12,.25),vec3(.05,.45,.6),clamp(d.y*.5+.5,0.,1.));}
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -173,8 +187,12 @@ export function makeOcean() {
         float sss=pow(max(dot(-SUN_DIR_V(),-v),0.),2.)*max(vW.y,0.)*.25;
         vec3 sky=skyCol(R);
         vec3 col=mix(body+vec3(0.,.25,.22)*sss,sky,fr);
-        float sp=pow(max(dot(R,uSun),0.),900.)*45.+pow(max(dot(R,uSun),0.),90.)*.6;
-        col+=vec3(1.,.93,.8)*sp*(under?0.:1.);
+        float dk=duskK();float up=smoothstep(-.012,.02,uSun.y);
+        float rs=max(dot(R,uSun),0.);
+        float sp=pow(rs,900.)*45.+pow(rs,90.)*.6;
+        float glit=pow(rs,mix(400.,30.,dk))*dk*(.8+2.5*pow(vn(p*3.1+uTime*1.3)*vn(p*1.7-uTime*.9),3.)*4.);
+        col*=mix(1.,.6,dk);
+        col+=sunCol()*(sp+glit*2.2)*up*(under?0.:1.);
         // wake behind the vessel
         float foam=0.;
         if(uBoat.z>.2){vec2 dir=vec2(sin(uBoat.w),-cos(uBoat.w));vec2 q=p-uBoat.xy+dir*uBoatSize.x*.5;float along=-dot(q,dir);float side=abs(dir.x*q.y-dir.y*q.x);
@@ -259,6 +277,7 @@ export function makeClouds() {
     [-30000, 1600, -20000, 6000], [-45000, 1400, 15000, 7000], [-20000, 1800, 30000, 5000]];
   for (const [px, py, pz, s] of spots) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: .95 }));
+    sp.userData.toward = Math.max(0, (-px * .9 + pz * .4) / Math.hypot(px, pz)); // how far west, toward the sunset
     sp.position.set(px, py, pz); sp.scale.set(s * 1.6, s * .8, 1); grp.add(sp);
   }
   return grp;

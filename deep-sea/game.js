@@ -19,7 +19,7 @@ const rnd = Math.random;
 
 /* ---------------- save ---------------- */
 const KEY = 'fishhawaii-deepsea-v1';
-const SAVE = Object.assign({ ground: 'reef', live: false, log: {}, prized: {}, liveaku: 0, sound: true, vib: true, tilt: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } })());
+const SAVE = Object.assign({ ground: 'reef', live: false, tod: 'sunset', log: {}, prized: {}, liveaku: 0, sound: true, vib: true, tilt: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } })());
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)) } catch (e) { } };
 A.AU.on = SAVE.sound; A.HAP.on = SAVE.vib;
 // One Kudoken wallet and one set of owned gear for every Fish Hawaii game (shared save 'kalae-v1').
@@ -47,16 +47,50 @@ const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); scene.add(sun, sun.target
 const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x1d4a6a, .9); scene.add(hemi);
 // sky reflections for boats and fish
 const pm = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); envScene.add(makeSky()); envScene.add(new THREE.Mesh(new THREE.PlaneGeometry(1e5, 1e5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b3d6b })));
-const ENV = pm.fromScene(envScene, .02, 1, 300000).texture; scene.environment = ENV;
+let ENV = pm.fromScene(envScene, .02, 1, 300000).texture; scene.environment = ENV;
+function regenEnv() { const old = ENV; ENV = pm.fromScene(envScene, .02, 1, 300000).texture; scene.environment = ENV; if (G.fishObj) G.fishObj.userData.mat.envMap = ENV; old.dispose() }
 const ocean = makeOcean(); ocean.material.transparent = true; scene.add(ocean);
 const OU = ocean.userData.U;
 const island = makeIsland(); scene.add(island);
-scene.add(makeClouds());
+const clouds = makeClouds(); scene.add(clouds);
 const UNDER_FOG = new THREE.FogExp2(0x0d5a74, .045), AIR_FOG = new THREE.Fog(0xa9c9e2, 2500, 75000); scene.fog = AIR_FOG;
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); lineMats.forEach(m => m.resolution.set(w, h)) }
 const lineMats = [];
 addEventListener('resize', () => resize());
+
+/* ---------------- Kona sun: afternoon, or a sunset over open ocean ---------------- */
+// Late-December sun sets in the west-southwest from Kona (azimuth about 245 degrees).
+const SUNSET_AZ = 245, AFTERNOON = { el: 34, az: 232 };
+const TOD = { el: AFTERNOON.el, az: AFTERNOON.az, envT: 0, flashed: false, flash: 0, greenFlash: Math.random() < .4 };
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
+function startTod() { if (SAVE.tod === 'sunset') { TOD.el = 9; TOD.az = SUNSET_AZ } else { TOD.el = AFTERNOON.el; TOD.az = AFTERNOON.az } TOD.flashed = false; TOD.greenFlash = Math.random() < .4; applySun(); regenEnv() }
+function applySun() {
+  const e = TOD.el * DEG, a = TOD.az * DEG;
+  SUN_DIR.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+  const dusk = 1 - sm(0, 18.7, TOD.el), below = sm(.5, -4.5, TOD.el);
+  sun.color.setRGB(1, lerp(.95, .52, dusk), lerp(.86, .26, dusk));
+  sun.intensity = lerp(2.4, 1.6, dusk) * (1 - below * .85);
+  hemi.color.setRGB(lerp(.75, .62, dusk), lerp(.89, .55, dusk), lerp(1, .72, dusk)); hemi.groundColor.setRGB(lerp(.11, .2, dusk), lerp(.29, .12, dusk), lerp(.42, .2, dusk));
+  hemi.intensity = lerp(.9, .55, dusk) * (1 - below * .5);
+  renderer.toneMappingExposure = lerp(1.05, 1.18, dusk);
+  AIR_FOG.color.setRGB(lerp(.66, .62, dusk), lerp(.79, .5, dusk), lerp(.89, .58, dusk));
+  for (const c of clouds.children) { const k = dusk * (.5 + .5 * c.userData.toward); c.material.color.setRGB(1, lerp(1, .62, k), lerp(1, .5, k)).multiplyScalar(1 - below * .45) }
+}
+function stepSun(dt) {
+  if (SAVE.tod !== 'sunset') return;
+  TOD.envT -= dt;
+  if (G.phase === 'title') { TOD.el = 5 + Math.sin(G.t * .03) * .6; applySun(); if (TOD.envT <= 0) { TOD.envT = 6; regenEnv() } return }
+  if (TOD.el > -3) {
+    const prev = TOD.el; TOD.el -= dt / 22; // about a degree every 22 seconds: the sun meets the sea a few minutes into the session
+    // the last sliver of the (game-size) sun disc goes under at about -2.4 degrees
+    if (prev > -2.35 && TOD.el <= -2.35 && !TOD.flashed) { TOD.flashed = true; if (TOD.greenFlash) { TOD.flash = 1.3; toast('Green flash!', 'The last sliver of sun flashed green. Kona sunsets do that.', 3) } }
+    applySun();
+    if (TOD.envT <= 0) { TOD.envT = 6; regenEnv() }
+  }
+  if (TOD.flash > 0) TOD.flash -= dt;
+  sky.material.uniforms.uFlash.value = clamp(TOD.flash / .35, 0, 1);
+}
 
 /* ---------------- grounds on the map ---------------- */
 // a point a set distance off the Kona coast, and the heading that runs along the coast
@@ -255,7 +289,7 @@ function toBoatside() {
 }
 
 /* ---------------- controls ---------------- */
-$('bGo').onclick = () => { A.audioStart(); askMotion(); $('title').classList.add('hidden'); toSetup() };
+$('bGo').onclick = () => { A.audioStart(); askMotion(); $('title').classList.add('hidden'); startTod(); toSetup() };
 $('bLines').onclick = linesIn;
 $('bReelUp').onclick = () => { A.setEngine(0); toSetup() };
 $('bBirds').onclick = () => { if (!G.birds) return; G.birds.hot = true; G.wait = Math.min(G.wait, 2 + rnd() * 4); $('bBirds').style.display = 'none'; say('skippy', 'Birds! Aku stay pile up underneath.', 2.5) };
@@ -270,9 +304,10 @@ $('stClose').onclick = () => { $('sStore').classList.remove('on'); if (G.phase =
 $('bMenu').onclick = () => { renderMenu(); $('sMenu').classList.add('on') };
 $('mClose').onclick = () => $('sMenu').classList.remove('on');
 const tog = (id, k, after) => { $(id).onclick = () => { SAVE[k] = !SAVE[k]; persist(); after && after(); renderMenu() } };
-tog('tSound', 'sound', () => { A.AU.on = SAVE.sound }); tog('tVib', 'vib', () => { A.HAP.on = SAVE.vib; if (SAVE.vib) A.buzz(60) }); tog('tTilt', 'tilt');
+tog('tSound', 'sound', () => { A.AU.on = SAVE.sound });
+$('tTod').onclick = () => { SAVE.tod = SAVE.tod === 'sunset' ? 'afternoon' : 'sunset'; persist(); startTod(); renderMenu() }; tog('tVib', 'vib', () => { A.HAP.on = SAVE.vib; if (SAVE.vib) A.buzz(60) }); tog('tTilt', 'tilt');
 function renderMenu() {
-  $('tSound').textContent = SAVE.sound ? 'On' : 'Off'; $('tVib').textContent = SAVE.vib ? 'On' : 'Off'; $('tTilt').textContent = SAVE.tilt ? 'On' : 'Off';
+  $('tSound').textContent = SAVE.sound ? 'On' : 'Off'; $('tVib').textContent = SAVE.vib ? 'On' : 'Off'; $('tTilt').textContent = SAVE.tilt ? 'On' : 'Off'; $('tTod').textContent = SAVE.tod === 'sunset' ? 'Sunset' : 'Afternoon';
   const ids = Object.keys(SPECIES), got = ids.filter(i => SAVE.log[i]);
   $('logN').textContent = `${got.length} of ${ids.length} species`;
   $('logList').innerHTML = ''; for (const i of ids) { const d = document.createElement('div'); const r = SAVE.log[i]; d.textContent = r ? `${SPECIES[i].haw}: ${r.n} caught, best ${r.best.toFixed(0)} lb` : `${SPECIES[i].haw}: not yet`; $('logList').append(d) }
@@ -415,7 +450,11 @@ const camPos = v3(), camTgt = v3(); let camInit = false;
 function camGoal(out, tgt) {
   const U = vessel.userData, t = G.t;
   const fishP = G.fishObj && G.S ? G.fishObj.position : null;
-  if (G.phase === 'title') { const a = t * .04, c = G.pos; out.set(c.x + Math.cos(a) * 140, 75, c.z + Math.sin(a) * 140); tgt.set(c.x + 40, 0, c.z); return }
+  if (G.phase === 'title') {
+    const c = G.pos;
+    if (SAVE.tod === 'sunset') { const sa = TOD.az * DEG, a = sa + Math.PI + Math.sin(t * .05) * .5; out.set(c.x + Math.sin(a) * 60, 22, c.z - Math.cos(a) * 60); tgt.copy(c).addScaledVector(dir(sa), 400); tgt.y = 10; return }
+    const a = t * .04; out.set(c.x + Math.cos(a) * 140, 75, c.z + Math.sin(a) * 140); tgt.set(c.x + 40, 0, c.z); return
+  }
   const v = VIEWS[G.view];
   if (v === 'Drone') { const a = t * .05 + 1, r = 60 + U.len * 3; out.set(G.pos.x + Math.cos(a) * r, 34 + U.len * 2.5, G.pos.z + Math.sin(a) * r); tgt.copy(G.pos); if (fishP) tgt.lerp(fishP, .3); return }
   if (v === 'Under') {
@@ -440,7 +479,7 @@ let last = performance.now(), aimFilt = 0;
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now(); let dt = Math.min(.05, (now - last) / 1000); last = now; G.t += dt;
-  crankStep(dt);
+  crankStep(dt); stepSun(dt);
   if (KEYS.r || KEYS.R) G.crank = 2.2;
   if (KEYS.ArrowLeft) G.aim -= 80 * dt; if (KEYS.ArrowRight) G.aim += 80 * dt;
   if (KEYS.b) G.back = true;
@@ -613,7 +652,7 @@ function frame() {
 }
 
 /* ---------------- go ---------------- */
-placeVessel(); resize(); updKDU();
+placeVessel(); resize(); updKDU(); startTod();
 G.phase = 'title';
 frame();
-window.__DS = { G, SAVE, SPOTS, scene, camera };
+window.__DS = { G, SAVE, SPOTS, scene, camera, TOD };

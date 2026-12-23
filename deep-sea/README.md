@@ -8,6 +8,7 @@ Kona offshore trolling on its own page. It lives in this folder only and never t
 - Reel screams: grab the rod, set the hook (pull the phone up, swipe up, or tap).
 - The fight: drag lever on the left (Free, Strike, Full, Max), reel handle on the right, Pump the rod, Back down (kayak: Paddle to it). Tilt the phone (or drag sideways) to point the rod at the fish.
 - Leader up: small fish are swung aboard; big ones go to the wireman, and can surge off again. Tag and release billfish for a bonus, or keep. Keep a small aku for live bait.
+- Kona sunset (Settings, Time of day, on by default): starts at golden hour, the sun sinks west-southwest over open ocean about a degree every 22 seconds, sky goes orange to pink to violet, a glitter path runs across the water, warm light on Hualālai and the coast, clouds pick up the color, and sometimes the last sliver flashes green. Afternoon is the other choice.
 - Pays 1 KDU per lb, 25 for a trophy, 500 for each ground's prized fish (reef ono 40 lb, FAD mahimahi 30 lb, Grounds ʻahi 100 lb, curve kajiki 500 lb).
 
 ## The fight (fight.js)
