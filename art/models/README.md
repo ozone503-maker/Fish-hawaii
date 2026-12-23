@@ -6,11 +6,11 @@ Textured glTF 2.0 (`.glb`) T-pose character models for the Fish Hawai'i crew, ge
 
 | File | Character | Generator | License | Size | Height (units) | Orientation | Notes |
 |---|---|---|---|---|---|---|---|
-| `dave.glb` | Dave | TRELLIS (`trellis-community/TRELLIS`) | MIT | 1.39 MB | ~1.0 | Upright, facing +Z | Clean front/back, 1024x1024 embedded PNG texture (4,989 verts / 6,370 tris). |
-| `ryan.glb` | Ryan | TRELLIS (`trellis-community/TRELLIS`) | MIT | 1.40 MB | ~1.0 | Upright, facing +Z | Clean front/face, 1024x1024 embedded PNG texture (3,766 verts / 5,106 tris); back is dark and scheduled for a fresh seed retry. |
-| `skippy.glb` | Skippy | TripoSR (local ONNX placeholder) | MIT | 2.35 MB | ~142–148 | Upright, facing +Z | Temporary placeholder; scheduled for TRELLIS upgrade once free Hugging Face ZeroGPU quota resets. |
-| `ipo.glb` | Ipo | TripoSR (local ONNX placeholder) | MIT | 2.53 MB | ~142–148 | Upright, facing +Z | Temporary placeholder; scheduled for TRELLIS upgrade once free Hugging Face ZeroGPU quota resets. |
+| `dave.glb` | Dave | TRELLIS (`trellis-community/TRELLIS`) | MIT | 1.39 MB | ~1.0 | Upright, facing +Z | Clean front and back, 1024x1024 embedded PNG texture (4,989 verts / 6,370 tris). |
+| `ryan.glb` | Ryan | TRELLIS (`trellis-community/TRELLIS`), seed 0 | MIT | 1.40 MB | ~1.0 | Upright, facing +Z | Clean front/face, 1024x1024 embedded PNG texture (3,766 verts / 5,106 tris). Back is still dark. A seed-42 retry on Dec 23, 2026 did not make the back cleaner or brighter (back luminance 11.7 vs 13.8), so this file was kept. |
+| `skippy.glb` | Skippy | TRELLIS (`trellis-community/TRELLIS`), seed 0 | MIT | 1.46 MB | ~1.0 | Upright, facing +Z | Clean front and T-pose, 1024x1024 embedded PNG texture (4,192 verts / 5,516 tris). Back is dark, similar to Ryan. |
+| `ipo.glb` | Ipo | TRELLIS (`trellis-community/TRELLIS`), seed 0 | MIT | 1.52 MB | ~1.0 | Upright, facing +Z | Clean front and T-pose, 1024x1024 embedded PNG texture (5,297 verts / 7,122 tris). Back is darker than the front, but lighter than Skippy's or Ryan's. |
 
 ## Scale Note
 
-TRELLIS models (`dave.glb`, `ryan.glb`) are normalized to roughly `1.0` unit tall, while the temporary TripoSR placeholders (`skippy.glb`, `ipo.glb`) are roughly `142–148` units tall. Once Skippy and Ipo are upgraded to TRELLIS, all four crew models will share the same ~1.0-unit scale.
+All four crew models are TRELLIS outputs normalized to roughly `1.0` unit tall, upright, and facing +Z. The earlier TripoSR placeholders for Skippy and Ipo (roughly `142–148` units tall) have been replaced.
