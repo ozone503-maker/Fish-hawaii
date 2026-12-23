@@ -900,7 +900,7 @@ const PACKS=[['opae',12,5],['hee',6,10],['ika',6,8],['opelu',6,12],['little',10,
 const FP=(()=>{try{return JSON.parse(document.getElementById('fp').textContent)}catch(e){return{}}})();
 const ART=(()=>{try{return JSON.parse(document.getElementById('art').textContent)}catch(e){return{}}})();
 const b64blob=(u,type)=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type})};
-const ARTB={};await Promise.all(['ryan','dave','skippy','ipo'].map(async k=>{if(!ART[k])return;try{ARTB[k]=await createImageBitmap(b64blob(ART[k],'image/webp'))}catch(e){const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=ART[k]});if(im.naturalWidth)ARTB[k]=im}}));
+const ARTB={};await Promise.all(['ryan','dave','skippy','ipo','rich'].map(async k=>{if(!ART[k])return;try{ARTB[k]=await createImageBitmap(b64blob(ART[k],'image/webp'))}catch(e){const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=ART[k]});if(im.naturalWidth)ARTB[k]=im}}));
 function portrait(id,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const b=ARTB[id];if(b){const s=Math.max(w/b.width,h/b.height);c.getContext('2d').drawImage(b,(w-b.width*s)/2,(h-b.height*s)*.25,b.width*s,b.height*s)}return c}
 // Title video: set TITLE_VIDEO to a file path or URL (for example 'art/video/title.mp4') to use a new clip; empty uses the one built into this page.
 const TITLE_VIDEO='';
@@ -1020,17 +1020,17 @@ function fishMesh(f,len,shared){
 function disposeFish(o){if(!o)return;o.traverse(c=>{if(c.isMesh){c.geometry.dispose();c.material.dispose()}});o.userData.tex?.dispose();scene.remove(o)}
 
 /* =================== ANGLER, ROD, LINE, CANOE =================== */
-const skin=new THREE.MeshStandardMaterial({color:'#9a6a4a',roughness:.7}),shirt=new THREE.MeshStandardMaterial({color:'#1f5d6c',roughness:.85}),shorts=new THREE.MeshStandardMaterial({color:'#2f343b',roughness:.9}),capM=new THREE.MeshStandardMaterial({color:'#c0432a',roughness:.8});
+const skin=new THREE.MeshStandardMaterial({color:'#9a6a4a',roughness:.7}),shirt=new THREE.MeshStandardMaterial({color:'#1f5d6c',roughness:.85}),shorts=new THREE.MeshStandardMaterial({color:'#2f343b',roughness:.9}),capM=new THREE.MeshStandardMaterial({color:'#c0432a',roughness:.8}),legM=new THREE.MeshStandardMaterial({color:'#9a6a4a',roughness:.75}),armM=new THREE.MeshStandardMaterial({color:'#1f5d6c',roughness:.85});
 const angler=(()=>{const g=new THREE.Group();const cap=(r,l,m)=>new THREE.Mesh(new THREE.CapsuleGeometry(r,l,8,16),m);
   // each leg has a hip and a knee, so climbing and tucking bend the right way (straight by default, same look as before)
-  const legs=new THREE.Group();g.add(legs);const lj=[];[-.12,.12].forEach(x=>{const hip=new THREE.Group();hip.position.set(x,.8,0);legs.add(hip);const th=cap(.088,.3,skin);th.position.y=-.2;hip.add(th);
-    const knee=new THREE.Group();knee.position.y=-.4;hip.add(knee);const sh=cap(.08,.3,skin);sh.position.y=-.2;knee.add(sh);lj.push({hip,knee})});
+  const legs=new THREE.Group();g.add(legs);const lj=[];[-.12,.12].forEach(x=>{const hip=new THREE.Group();hip.position.set(x,.8,0);legs.add(hip);const th=cap(.088,.3,legM);th.position.y=-.2;hip.add(th);
+    const knee=new THREE.Group();knee.position.y=-.4;hip.add(knee);const sh=cap(.08,.3,legM);sh.position.y=-.2;knee.add(sh);lj.push({hip,knee})});
   const sh=new THREE.Mesh(new THREE.CylinderGeometry(.2,.21,.32,12),shorts);sh.position.y=.86;g.add(sh);
   const tor=cap(.2,.36,shirt);tor.position.y=1.22;tor.scale.z=.8;g.add(tor);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.12,24,16),skin);head.position.y=1.63;g.add(head);
-  const c=new THREE.Mesh(new THREE.CylinderGeometry(.125,.13,.09,14),capM);c.position.y=1.71;g.add(c);const br=new THREE.Mesh(new THREE.BoxGeometry(.2,.02,.14),capM);br.position.set(0,1.68,.14);g.add(br);
-  const arm=()=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.06,1,6,12),shirt);m.castShadow=true;scene.add(m);return m};
-  shadowA(g);g.userData={legs,lj,arms:[arm(),arm()]};scene.add(g);return g})();
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.125,.13,.09,14),capM);c.position.y=1.71;g.add(c);const br=new THREE.Mesh(new THREE.BoxGeometry(.2,.02,.14),capM);br.position.set(0,1.68,.14);g.add(br);g.userData.brim=br;
+  const arm=()=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.06,1,6,12),armM);m.castShadow=true;scene.add(m);return m};
+  shadowA(g);g.userData={...g.userData,legs,lj,arms:[arm(),arm()]};scene.add(g);return g})();
 function shadowA(o){o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true}})}
 function placeArm(m,a,b){const d=v3().subVectors(b,a),L=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,Math.max(.1,(L-.12)/1),1);m.quaternion.setFromUnitVectors(UP,d.normalize())}
 const rodSegs=[],ROD_N=14,ROD_L=3.7;
@@ -1240,7 +1240,9 @@ const SPOT_LINES=[
 SPOT_LINES.forEach(([sp,m,who,t],i)=>{if(sp&&sp!==SPOT.id)return;VL.push({id:'spot_'+(sp||'all')+'_'+m+'_'+i,s:who,m,t,d:Math.max(2.4,t.split(' ').length*.36),cap:true,spot:sp})});
 // at a new spot, the spot's own prized lines come first
 if(SPOT.id!=='kalae'){for(let i=VL.length-1;i>=0;i--)if(VL[i].m==='prized'&&!VL[i].spot)VL.splice(i,1)}
-const VNAME={ryan:'Ryan',dave:'Dave',skippy:'Skippy',ipo:'Ipo'};
+const RICH_LINES=[['pick', 'Ho, you wen pick da big man. Da fish no stand a chance.'], ['pick', 'Rich on da rod. Somebody call da fish and tell um sorry.'], ['session_start', 'Boots on, durag tight. I came to work.'], ['session_start', 'Da ocean stay moving like one river today. I like dat.'], ['wait', 'Patience. Da river no rush, and da river always win.'], ['wait', 'Brah, I fought guys bigger than any ulua. Come on, fish.'], ['wait', 'You hear dat? Dass da ocean breathing. Wait for da exhale.'], ['tip', 'Low and steady, cuz. Same as one fight. No throw everything at once.'], ['bite', 'Eh! He knocking! Somebody knocking on da door!'], ['bite', 'Rod tip moving! Get ready, get ready!'], ['hook_set', 'Fish on! Now we go rounds!'], ['hook_set', 'Bang! Dass one clean hook set.'], ['hook_miss', 'Ho, you swung too early. Let um commit first.'], ['fight', 'Keep your feet under you. Fight um wit your legs, not your arms.'], ['fight', 'He tired, you not. Keep cranking.'], ['fight_big', 'Dis one get weight. Twelve rounds, cuz. Pace yourself.'], ['tension_high', 'Ease up! No break your line, break his spirit!'], ['lost', 'He wen slip da punch. Next round.'], ['lost', 'Shake um off, cuz. We go again.'], ['lost_big', 'Ho. Dat one hurt more than one uppercut.'], ['land_small', 'Small kine, but one win is one win.'], ['land_good', 'Now dass one fish! Knockout!'], ['land_big', 'Look at da shoulders on dis buggah! He built like me!'], ['trophy', 'Trophy! Put um on da belt, cuz!'], ['prized', 'Da champ! Da prize fish! Ring da bell!'], ['payout', 'Count um up. Every pound, cuz. We earned um.'], ['jump_heckle', 'Come on, cuz. Da water soft. Da rocks, not so much.'], ['jump_good', 'Clean entry! Judges give um one ten!'], ['jump_cannon', 'Cannonball! Dass how da big man do um!'], ['jump_slap', 'Ooh. Dass one belly slap. I felt dat from hea.']];
+if(0)RICH_LINES.forEach(([m,t],i)=>VL.push({id:'rich_'+m+'_'+i,s:'rich',m,t,d:Math.max(2.4,t.split(' ').length*.36),cap:true}));
+const VNAME={ryan:'Ryan',dave:'Dave',skippy:'Skippy',ipo:'Ipo',rich:'Rich'};
 const vsleep=ms=>new Promise(r=>setTimeout(r,ms));
 const VO={ctx:null,gain:null,cur:null,busyUntil:0,cache:{},played:new Set(),flags:new Set(),arcCh:{},lastKind:'',lastEnd:0,nextIdle:14,cool:{},sceneOn:false,guess:null,vol:.8,
   init(ctx){if(this.ctx||!ctx)return;this.ctx=ctx;this.gain=ctx.createGain();this.gain.connect(ctx.destination);this.setVol(SAVE.vo??'med');
@@ -1453,21 +1455,47 @@ const castBtn=$('bCast'),pwEl=$('pw');
 // Surf cast: press Cast and pull your thumb down to load the rod back over your shoulder, then flick up to whip it forward.
 // Or press and hold Cast and swing the phone forward like a real cast. A slow release lobs it.
 castBtn.addEventListener('pointerdown',e=>{if(G.phase!=='ready')return;e.preventDefault();if(!baitLeft(G.bait)){toast('No bait left','Pick another bait or visit the shop');return}if(G.spot==='waa'){startDrop();return}
-  try{castBtn.setPointerCapture(e.pointerId)}catch(_){}G.phase='charge';G.load=0;G.dragLoad=0;G.holdT=0;G.cy0=e.clientY;G.ctrack=[[performance.now(),e.clientY]];hint('cast','Pull back, then flick up','Drag your thumb down on Cast to load the rod, flick up to let it fly. Or hold Cast and swing the phone forward.')});
-castBtn.addEventListener('pointermove',e=>{if(G.phase!=='charge')return;G.dragLoad=clamp((e.clientY-G.cy0)/150,0,1);G.ctrack.push([performance.now(),e.clientY]);if(G.ctrack.length>30)G.ctrack.shift()});
-const relCast=e=>{if(G.phase!=='charge')return;const now=performance.now();if(e&&e.clientY!=null)G.ctrack.push([now,e.clientY]);
+  try{castBtn.setPointerCapture(e.pointerId)}catch(_){}G.phase='charge';G.load=0;G.dragLoad=0;G.holdT=0;G.cy0=e.clientY;G.cx0=e.clientX;G.aimX=0;G.crook=0;G.flickQ=.7;G.ctrack=[[performance.now(),e.clientY,e.clientX]];hint('cast','Aim, pull back, flick up','Look where you want to cast, or slide sideways on Cast. Drag down, then flick straight up. A crooked flick or the wind pulls it off line.')});
+castBtn.addEventListener('pointermove',e=>{if(G.phase!=='charge')return;G.dragLoad=clamp((e.clientY-G.cy0)/150,0,1);G.aimX=clamp((e.clientX-G.cx0)/140,-1,1);G.ctrack.push([performance.now(),e.clientY,e.clientX]);if(G.ctrack.length>30)G.ctrack.shift()});
+const relCast=e=>{if(G.phase!=='charge')return;const now=performance.now();if(e&&e.clientY!=null)G.ctrack.push([now,e.clientY,e.clientX]);
   const tr=G.ctrack,last=tr[tr.length-1];const ref=tr.find(p=>now-p[0]<=160)||last;const vy=(ref[1]-last[1])/Math.max(16,last[0]-ref[0]);// px per ms, upward positive
-  const flick=clamp(vy/1.4,0,1);G.load=Math.max(G.load||0,G.dragLoad||0);startWhip(clamp(G.load*(.5+.5*flick)+flick*.2,.12,1))};
+  const flick=clamp(vy/1.4,0,1);G.load=Math.max(G.load||0,G.dragLoad||0);
+  // a crooked flick hooks the cast: sideways travel against upward travel in the last moment of the flick
+  {const up=ref[1]-last[1],side=(last[2]??0)-(ref[2]??0);G.crook=up>12?clamp(side/Math.max(40,up),-1,1):0;G.flickQ=flick}startWhip(clamp(G.load*(.5+.5*flick)+flick*.2,.12,1))};
 castBtn.addEventListener('pointerup',relCast);castBtn.addEventListener('pointercancel',relCast);
 function startWhip(p){if(G.phase!=='charge')return;G.power=p;G.chargeElev=.78+(G.load||0)*1.5;G.phase='whip';G.whipT=0;AU.burst(900+p*1400,'bandpass',.18+.2*p,.25,1.5);buzz(20);pwEl.style.width='0'}
 // the rod jerks on screen whenever the phone is jerked, in every phase
 function rodKick(s){const n=performance.now();if(n-(G.lastKick||0)<110)return;G.lastKick=n;G.kv=(G.kv||0)+clamp(s,0,1.3)*13;G.handT=2.2}
 function bottomAt(dist){return -seabed(Math.max(1,dist))}
-function launch(){const p=G.power;G.castDist=18+p*72;G.flyT=0;G.ftT=0;G.phase='fly';const ang=(rnd()-.5)*.14;G.castDir=N0.clone().applyAxisAngle(UP,ang);
-  G.hookDepth=0;G.flyFrom=tip.clone();G.flyTo=A.clone().addScaledVector(G.castDir,G.castDist+1.7);G.flyTo.y=0;AU.burst(1800,'bandpass',.5,.12,.6);pwEl.style.width='0'}
+// where the cast is aimed: where the angler view looks, plus a sideways slide on Cast; kept off the rocks beside you
+const AIM_LIM=SPOT.id==='kailua'?1.15:.75;
+function aimAng(){return clamp((G.view==='angler'?(G.yaw||0):0)-(G.aimX||0)*.6,-AIM_LIM,AIM_LIM)}
+// wind that drifts the cast: Ka Lae's ENE trades are strong, Kona is nearly still (metres of drift per 100 m of cast)
+const CAST_WIND={kalae:[v3(-.92,0,.38),9],opihikao:[v3(-.92,0,.38),4],makuu:[v3(-.92,0,.38),4],hilo:[v3(-.8,0,.6),2.5],laupahoehoe:[v3(-.7,0,.7),4],kawaihae:[v3(-.7,0,.7),5],kailua:[v3(.6,0,-.8),1.2]}[SPOT.id]||[v3(-.92,0,.38),4];
+const seaAt=(x,z)=>{const inF=Math.abs(x-W.FN.x0-W.FN.n*W.FN.cell/2)<W.FN.n*W.FN.cell/2-2&&Math.abs(z-W.FN.z0-W.FN.n*W.FN.cell/2)<W.FN.n*W.FN.cell/2-2;return W.fieldAt(inF?W.FN:W.FF,x,z).d<-3};
+// aim guide on the water while you load the cast: a dotted line out to where a clean cast would land, with the wind's pull marked
+const aimGuide=(()=>{const n=26,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const m=new THREE.PointsMaterial({color:'#ffffff',size:5,sizeAttenuation:false,transparent:true,opacity:.85,depthWrite:false});const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.visible=false;pts.renderOrder=5;scene.add(pts);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.visible=false;ring.renderOrder=5;scene.add(ring);
+  return{n,g,pts,ring}})();
+function updAim(t){const on=G.phase==='charge'&&G.spot!=='waa';aimGuide.pts.visible=aimGuide.ring.visible=on;if(!on)return;
+  const dist=18+(G.load||0)*72,dir=N0.clone().applyAxisAngle(UP,aimAng()),end=A.clone().addScaledVector(dir,dist+1.7),P=aimGuide.g.attributes.position.array;
+  for(let i=0;i<aimGuide.n;i++){const k=(i+1)/aimGuide.n,x=lerp(A.x,end.x,k),z=lerp(A.z,end.z,k);P[i*3]=x;P[i*3+1]=Math.max(waveH(x,z,t),0)+.25;P[i*3+2]=z}aimGuide.g.attributes.position.needsUpdate=true;
+  aimGuide.ring.position.set(end.x,Math.max(waveH(end.x,end.z,t),0)+.2,end.z);aimGuide.ring.scale.setScalar(.8+dist/70)}
+function launch(){const p=G.power;G.flyT=0;G.ftT=0;G.phase='fly';
+  const aim=aimAng(),q=G.flickQ??.7;
+  // never perfect: a little scatter always, more for a crooked or weak flick, and an all-out flick can spray
+  const err=(rnd()-.5)*.08-(G.crook||0)*.38+(1-q)*(rnd()-.5)*.3+(p>.95?(rnd()-.5)*.24:0);
+  const dist=(18+p*72)*(1+(rnd()-.5)*.12*(1.4-q));
+  const dir=N0.clone().applyAxisAngle(UP,aim+err);let to=A.clone().addScaledVector(dir,dist+1.7);
+  const [wv,ws]=CAST_WIND,drift=ws*dist/100*(.7+.6*rnd());to.addScaledVector(wv,drift);
+  // land in the water: pull it in or push it out along the line if it would land on the rocks
+  if(!seaAt(to.x,to.z)){const d0=v3().subVectors(to,A).setY(0),L=d0.length();d0.normalize();let ok=null;for(let k=L;k>6&&!ok;k-=2){const t=A.clone().addScaledVector(d0,k);if(seaAt(t.x,t.z))ok=t}for(let k=L;k<130&&!ok;k+=2){const t=A.clone().addScaledVector(d0,k);if(seaAt(t.x,t.z))ok=t}to=ok||A.clone().addScaledVector(N0,dist+1.7)}
+  G.castDir=v3().subVectors(to,A).setY(0).normalize();G.castDist=Math.hypot(to.x-A.x,to.z-A.z)-1.7;G.castErr=err;G.castDrift=drift;
+  G.hookDepth=0;G.flyFrom=tip.clone();G.flyTo=to;G.flyTo.y=0;AU.burst(1800,'bandpass',.5,.12,.6);pwEl.style.width='0'}
 function startDrop(){const c=G.canoe;G.hookDepth=0;G.hook.set(c.x+.5,0,c.z);G.bottom=bottomAt(c.distanceTo(A));G.phase='sink';setTarget();G.sinkRate=Math.max(2.5,G.target/7);AU.splash(.3);showPanel('pWait');hint('drop','Line going down','Watch the hand line for a bite')}
 function setTarget(){G.target=G.depth==='surface'?(G.bait==='lure'?.5:2.5):G.depth==='mid'?Math.min(G.spot==='waa'?60:22,G.bottom*.5):G.bottom-1}
-function landed(){splash(G.flyTo.x,G.flyTo.z,.8);AU.splash(.6);G.hook.copy(G.flyTo);G.bottom=bottomAt(G.castDist);G.phase='sink';setTarget();G.sinkRate=Math.max(G.bait==='lure'?.8:1.3,G.target/7);showPanel('pWait');
+function landed(){splash(G.flyTo.x,G.flyTo.z,.8);AU.splash(.6);if(Math.abs(G.castErr||0)>.2)toast(G.castErr>0?'Hooked left':'Pushed right','Flick straight up fo one clean cast',1.8);else if((G.castDrift||0)>6)toast(`Wind wen push um ${Math.round(G.castDrift)} m`,'Aim little bit into da wind',1.8);G.hook.copy(G.flyTo);G.bottom=bottomAt(G.castDist);G.phase='sink';setTarget();G.sinkRate=Math.max(G.bait==='lure'?.8:1.3,G.target/7);showPanel('pWait');
   if(G.bait==='lure'&&G.depth==='surface')hint('lure','Lure on top. Let it work','Strikes come fast on a popper')}
 function startWait(){G.phase='wait';G.jigGain=0;G.t0=U.time.value;schedule()}
 function weights(){const tod=SAVE.tod,d=G.hookDepth;return FISH.map(f=>{if(f.hand)return 0;let w=(LOC.stars[f.id]||0)*(f.bait[G.bait]||0)*(f.tod[tod]||1);const[a,b]=f.dep;w*=d<a?Math.exp(-(a-d)/10):d>b?Math.exp(-(d-b)/14):1;if(G.bait==='lure'&&d>40)w*=.2;return w})}
@@ -1680,7 +1708,7 @@ function syncCrew(){const c=C3.cur;if(!c)return;const lj=angler.userData.lj,L=an
   angler.updateWorldMatrix(true,false);angler.getWorldQuaternion(_cq).invert();
   for(const a of angler.userData.arms){const d=UP.clone().applyQuaternion(a.quaternion).applyQuaternion(_cq);_cv.copy(a.position);angler.worldToLocal(_cv);
     const pos=_cv.x>0,bone=pos?b.armP:b.armN;bone.quaternion.setFromUnitVectors(v3(pos?1:-1,0,0),d.normalize())}}
-function applyLook(id){crewModel(id);const a=ANGLERS.find(x=>x.id===id)||ANGLERS[0];const av=$('avatar');if(av){av.innerHTML='';if(ARTB[a.id])av.append(portrait(a.id,96,96));av.title=a.name}skin.color.set(a.skin);shirt.color.set(a.shirt);shorts.color.set(a.shorts);capM.color.set(a.cap)}
+function applyLook(id){crewModel(id);const a=ANGLERS.find(x=>x.id===id)||ANGLERS[0];const av=$('avatar');if(av){av.innerHTML='';if(ARTB[a.id])av.append(portrait(a.id,96,96));av.title=a.name}skin.color.set(a.skin);shirt.color.set(a.shirt);shorts.color.set(a.shorts);capM.color.set(a.cap);legM.color.set(a.pants||a.skin);armM.color.set(a.tank?a.skin:a.shirt);if(angler.userData.brim)angler.userData.brim.visible=!a.durag}
 function buildPick(){const g=$('pickGrid');g.innerHTML='';ANGLERS.forEach(a=>{const b=document.createElement('button');b.className='who'+(SAVE.angler===a.id?' sel':'');
   b.innerHTML='<b></b>';if(ARTB[a.id])b.prepend(portrait(a.id,240,300));else{const f=document.createElement('div');f.className='fig';f.innerHTML=`<i class="tr" style="background:${a.shirt}"></i><i class="hd" style="background:${a.skin}"></i>`;b.prepend(f)}
   b.querySelector('b').textContent=a.name;b.onclick=e=>{e.stopPropagation();SAVE.angler=a.id;persist();applyLook(a.id);$('pick').style.display='none';G.picked=true;G.justPicked=true;askMotion();if(VO.ctx&&G.phase!=='title'){VO.hush();const pl=()=>VO.say('pick',l=>l.s===a.id,{cut:true,maxWait:5000});CUT.play('walk_'+a.id,pl)}startGame()};g.appendChild(b)})}
@@ -1991,6 +2019,7 @@ const clock=new THREE.Clock();let frames=0,acc=0,autoQ=false,lastY=0;
 const tq=new THREE.Quaternion(),M4=new THREE.Matrix4();
 let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05)*(window.KL.ts||1);U.time.value+=dt;const t=U.time.value;crankStep(dt);if((U.time.value*4|0)!==(t0c||0)){t0c=U.time.value*4|0;centerBtn();VO.idle()}MUS.set(G.phase==='bite'?.22:G.phase==='gaff'?.95:G.phase==='fight'&&G.F?.32+.66*clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1):0);MUS.biting=G.phase==='bite';MUS.drive((G.phase==='fight'||G.phase==='gaff')&&G.F?{tens:clamp((G.tens||0)/LINE_BREAK,0,1),run:!!G.F.run,size:lbOf(G.F.kg)/(G.F.f.trophy||50),near:clamp(1-G.F.dist/Math.max(G.F.d0||1,8),0,1),gaff:G.phase==='gaff'}:null);waterU.uTime.value=t;if(W.KAILUA)for(const b of W.KAILUA.boats){b.position.y=waveH(b.position.x,b.position.z,t)*.8-.15;b.rotation.z=.04*Math.sin(t*.9+b.position.x)}waterU.uAmp.value=SEA.amp;
   // phases
+  updAim(t);
   if(G.phase==='charge'){G.holdT+=dt;G.load=Math.max(G.dragLoad||0,Math.min(1,G.holdT*.5));pwEl.style.width=(G.load*100)+'%';$('castTxt').textContent=G.load<.98?'Pull back… flick up':'Loaded! Flick up'}
   if(G.phase==='whip'){G.whipT+=dt;if(G.whipT>=.17){$('castTxt').textContent=G.spot==='waa'?'Drop the line':'Pull back & flick';launch()}}
   if(G.phase==='charge'||G.phase==='whip'){G.lineTarget=tip.clone().add(v3(0,-1.1,0))}
