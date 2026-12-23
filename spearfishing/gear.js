@@ -64,6 +64,8 @@ export function equipped(save = loadSave(), override = {}) {
   }
   return out;
 }
+// the shared vibration setting
+export function saveVib(on) { const s = loadSave(); s.vib = !!on; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
 // add a payout to the shared balance, touching nothing else in the save
 export function addKdu(n) {
   const s = loadSave(); s.kdu = Math.round(((s.kdu || 0) + n) * 10) / 10;

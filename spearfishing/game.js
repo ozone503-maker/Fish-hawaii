@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createUnderwater, createUnderwaterSound, SITES } from '/underwater/index.js';
 import { RULES, kgOf, lbOf, inOf, legal } from '/spearfishing/rules.js';
-import { equipped, loadSave, addKdu } from '/spearfishing/gear.js';
+import { equipped, loadSave, addKdu, saveVib } from '/spearfishing/gear.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -35,7 +35,8 @@ const TODAY = (() => {
 })();
 const VIS = TODAY.vis;   // metres you can see today
 // your dive buddy is the angler you picked in the shore game
-const CREW = { ryan: 'Ryan', dave: 'Dave', skippy: 'Skippy', ipo: 'Ipo', rich: 'Rich' };
+const CREW = await fetch('/data/crew.json').then(r => r.ok ? r.json() : null).then(j => { const L = Array.isArray(j) ? j : j?.crew; return L ? Object.fromEntries(L.filter(c => c.id !== 'dinny').map(c => [c.id, c.name])) : null; }).catch(() => null)
+  || { ryan: 'Ryan', dave: 'Dave', skippy: 'Skippy', ipo: 'Ipo', rich: 'Rich' };
 const BUDDY_ID = CREW[loadSave().angler] ? loadSave().angler : 'dave', BUDDY = CREW[BUDDY_ID];
 $('gearline').textContent = SNORK ? `${GEAR.camera.name} · ${GEAR.fins.name} · ${GEAR.suit.name}` : `${GEAR.spear.name} · ${GEAR.fins.name} · ${GEAR.suit.name}`;
 document.title = (SNORK ? 'Snorkeling' : 'Spearfishing') + ' · ' + SPOT.title + ' · Fish Hawaiʻi';
@@ -98,7 +99,7 @@ const threat = { getPosition: () => shown, radius: 3, strength: 0.95 };
 uw.addThreat(threat);
 
 /* ---------- haptics and sound ---------- */
-let vibOn = true;
+let vibOn = loadSave().vib !== false;   // the player's shared setting
 const buzz = p => { if (vibOn && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 const snd = createUnderwaterSound();
 let ac = null, sfxGain = null;
@@ -135,7 +136,8 @@ let soundOn = true;
 const startAudio = () => { snd.start(); sfxStart(); if (ac?.state === 'suspended') ac.resume(); };
 addEventListener('pointerdown', startAudio);
 $('bSound').onclick = () => { startAudio(); soundOn = !soundOn; snd.setOn(soundOn); $('bSound').classList.toggle('on', soundOn); };
-$('bVib').onclick = () => { vibOn = !vibOn; $('bVib').classList.toggle('on', vibOn); if (vibOn) buzz(30); };
+$('bVib').classList.toggle('on', vibOn);
+$('bVib').onclick = () => { vibOn = !vibOn; $('bVib').classList.toggle('on', vibOn); saveVib(vibOn); if (vibOn) buzz(30); };
 
 /* ---------- the spear ---------- */
 // Camera space: the spear runs from low right toward the aim point a few metres ahead.
@@ -257,15 +259,15 @@ function onHit(h) {
   S.fish = { hk, sp, len, relP, relQ, stone, tail: h.along < -0.2, progress: stone ? 1 : 0, need: Math.round(3 + len * 9), tear: 0, thrashT: 0, t: 0 };
   hk.thrash = 1; S.shake = 1;
   SFX.thunk();
-  if (stone) { buzz([70, 40, 120]); toast(`Stone shot! ${uw.species[sp].haw}`); }
-  else { buzz([90, 30, 40, 30, 40]); $('grab').style.display = 'block'; S.state = 'fight'; }
+  if (stone) { buzz([140, 40, 90]); toast(`Stone shot! ${uw.species[sp].haw}`); }
+  else { buzz([120, 30, 40, 30, 40]); $('grab').style.display = 'block'; S.state = 'fight'; }
 }
 function tearOff() {
   const F = S.fish; if (!F) return;
   const p = V3(); F.hk.object.getWorldPosition(p); F.hk.release(); S.fish = null;
   const g = uw.spawnSchool(F.sp, { count: 1, center: p }); const m = g.members[0]; if (m) { m.len = F.len; m.panic = 1; }
   $('grab').style.display = 'none'; S.state = 'back'; D.lost++;
-  toast(`It tore off the spear`); buzz([20, 40, 20]);
+  toast(`It tore off the spear`); buzz([70, 45, 70, 45, 70]);
 }
 function updateSpear(dt) {
   const F = S.fish;
@@ -273,7 +275,7 @@ function updateSpear(dt) {
     case 'ready':
       if (S.held && !F && !D.atSurface && SP.kind === 'pole') {
         const was = S.charge; S.charge = Math.min(1, S.charge + dt / 0.55);
-        if (Math.floor(was * 6) !== Math.floor(S.charge * 6)) { buzz(6 + Math.round(S.charge * 10)); SFX.stretch(S.charge); }
+        if (Math.floor(was * 6) !== Math.floor(S.charge * 6)) { buzz(15 + Math.round(S.charge * 20)); SFX.stretch(S.charge); }
       }
       break;
     case 'out': {
@@ -322,7 +324,7 @@ function updateSpear(dt) {
 }
 function grabTap() {
   const F = S.fish; if (!F || F.stone || F.progress >= 1) return;
-  F.progress = Math.min(1, F.progress + 1 / F.need); buzz(12);
+  F.progress = Math.min(1, F.progress + 1 / F.need); buzz(15);
   if (F.progress >= 1) { $('grab').style.display = 'none'; if (S.state === 'fight') S.state = 'carry'; toast(`Got it! Take the ${uw.species[F.sp].haw} up`); buzz([30, 30, 60]); }
 }
 // at the surface the fish goes on the float line
@@ -333,7 +335,7 @@ function stringFish() {
   F.hk.release(); S.fish = null; S.ext = REST; if (SP.kind === 'pole') S.state = 'ready'; else { S.state = 'reload'; S.reloadT = SP.reload; }
   const nm = uw.species[F.sp].haw, w = lbOf(kg);
   toast(lg.ok ? `${nm} on the stringer · ${Math.round(inOf(F.len))} in, ${w.toFixed(1)} lb` : `${nm}: ${lg.why}. Not legal to keep.`, 3.5);
-  buzz(lg.ok ? [40, 40, 40] : [200]);
+  buzz(lg.ok ? [40, 40, 40] : [130]);
   updateBag();
 }
 function updateBag() {
@@ -465,7 +467,7 @@ const BASE_HOLD = 78;   // seconds of air at rest for a fit spearo, before gear
 const useRate = () => 1 / (BASE_HOLD * SUIT.air);
 function turnPoint(depth) { return 0.1 + depth / Math.max(0.6, 0.9 * FINS.kick) * useRate() * (1 + 1.2 * FINS.cost) + 0.05; }
 function blackout() {
-  D.dead = true; D.blackouts++; buzz(400); S.held = false;
+  D.dead = true; D.blackouts++; buzz([160, 80, 160]); S.held = false;
   $('dark').style.opacity = 1;
   if (S.fish) { S.fish.hk.release(); S.fish = null; D.lost++; }
   S.state = 'ready'; S.ext = REST; $('grab').style.display = 'none';
