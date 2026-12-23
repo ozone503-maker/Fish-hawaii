@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Fish Hawaii Deep Sea: Kona offshore fishing</title>
+<meta name="description" content="Troll the Kona coast of Hawaiʻi Island for kajiki, ʻahi, ono and mahimahi. Start in a kayak and work up to a Kona sportfisher. Free in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Serif+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eaf6ff;--dim:#a9bfd2;--sun:#ff8a3d;--gold:#f4c44e;--red:#ff5a3d;--ok:#46d39a;--kdu:#1ec8ff;--panel:rgba(6,18,31,.72);--bevel:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);--bev6:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#061a33;color:var(--ink);font:16px/1.4 "Noto Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+#info{background:var(--panel);clip-path:var(--bev6);padding:7px 12px;max-width:min(58vw,420px);pointer-events:auto}
+#info b{font:500 italic 20px/1.05 "Noto Serif Display",Georgia,serif;display:block}
+#info small{display:block;color:var(--dim);font-size:13px;margin-top:3px}
+#tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:42vw}
+.tb{background:var(--panel);min-height:44px;padding:0 11px;clip-path:var(--bev6);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+#kdu b{color:var(--kdu)}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:5;pointer-events:none}
+.panel{display:none;width:min(560px,100%);background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 2px,transparent 2px 4px),var(--panel);clip-path:var(--bevel);padding:12px;pointer-events:auto}
+.panel.on{display:block}
+.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:2px 2px 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:46px;padding:4px 12px;clip-path:var(--bev6);background:rgba(255,255,255,.09);text-align:left;line-height:1.15;font-size:15px;font-weight:600}
+.chip small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+.chip.sel{background:linear-gradient(170deg,#f1f4f6 0%,#a8b2b9 45%,#dde3e7 100%);color:#15191c}
+.chip.sel small{color:#36506f}
+.chip.lock{opacity:.45}
+.big{display:block;width:100%;min-height:60px;clip-path:var(--bevel);background:linear-gradient(170deg,#fbd3a8 0%,#c98149 30%,#8f4f22 55%,#c07a43 78%,#f0b47c 100%);color:#2a1406;font-size:21px;font-weight:800}
+.big:active{filter:brightness(1.08)}
+.big.hot{animation:pulse .4s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.03);filter:brightness(1.2)}}
+.ghost{min-height:46px;padding:0 14px;clip-path:var(--bev6);background:rgba(255,255,255,.11);font-weight:600;font-size:15px}
+.ghost.on{background:#ffd27a;color:#2a1406}
+.row{display:flex;gap:6px;align-items:center}
+.msg{min-height:22px;font-weight:700;font-size:16px;text-align:center;margin:0 0 6px}
+.sub{color:var(--dim);font-size:14px;text-align:center;margin:0 0 8px}
+/* fight layout */
+#fgrid{display:grid;grid-template-columns:54px minmax(0,1fr) 138px;gap:8px;align-items:stretch}
+#lever{position:relative;touch-action:none;background:rgba(255,255,255,.07);clip-path:var(--bev6);height:168px}
+#lever .trk{position:absolute;left:24px;top:14px;bottom:14px;width:6px;border-radius:4px;background:linear-gradient(0deg,#2c4a63,#ffb347 70%,#ff5a3d)}
+#lever .knob{position:absolute;left:6px;width:42px;height:26px;margin-top:-13px;border-radius:6px;background:linear-gradient(170deg,#f1f4f6,#8b959c);box-shadow:0 2px 6px rgba(0,0,0,.6)}
+#lever .tick{position:absolute;right:2px;font-size:9px;color:var(--dim);transform:translateY(-50%)}
+#dash{width:100%;height:168px;display:block}
+#crank{width:138px;height:138px;display:block;touch-action:none}
+#crankV{display:block;text-align:center;font-size:12px;color:var(--dim);height:28px;line-height:28px}
+#fbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#toast{position:fixed;left:50%;top:20%;transform:translate(-50%,-8px);background:rgba(3,16,34,.84);padding:10px 16px;border-radius:14px;font-weight:700;font-size:18px;text-align:center;max-width:min(88vw,460px);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:7}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast small{display:block;font-weight:400;font-size:14px;color:var(--dim);margin-top:2px}
+#cap{position:fixed;left:12px;right:12px;display:none;align-items:center;gap:10px;z-index:6;pointer-events:none;justify-content:center}
+#cap.on{display:flex}
+#cap img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:2px solid #fff3}
+#cap span{background:rgba(3,16,34,.84);padding:8px 12px;border-radius:12px;font-size:15px;max-width:min(78vw,420px)}
+.sheet{position:fixed;inset:0;display:none;z-index:9;background:rgba(2,10,22,.6);align-items:flex-end;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.sheet.on{display:flex}
+.card{width:min(560px,100%);max-height:88vh;overflow:auto;background:#0a1d33;clip-path:var(--bevel);padding:16px}
+.card h2{margin:0;font:500 italic 30px/1.05 "Noto Serif Display",Georgia,serif}
+.card h3{margin:2px 0 0;font-size:16px;color:var(--dim);font-weight:600}
+.card .sci{font-style:italic;color:var(--dim);font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.figs div{background:rgba(255,255,255,.06);clip-path:var(--bev6);padding:8px;text-align:center}
+.figs b{display:block;font-size:20px}
+.figs span{font-size:12px;color:var(--dim)}
+.badge{display:inline-block;background:#ffd27a;color:#2a1406;font-weight:800;font-size:13px;padding:3px 8px;border-radius:6px;margin:6px 4px 0 0}
+.fact{color:var(--dim);font-size:14px}
+#fishCv{display:block;width:100%;height:auto;margin:6px 0}
+.btns{display:flex;gap:6px;margin-top:10px}.btns>*{flex:1}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.item b{font-size:16px}.item small{display:block;color:var(--dim);font-size:13px}
+.item .ghost{min-width:96px}
+.tabs{display:flex;gap:6px;margin:10px 0}
+#title{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px 18px max(26px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(2,12,26,.0) 30%,rgba(2,12,26,.82) 100%)}
+#title h1{margin:0;font:500 italic clamp(40px,11vw,76px)/1 "Noto Serif Display",Georgia,serif;text-align:center;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+#title p{margin:10px 0 18px;color:#d5e6f3;text-align:center;max-width:420px}
+#title .big{max-width:420px}
+#title a{color:var(--dim);margin-top:14px;font-size:14px}
+.hidden{display:none!important}
+.setrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+@media (min-width:900px){#fgrid{grid-template-columns:60px minmax(0,1fr) 150px}#crank{width:150px;height:150px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <div id="info"><b id="gName">Kona reef edge</b><small id="gSub">Fishing kayak</small></div>
+  <div id="tools">
+    <button class="tb" id="kdu" aria-label="Kudoken balance"><b>100</b> KDU</button>
+    <button class="tb" id="bStore">Store</button>
+    <button class="tb" id="bCam">Camera</button>
+    <button class="tb" id="bMenu" aria-label="Menu">☰</button>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="cap"><img alt=""><span></span></div>
+
+<div id="bar">
+  <!-- set up the trip -->
+  <div class="panel" id="pSetup">
+    <div class="lab">Where</div><div class="chips" id="cGround"></div>
+    <div class="lab">Lure</div><div class="chips" id="cLure"></div>
+    <div class="lab">Outfit and leader</div><div class="chips" id="cOut"></div>
+    <button class="big" id="bLines">Lines in</button>
+  </div>
+  <!-- trolling -->
+  <div class="panel" id="pTroll">
+    <p class="msg" id="trollTxt">Trolling</p>
+    <p class="sub" id="trollSub">Watch the lures and listen for the reel</p>
+    <div class="row"><button class="ghost" id="bBirds" style="flex:1;display:none">Run to the birds</button><button class="ghost" id="bReelUp" style="flex:1">Reel up</button></div>
+  </div>
+  <!-- strike -->
+  <div class="panel" id="pStrike">
+    <p class="msg" id="strikeTxt">Fish on!</p>
+    <button class="big hot" id="bGrab">Grab the rod</button>
+  </div>
+  <div class="panel" id="pSet">
+    <p class="msg">Set the hook</p>
+    <p class="sub">Pull the phone up sharply, swipe up, or tap</p>
+    <button class="big hot" id="bSetHook">Set it</button>
+  </div>
+  <!-- the fight -->
+  <div class="panel" id="pFight">
+    <p class="msg" id="fightTxt">Fish on!</p>
+    <div id="fgrid">
+      <div id="lever" aria-label="Drag lever"><div class="trk"></div><div class="knob"></div></div>
+      <canvas id="dash"></canvas>
+      <div><canvas id="crank" width="276" height="276" aria-label="Reel handle, crank clockwise"></canvas><em id="crankV">Crank clockwise</em></div>
+    </div>
+    <div id="fbtns"><button class="ghost" id="bPump">Pump the rod</button><button class="ghost" id="bBack">Back down</button></div>
+  </div>
+  <!-- leader -->
+  <div class="panel" id="pLeader">
+    <p class="msg" id="leadTxt">Leader!</p>
+    <p class="sub" id="leadSub">Dave has the wire</p>
+  </div>
+</div>
+
+<div class="sheet" id="sCard"><div class="card" id="card"></div></div>
+<div class="sheet" id="sStore"><div class="card"><h2>Store</h2><p class="fact">Boats and gear for Fish Hawaii deep sea, paid in Kudoken. Bigger boats reach farther grounds and carry heavier line.</p><div class="tabs" id="stTabs"></div><div id="stList"></div><div class="btns"><button class="big" id="stClose">Done</button></div></div></div>
+<div class="sheet" id="sMenu"><div class="card"><h2>Settings</h2>
+  <div class="setrow"><span>Sound</span><button class="ghost" id="tSound">On</button></div>
+  <div class="setrow"><span>Vibration<br><small class="fact">Android phones. iPhone browsers can’t vibrate.</small></span><button class="ghost" id="tVib">On</button></div>
+  <div class="setrow"><span>Tilt the phone to aim the rod<br><small class="fact">Or drag left and right on the water</small></span><button class="ghost" id="tTilt">On</button></div>
+  <div class="setrow"><span>Catch log</span><span id="logN" class="fact"></span></div>
+  <div id="logList" class="fact"></div>
+  <div class="btns"><a class="ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Shore fishing</a><button class="big" id="mClose">Done</button></div>
+</div></div>
+
+<div id="title">
+  <h1>Fish Hawaii<br>Deep Sea</h1>
+  <p>Troll the Kona coast for kajiki, ʻahi, ono and mahimahi. You start in a kayak.</p>
+  <button class="big" id="bGo">Let’s go fishing</button>
+  <a href="/">Shore fishing at Ka Lae</a>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="/deep-sea/game.js"></script>
+</body>
+</html>
