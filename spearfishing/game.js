@@ -20,8 +20,23 @@ const SP = GEAR.spear.stats, FINS = GEAR.fins.stats, MASK = GEAR.mask.stats, SUI
 
 /* ---------- spot and mode ---------- */
 const SPOT_ID = SITES[Q.get('spot')] ? Q.get('spot') : 'kalae', SPOT = SITES[SPOT_ID];
-const SNORK = Q.get('mode') === 'snorkel' || !SPOT.spear;
-const VIS = { kalae: 30, kealakekua: 25, twostep: 40, richardson: 15 }[SPOT_ID] ?? 25;   // metres you can see, from the 1975 and 2013 surveys where there is one
+// the shared locations file (every Fish Hawaii game reads it): which modes fit here and today's conditions
+const LOC = await fetch('/data/locations.json').then(r => r.ok ? r.json() : null).then(j => j?.locations?.find(l => l.id === SPOT_ID) || null).catch(() => null);
+const COND_FALLBACK = { kalae: { surf: [1, 3], vis: [18, 40], current: [1, 3] }, kealakekua: { surf: [0.2, 1.5], vis: [20, 35], current: [0, 0.3] }, twostep: { surf: [0.2, 1.5], vis: [25, 42], current: [0, 0.3] }, richardson: { surf: [0.2, 1.2], vis: [8, 18], current: [0, 0.2] } };
+const COND = LOC?.cond || COND_FALLBACK[SPOT_ID];
+const SPEAR_OK = (LOC?.modes?.dive?.spear ?? SPOT.spear) && SPOT.spear;
+const SNORK = Q.get('mode') === 'snorkel' || !SPEAR_OK;
+// conditions change day to day: the same for everyone on a given day at a given spot
+const TODAY = (() => {
+  let s = 0; for (const ch of new Date().toISOString().slice(0, 10) + SPOT_ID) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+  const pick = ([a, b]) => a + (b - a) * r();
+  return { surf: pick(COND.surf), vis: pick(COND.vis), current: pick(COND.current) };
+})();
+const VIS = TODAY.vis;   // metres you can see today
+// your dive buddy is the angler you picked in the shore game
+const CREW = { ryan: 'Ryan', dave: 'Dave', skippy: 'Skippy', ipo: 'Ipo', rich: 'Rich' };
+const BUDDY_ID = CREW[loadSave().angler] ? loadSave().angler : 'dave', BUDDY = CREW[BUDDY_ID];
 $('gearline').textContent = SNORK ? `${GEAR.camera.name} · ${GEAR.fins.name} · ${GEAR.suit.name}` : `${GEAR.spear.name} · ${GEAR.fins.name} · ${GEAR.suit.name}`;
 document.title = (SNORK ? 'Snorkeling' : 'Spearfishing') + ' · ' + SPOT.title + ' · Fish Hawaiʻi';
 $('tt').textContent = SNORK ? 'Snorkeling' : 'Spearfishing'; $('ts').textContent = `${SPOT.title} · ${SPOT.area}`;
@@ -37,8 +52,10 @@ $('how').innerHTML = SNORK
     box.appendChild(b);
   }
   $('blurb').textContent = SPOT.blurb + (SPOT.noTake ? ' ' + SPOT.noTake : '');
-  $('mSpear').classList.toggle('on', !SNORK); $('mSnork').classList.toggle('on', SNORK); $('mSpear').disabled = !SPOT.spear;
-  $('mSpear').onclick = () => { if (SNORK && SPOT.spear) location.search = `?spot=${SPOT_ID}&mode=spear`; };
+  const ct = TODAY.current < 0.5 ? 'no current' : TODAY.current < 1.2 ? 'light current' : TODAY.current < 2 ? 'current running' : 'strong current';
+  $('today').innerHTML = `<img src="/art/fishermen/${BUDDY_ID}.jpg" alt=""><span><b>Today:</b> ${Math.round(TODAY.vis)} m visibility, ${(TODAY.surf * 3.28).toFixed(0)} ft surf, ${ct}.<br>${BUDDY} is your buddy on the float.</span>`;
+  $('mSpear').classList.toggle('on', !SNORK); $('mSnork').classList.toggle('on', SNORK); $('mSpear').disabled = !SPEAR_OK;
+  $('mSpear').onclick = () => { if (SNORK && SPEAR_OK) location.search = `?spot=${SPOT_ID}&mode=spear`; };
   $('mSnork').onclick = () => { if (!SNORK) location.search = `?spot=${SPOT_ID}&mode=snorkel`; };
 }
 
@@ -59,6 +76,12 @@ const U = uw.water.uniforms, G = uw.ground, SITE = uw.site;
 // Ka Lae on a calm day: clear turquoise water you can see 30 m through
 function clearWater() { const L = SPOT.look || { shallow: '#46d3ee', deep: '#0b4a8a', haze: 0.006 }; U.uwShallow.value.set(L.shallow); U.uwDeep.value.set(L.deep); U.uwHaze.value = L.haze; U.uwAbsorb.value.set(0.2, 0.032, 0.016); }
 clearWater();
+{ // today's conditions: murkier water on a low-visibility day, bigger swell, stronger set
+  const base = COND_FALLBACK[SPOT_ID] ? (COND_FALLBACK[SPOT_ID].vis[0] + COND_FALLBACK[SPOT_ID].vis[1]) / 2 : 25;
+  U.uwHaze.value *= clamp(base / VIS, 0.5, 3);
+  U.uwSwell.value *= clamp(TODAY.surf / ((COND.surf[0] + COND.surf[1]) / 2), 0.4, 1.8);
+  const c = uw.site?.current; if (c && c.lengthSq() > 1e-6) uw.setCurrent(c.clone().normalize().multiplyScalar(TODAY.current * 0.514));
+}
 window.uw = uw; window.camera = camera; window.THREE = THREE;
 
 /* ---------- diver ---------- */
@@ -447,7 +470,7 @@ function blackout() {
   if (S.fish) { S.fish.hk.release(); S.fish = null; D.lost++; }
   S.state = 'ready'; S.ext = REST; $('grab').style.display = 'none';
   setTimeout(() => {
-    $('blkp').textContent = D.maxDepth > 6 ? `You ran out of air coming up from ${D.maxDepth.toFixed(0)} m. Dave was watching from the float and pulled you up.` : 'You stayed down too long. Dave was watching from the float and pulled you up.';
+    $('blkp').textContent = D.maxDepth > 6 ? `You ran out of air coming up from ${D.maxDepth.toFixed(0)} m. ${BUDDY} was watching from the float and pulled you up.` : `You stayed down too long. ${BUDDY} was watching from the float and pulled you up.`;
     $('blk').style.display = 'flex';
   }, 900);
 }

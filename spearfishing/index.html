@@ -15,6 +15,8 @@
   .modes{display:flex;gap:8px;margin-bottom:10px} .modes button{font-size:15px;padding:9px 18px} .modes button:disabled{opacity:.35}
   #spots{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;width:100%}
   .spot{text-align:left;border-radius:12px;padding:8px 10px;line-height:1.2} .spot b{display:block;font-size:14px} .spot small{font-weight:500;font-size:11px;opacity:.85}
+  #today{display:flex;gap:10px;align-items:center;max-width:340px;font-size:13px;line-height:1.35;text-align:left;margin:0 0 10px}
+  #today img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #ffd84a}
   #blurb{max-width:340px;font-size:13px;line-height:1.4;opacity:.92;margin:10px 0}
   #end .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:360px;width:100%;margin:8px 0}
   #end figure{margin:0;font-size:11px;line-height:1.25} #end figure img{width:100%;border-radius:6px;display:block;aspect-ratio:3/4;object-fit:cover}
@@ -76,6 +78,7 @@
   <div class="modes"><button id="mSpear">Spearfish</button><button id="mSnork">Snorkel</button></div>
   <div id="spots"></div>
   <p id="blurb"></p>
+  <div id="today"></div>
   <div class="how" id="how">
     <b>Breathe up</b> at the surface, then <b>Dive</b>.<br>
     <b>Left pad</b> to swim, <b>drag</b> to look.<br>
