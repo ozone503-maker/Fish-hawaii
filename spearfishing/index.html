@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a5d86">
+<title>Spearfishing · Fish Hawaiʻi</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a4f78;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#f2fbff;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  button{font:700 14px system-ui,sans-serif;color:#f2fbff;background:#063a5acc;border:1px solid #9fe3ff66;border-radius:20px;padding:8px 13px;backdrop-filter:blur(4px)}
+  button.on{background:#1f9ad0dd;border-color:#d4f3ff}
+  .ov{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+  #title{background:linear-gradient(#57d3e8 0%,#1a9cc4 38%,#0a5d86 75%,#05304d 100%)}
+  #title h1{margin:0;font-size:44px;letter-spacing:.02em;text-shadow:0 3px 14px #00264099}
+  #title h2{margin:4px 0 22px;font-weight:600;font-size:17px;opacity:.9}
+  #title .how{max-width:340px;font-size:14px;line-height:1.45;background:#03304c88;border-radius:14px;padding:12px 14px;text-align:left}
+  #title .how b{color:#bff1ff}
+  #title .gear{max-width:340px;font-size:13px;opacity:.9;margin-top:10px}
+  #go{margin-top:20px;font-size:20px;padding:14px 34px;border-radius:30px;background:#ffd84a;color:#073a52;border:none;box-shadow:0 6px 20px #0006}
+  #go:disabled{opacity:.6}
+  #back{position:fixed;left:14px;top:calc(env(safe-area-inset-top) + 12px);color:#e6f8ff;font-size:14px;text-decoration:none;opacity:.85;z-index:41}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5}
+  #depth{font-size:32px;font-weight:800;line-height:1;text-shadow:0 2px 8px #0009;min-width:92px}
+  #depth small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:4px}
+  #bag{flex:1;text-align:center;font-size:14px;font-weight:700;text-shadow:0 1px 6px #000a;padding-top:4px}
+  #airbox{width:118px;text-align:right}
+  #airbox span{font-size:12px;font-weight:700;opacity:.9;text-shadow:0 1px 4px #000}
+  #air{position:relative;height:12px;border-radius:7px;background:#00000055;border:1px solid #ffffff55;overflow:hidden;margin-top:3px}
+  #airfill{position:absolute;left:0;top:0;bottom:0;width:100%;background:#7ef0ff;transition:background .3s}
+  #turn{position:absolute;top:-2px;bottom:-2px;width:2px;background:#ffd84a;left:10%}
+  #btns{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 58px);display:flex;gap:6px;z-index:6}
+  #btns button{padding:6px 10px;font-size:12px}
+  #stick{position:fixed;left:calc(env(safe-area-inset-left) + 20px);bottom:calc(env(safe-area-inset-bottom) + 26px);width:132px;height:132px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff44;z-index:6;touch-action:none}
+  #knob{position:absolute;left:45px;top:45px;width:42px;height:42px;border-radius:50%;background:#ffffff66}
+  #shoot{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 26px);width:104px;height:104px;border-radius:50%;font-size:15px;line-height:1.15;z-index:6;background:#063a5add;border:3px solid #ffd84a;touch-action:none;padding:0}
+  #shoot .ring{position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(#ffd84a var(--p,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);pointer-events:none}
+  #up{position:fixed;right:calc(env(safe-area-inset-right) + 134px);bottom:calc(env(safe-area-inset-bottom) + 30px);width:62px;height:62px;border-radius:50%;padding:0;font-size:13px;z-index:6;touch-action:none}
+  #dive{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 146px);padding:12px 20px;font-size:16px;z-index:6;background:#1f9ad0ee;touch-action:none}
+  #ret{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid #ffffffaa;box-shadow:0 0 6px #0008;pointer-events:none;z-index:4;left:50%;top:50%}
+  #ret.inr{border-color:#7dff9a}
+  #ret::after{content:'';position:absolute;left:15px;top:15px;width:4px;height:4px;border-radius:2px;background:#fff}
+  #tag{position:fixed;transform:translate(-50%,24px);font-size:13px;font-weight:700;padding:3px 9px;border-radius:10px;background:#00253acc;white-space:nowrap;pointer-events:none;z-index:4;display:none}
+  #tag.bad{color:#ffb0a0} #tag.good{color:#b5ffc4}
+  #msg{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 100px);text-align:center;font-size:17px;font-weight:800;text-shadow:0 2px 8px #000;pointer-events:none;z-index:7;opacity:0;transition:opacity .3s}
+  #grab{position:fixed;left:0;right:0;top:56%;text-align:center;font-size:15px;font-weight:800;text-shadow:0 2px 6px #000;pointer-events:none;z-index:7;display:none}
+  #grab i{display:block;margin:6px auto 0;width:160px;height:8px;border-radius:4px;background:#0006;overflow:hidden}
+  #grab i b{display:block;height:100%;width:0;background:#7dff9a}
+  #card{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 176px);max-width:420px;margin:auto;background:#032a44ee;border:1px solid #9fe3ff55;border-radius:14px;padding:12px 14px;z-index:8;display:none;font-size:14px}
+  #card b{font-size:18px} #card i{opacity:.75} #card p{margin:6px 0 0;line-height:1.35}
+  #mask{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse 78% 62% at 50% 48%,transparent 62%,#00121e88 86%,#000c 100%)}
+  #dark{position:fixed;inset:0;pointer-events:none;z-index:9;background:#000;opacity:0;transition:opacity .25s}
+  #blk{background:#000d;z-index:30;display:none}
+  #blk h3,#end h3{font-size:24px;margin:0 0 10px}
+  #blk p,#end p{max-width:340px;line-height:1.45;margin:4px 0}
+  #end{background:linear-gradient(#0a5d86ee,#03243aee);z-index:35;display:none;overflow:auto;justify-content:flex-start;padding-top:calc(env(safe-area-inset-top) + 40px)}
+  #end table{border-collapse:collapse;margin:10px 0;font-size:14px;max-width:360px;width:100%}
+  #end td{padding:5px 6px;border-bottom:1px solid #ffffff22;text-align:left}
+  #end td.r{text-align:right} #end tr.bad td{color:#ffb0a0}
+  #end .big{font-size:30px;font-weight:800;color:#ffd84a;margin:8px 0}
+  #end button{margin:8px 4px;font-size:16px;padding:12px 22px}
+  #err{position:fixed;left:10px;right:10px;bottom:10px;background:#5a1010e0;padding:10px;border-radius:8px;display:none;z-index:60;font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="title" class="ov">
+  <h1>Spearfishing</h1>
+  <h2>Ka Lae · Fish Hawaiʻi</h2>
+  <div class="how">
+    <b>Breathe up</b> at the surface, then <b>Dive</b>.<br>
+    <b>Left pad</b> to swim, <b>drag</b> to look.<br>
+    <b>Hold the spear button</b> to load, <b>let go</b> to shoot. A shot behind the eye kills clean; a body shot fights, so tap fast to grab it.<br>
+    <b>Lie still</b> on the bottom and curious ulua come to look.<br>
+    Watch your <b>air</b>. Go up before the yellow line, or you black out on the way up.
+  </div>
+  <div class="gear" id="gearline"></div>
+  <button id="go" disabled>Loading…</button>
+</div>
+<a id="back" href="/">← Fishing</a>
+<div id="mask"></div>
+<div id="hud">
+  <div id="depth">0.0 m<small>Surface</small></div>
+  <div id="bag">0 fish</div>
+  <div id="airbox"><span>Air</span><div id="air"><div id="airfill"></div><div id="turn"></div></div></div>
+</div>
+<div id="btns"><button id="bSound" class="on">Sound</button><button id="bVib" class="on">Buzz</button><button id="bPau">Pau</button></div>
+<div id="ret"></div><div id="tag"></div>
+<div id="msg"></div>
+<div id="grab">Tap the spear button to grab it!<i><b></b></i></div>
+<div id="card"></div>
+<div id="stick"><div id="knob"></div></div>
+<button id="up">Up</button>
+<button id="dive">Dive</button>
+<button id="shoot"><span class="ring"></span><span id="shootL">Hold<br>to load</span></button>
+<div id="dark"></div>
+<div id="blk" class="ov"><h3>Shallow water blackout</h3><p id="blkp"></p><p style="opacity:.8">Always dive with a buddy watching you from the top.</p><button id="blkok" style="margin-top:16px">Back on the float</button></div>
+<div id="end" class="ov"></div>
+<div id="err"></div>
+<script type="module" src="/spearfishing/game.js"></script>
+</body>
+</html>
