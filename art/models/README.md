@@ -1,0 +1,16 @@
+# Fish Hawai'i 3D Crew Models
+
+Textured glTF 2.0 (`.glb`) T-pose character models for the Fish Hawai'i crew, generated from the front-view T-pose reference sheets in `art/tpose/`.
+
+## Current Models
+
+| File | Character | Generator | License | Size | Height (units) | Orientation | Notes |
+|---|---|---|---|---|---|---|---|
+| `dave.glb` | Dave | TRELLIS (`trellis-community/TRELLIS`) | MIT | 1.39 MB | ~1.0 | Upright, facing +Z | Clean front/back, 1024x1024 embedded PNG texture (4,989 verts / 6,370 tris). |
+| `ryan.glb` | Ryan | TRELLIS (`trellis-community/TRELLIS`) | MIT | 1.40 MB | ~1.0 | Upright, facing +Z | Clean front/face, 1024x1024 embedded PNG texture (3,766 verts / 5,106 tris); back is dark and scheduled for a fresh seed retry. |
+| `skippy.glb` | Skippy | TripoSR (local ONNX placeholder) | MIT | 2.35 MB | ~142–148 | Upright, facing +Z | Temporary placeholder; scheduled for TRELLIS upgrade once free Hugging Face ZeroGPU quota resets. |
+| `ipo.glb` | Ipo | TripoSR (local ONNX placeholder) | MIT | 2.53 MB | ~142–148 | Upright, facing +Z | Temporary placeholder; scheduled for TRELLIS upgrade once free Hugging Face ZeroGPU quota resets. |
+
+## Scale Note
+
+TRELLIS models (`dave.glb`, `ryan.glb`) are normalized to roughly `1.0` unit tall, while the temporary TripoSR placeholders (`skippy.glb`, `ipo.glb`) are roughly `142–148` units tall. Once Skippy and Ipo are upgraded to TRELLIS, all four crew models will share the same ~1.0-unit scale.
