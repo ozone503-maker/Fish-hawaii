@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fish Guide · Fish Hawaiʻi</title>
+<meta name="description" content="Every fish in Fish Hawaiʻi: real Hawaiian names, photos, sizes, where they live on Hawaiʻi Island, how they behave, and the DLNR size and bag limits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Serif+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#eaf6ff;--dim:#a9bfd2;--sun:#ff8a3d;--gold:#f4c44e;--ok:#46d39a;--kdu:#1ec8ff;--lava:#120d0b;--panel:rgba(6,18,31,.72);--line:rgba(30,200,255,.22);
+--bevel:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);
+--bev6:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16px/1.45 "Noto Sans",system-ui,sans-serif;
+ background:linear-gradient(180deg,#0fb5c4 0,#0a8fb0 220px,#06557e 520px,#04304f 900px,#061a33 1400px) no-repeat,#061a33;min-height:100vh}
+a{color:var(--kdu)}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-left)) 40px max(12px,env(safe-area-inset-right))}
+header{position:relative;padding:max(22px,env(safe-area-inset-top)) 4px 18px;overflow:hidden}
+header .caust{position:absolute;inset:-40%;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.18) 0 6%,transparent 7%),radial-gradient(circle at 70% 60%,rgba(255,255,255,.14) 0 5%,transparent 6%),radial-gradient(circle at 40% 80%,rgba(255,255,255,.12) 0 4%,transparent 5%);background-size:180px 140px;opacity:.5;animation:drift 18s linear infinite;pointer-events:none}
+@keyframes drift{to{transform:translate(180px,140px)}}
+@media (prefers-reduced-motion:reduce){header .caust{animation:none}}
+.back{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;background:var(--panel);clip-path:var(--bev6);text-decoration:none;color:var(--ink);font-size:14px;font-weight:600}
+h1{position:relative;margin:14px 0 4px;font:500 italic clamp(34px,9vw,52px)/1.02 "Noto Serif Display",Georgia,serif;text-shadow:0 2px 14px rgba(0,40,70,.5)}
+header p{position:relative;margin:0;max-width:34em;color:#e6fbff;font-size:15px;text-shadow:0 1px 6px rgba(0,30,60,.6)}
+.count{position:relative;display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.count span{background:var(--panel);clip-path:var(--bev6);padding:6px 12px;font-size:14px}
+.count b{font-size:18px}
+.bar{position:sticky;top:0;z-index:5;margin:0 -12px;padding:10px 12px 8px;background:rgba(4,28,48,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px}
+#q{flex:1;min-height:44px;padding:0 12px;background:rgba(255,255,255,.1);border:0;clip-path:var(--bev6)}
+#q::placeholder{color:var(--dim)}
+#spot{min-height:44px;max-width:44%;padding:0 8px;background:rgba(255,255,255,.1);border:0;clip-path:var(--bev6)}
+#spot option{background:#061a33}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 12px;border:0;clip-path:var(--bev6);background:rgba(255,255,255,.09);font-size:14px;font-weight:600;cursor:pointer}
+.chip.sel{background:linear-gradient(170deg,#f1f4f6 0%,#a8b2b9 45%,#dde3e7 100%);color:#15191c}
+h2{margin:26px 4px 6px;font:500 italic 26px/1.1 "Noto Serif Display",Georgia,serif}
+.sub{margin:0 4px 12px;color:var(--dim);font-size:14px}
+.card{margin:10px 0;background:var(--panel);clip-path:var(--bevel)}
+.card>summary{list-style:none;cursor:pointer;display:block}
+.card>summary::-webkit-details-marker{display:none}
+.pic{position:relative;height:190px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 40%,#3fd6e0 0,#109fbb 45%,#0a5f86 100%)}
+.pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,transparent,rgba(18,13,11,.55))}
+.pic img{max-width:92%;max-height:170px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,30,50,.45))}
+.pic.photo img{max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;filter:none}
+.pic .tag{position:absolute;top:8px;left:8px;z-index:1}
+.head{padding:10px 14px 12px}
+.name{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.name b{font:500 italic 26px/1.1 "Noto Serif Display",Georgia,serif}
+.name span{color:var(--dim)}
+.sci{font-style:italic;color:var(--dim);font-size:14px}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.b{font-size:12px;font-weight:600;padding:3px 8px;clip-path:var(--bev6);background:rgba(30,200,255,.16);color:#bfefff}
+.b.prize{background:rgba(244,196,78,.2);color:var(--gold)}
+.b.miss{background:rgba(255,138,61,.2);color:#ffc29b}
+.b.idea{background:rgba(70,211,154,.16);color:#a9f2d2}
+.more{font-size:13px;color:var(--kdu);margin-top:6px}
+.card[open] .more{display:none}
+.body{padding:0 14px 16px;font-size:15px}
+.body h3{margin:16px 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.body p{margin:0 0 6px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.facts dt{color:var(--dim)}
+.facts dd{margin:0}
+.stars{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;font-size:14px}
+.stars span{white-space:nowrap}
+.stars i{font-style:normal;color:var(--gold);letter-spacing:1px}
+.stars i.off{color:rgba(255,255,255,.25)}
+.rule{border-left:3px solid var(--ok);padding:6px 10px;background:rgba(70,211,154,.08)}
+.warn{border-left:3px solid var(--sun);padding:6px 10px;background:rgba(255,138,61,.1);margin-top:6px}
+.credit{margin-top:12px;font-size:12px;color:var(--dim)}
+.gap{margin:8px 0;padding:12px 14px;background:var(--panel);clip-path:var(--bevel)}
+.gap .name b{font-size:21px}
+.gap p{margin:6px 0 0;font-size:14px}
+.gap .where{color:var(--dim);font-size:13px}
+.spots{display:grid;gap:8px}
+.spot{padding:12px 14px;background:var(--panel);clip-path:var(--bevel)}
+.spot b{font:500 italic 21px/1.1 "Noto Serif Display",Georgia,serif}
+.spot p{margin:4px 0 0;font-size:14px}
+.empty{padding:30px 10px;text-align:center;color:var(--dim)}
+footer{margin-top:30px;padding:18px 14px;background:var(--lava);clip-path:var(--bevel);font-size:13px;color:var(--dim)}
+footer p{margin:0 0 8px}
+@media (min-width:640px){.pic{height:230px}.pic img{max-height:205px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="caust"></div>
+ <a class="back" href="/">← Back to Fish Hawaiʻi</a>
+ <h1>Fish Guide</h1>
+ <p>Every fish in Fish Hawaiʻi, with real Hawaiian names, photos, where they live on Hawaiʻi Island, how they behave and the state size and bag limits. Below that, every fish you could meet out there that is not in a game yet.</p>
+ <div class="count" id="count"></div>
+</header>
+
+<div class="bar">
+ <div class="row">
+  <input id="q" type="search" placeholder="Search ulua, ahi, octopus…" autocomplete="off" aria-label="Search fish">
+  <select id="spot" aria-label="Fishing spot"><option value="">All spots</option></select>
+ </div>
+ <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+</div>
+
+<main id="list"><p class="empty">Loading the fish…</p></main>
+
+<h2 id="spots-h">Fishing spots</h2>
+<p class="sub">Each spot has a prized fish. Land it to open the next spot.</p>
+<div class="spots" id="spotlist"></div>
+
+<footer>
+ <p><b>Size and bag limits</b> come from the Hawaiʻi DLNR Division of Aquatic Resources, read on Dec 23, 2026. Rules change, so check <a href="https://dlnr.hawaii.gov/dar/?p=115" rel="noopener">DLNR's fish rules</a> and <a href="https://dlnr.hawaii.gov/dar/?p=95" rel="noopener">Hawaiʻi Island regulated areas</a> before you fish for real.</p>
+ <p><b>Sizes</b> are rounded from FishBase and other published figures. Game numbers come straight from each game's code.</p>
+ <p id="credits"><b>Photos</b>: credits are listed on each fish.</p>
+</footer>
+</div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let D;
+try { D = await (await fetch('fish.json', { cache: 'no-cache' })).json(); }
+catch (e) { $('list').innerHTML = '<p class="empty">The fish list did not load. Pull down to try again.</p>'; return; }
+const G = D.games, SP = D.spots, ORDER = D.spotOrder;
+const inGame = D.species.filter(s => s.status === 'in'), gaps = D.species.filter(s => s.status === 'missing'), odd = D.species.filter(s => s.status === 'odd');
+$('count').innerHTML = `<span><b>${inGame.length}</b> in the games</span><span><b>${gaps.length}</b> not in a game yet</span><span><b>${ORDER.length}</b> spots</span>`;
+
+for (const k of ORDER) $('spot').insertAdjacentHTML('beforeend', `<option value="${k}">${esc(SP[k].name)}</option>`);
+const FILTERS = [['all', 'All fish'], ['shore', 'Shore fishing'], ['spear', 'Spearfishing'], ['deep', 'Deep sea'], ['snorkel', 'Snorkel ideas'], ['missing', 'Not in a game yet']];
+let F = 'all';
+$('chips').innerHTML = FILTERS.map(([k, n]) => `<button class="chip${k === F ? ' sel' : ''}" data-f="${k}">${n}</button>`).join('');
+
+const starRow = n => '<i>' + '★'.repeat(n) + '</i><i class="off">' + '★'.repeat(3 - n) + '</i>';
+const range = a => a[0] === a[a.length - 1] ? a[0] : `${a[0]} to ${a[a.length - 1]}`;
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const NEEDS = { kayak: 'kayak', skiff: 'skiff', console: 'center console', sport: 'sportfisher' };
+const ACT = { dawn: 'dawn', dusk: 'dusk', day: 'day', night: 'night' };
+
+function badges(s) {
+  const b = [];
+  const g = s.games || {};
+  if (g.shore && s.status === 'in') b.push(`<span class="b">${G.shore.name}</span>`);
+  if (g.spear) b.push(`<span class="b">${G.spear.name}</span>`);
+  if (g.deep) b.push(`<span class="b">${G.deep.name}</span>`);
+  for (const k of g.shore?.prizedAt || []) b.push(`<span class="b prize">Prized at ${esc(SP[k].name)}</span>`);
+  for (const p of g.deep?.prizedAt || []) b.push(`<span class="b prize">Prized at ${esc(p.ground)}</span>`);
+  return b.join('');
+}
+
+function gameBlock(s) {
+  const g = s.games || {}, out = [];
+  if (g.shore && !g.shore.jump) {
+    const h = g.shore;
+    const facts = [];
+    if (h.hand) facts.push(['How', 'Caught by hand on the reef, not on the rod']);
+    else facts.push(['Weight in game', `${range(h.lb)} lb`]);
+    facts.push(['Trophy', `${h.trophyLb} lb`]);
+    facts.push(['Depth', `${range(h.depthFt)} ft`]);
+    if (h.baits?.length) facts.push(['Best bait', list(h.baits)]);
+    if (h.best?.length) facts.push(['Best time', list(h.best)]);
+    out.push(`<h3>${G.shore.name}</h3><dl class="facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+     <div class="stars" style="margin-top:8px">${ORDER.map(k => `<span>${starRow(h.stars[k] || 0)} ${esc(SP[k].name)}</span>`).join('')}</div>`);
+  }
+  if (g.spear) {
+    const p = g.spear;
+    out.push(`<h3>${G.spear.name}</h3><dl class="facts"><dt>Depth</dt><dd>${range(p.depthFt)} ft</dd><dt>Seen in</dt><dd>${p.group[1] > 1 ? `groups of ${range(p.group)}` : 'alone'}</dd><dt>Most active</dt><dd>${list(p.active.map(a => ACT[a] || a))}</dd>${p.minIn ? `<dt>Keep it at</dt><dd>${p.minIn} in or longer</dd>` : ''}</dl>`);
+  }
+  if (g.deep) {
+    const d = g.deep;
+    out.push(`<h3>${G.deep.name}</h3><dl class="facts"><dt>Weight in game</dt><dd>${d.lb[0]} to ${d.lb[2]} lb, usually near ${d.lb[1]}</dd><dt>Trophy</dt><dd>${d.trophyLb} lb</dd>
+     <dt>Where</dt><dd>${d.grounds.sort((a, b) => b.odds - a.odds).map(x => `${esc(x.name)} (${NEEDS[x.needs] || x.needs})`).join(', ')}</dd>
+     ${d.lures.length ? `<dt>Best lure</dt><dd>${esc(list(d.lures))}</dd>` : ''}
+     ${d.prizedAt.length ? `<dt>Prized</dt><dd>${d.prizedAt.map(p => `${p.lb} lb at ${esc(p.ground)}`).join(', ')}</dd>` : ''}</dl>`);
+  }
+  return out.join('');
+}
+
+function photo(s) {
+  const p = s.photo;
+  if (!p) return '';
+  const fb = p.full ? ` onerror="if(this.src!=='${p.full}')this.src='${p.full}'"` : '';
+  return `<div class="pic${p.cut ? '' : ' photo'}"><img loading="lazy" decoding="async" src="${esc(p.src)}" alt="${esc(s.haw)}, ${esc(s.eng)}"${fb}></div>`;
+}
+
+function card(s) {
+  const credit = s.photo ? `<p class="credit">Photo: ${s.photo.href ? `<a href="${esc(s.photo.href)}" rel="noopener">${esc(s.photo.credit)}</a>` : esc(s.photo.credit)}.${s.photo.standIn ? ' ' + esc(s.photo.standIn) : ''}</p>` : '';
+  return `<details class="card" id="f-${s.id}"><summary>${photo(s)}<div class="head">
+   <div class="name"><b>${esc(s.haw)}</b><span>${esc(s.eng)}</span></div>
+   ${s.sci ? `<div class="sci">${esc(s.sci)}</div>` : ''}
+   <div class="badges">${badges(s)}</div><div class="more">Tap for the full story</div></div></summary>
+   <div class="body">
+    ${s.alt ? `<p class="sci" style="font-style:normal">${esc(s.alt)}</p>` : ''}
+    <p>${esc(s.about)}</p>
+    ${s.size ? `<h3>Size</h3><p>${esc(s.size)}${s.record ? ' ' + esc(s.record) : ''}</p>` : ''}
+    ${s.where ? `<h3>Where on Hawaiʻi Island</h3><p>${esc(s.where)}</p>` : ''}
+    ${s.behavior ? `<h3>How it lives</h3><p>${esc(s.behavior)}</p>` : ''}
+    ${gameBlock(s)}
+    ${s.rule ? `<h3>State rules</h3><p class="rule">${esc(s.rule)}</p>` : ''}
+    ${s.note ? `<p class="warn">${esc(s.note)}</p>` : ''}
+    ${credit}
+   </div></details>`;
+}
+
+function gapCard(s) {
+  const fits = s.fits.map(k => `<span class="b ${k === 'snorkel' ? 'idea' : 'miss'}">Fits ${G[k].name.toLowerCase()}</span>`).join('');
+  const where = s.spots.length ? `Spots: ${s.spots.map(k => SP[k].name).join(', ')}` : 'Offshore, for the deep sea game';
+  return `<div class="gap" id="f-${s.id}"><div class="name"><b>${esc(s.haw)}</b><span>${esc(s.eng)}</span></div>
+   <div class="sci">${esc(s.sci)}</div><div class="badges">${fits}</div>
+   <p>${esc(s.about)}</p><p class="where">${esc(where)}</p>
+   <p class="rule" style="margin-top:8px">${esc(s.rule)}</p>${s.note ? `<p class="warn">${esc(s.note)}</p>` : ''}</div>`;
+}
+
+function matches(s, q, spot) {
+  if (q) {
+    const hay = [s.haw, s.eng, s.sci, s.alt, s.id].join(' ').normalize('NFD').replace(/[\u0300-\u036f\u02bb\u02bc']/g, '').toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  const g = s.games || {};
+  if (F === 'shore' && !(g.shore && s.status === 'in') && !(s.fits || []).includes('shore')) return false;
+  if (F === 'spear' && !g.spear && !(s.fits || []).includes('spear')) return false;
+  if (F === 'deep' && !g.deep && !(s.fits || []).includes('deep')) return false;
+  if (F === 'snorkel' && !g.spear && !(s.fits || []).includes('snorkel')) return false;
+  if (F === 'missing' && s.status !== 'missing') return false;
+  if (spot) {
+    if (s.status === 'in') { if (!g.shore || !(g.shore.stars?.[spot] > 0)) return false; }
+    else if (s.status === 'missing') { if (!s.spots.includes(spot)) return false; }
+    else if (spot !== 'kalae') return false;
+  }
+  return true;
+}
+
+function render() {
+  const q = $('q').value.trim().normalize('NFD').replace(/[\u0300-\u036f\u02bb\u02bc']/g, '').toLowerCase(), spot = $('spot').value;
+  let a = inGame.filter(s => matches(s, q, spot));
+  if (spot) a.sort((x, y) => (y.games.shore.prizedAt.includes(spot)) - (x.games.shore.prizedAt.includes(spot)) || y.games.shore.stars[spot] - x.games.shore.stars[spot]);
+  const b = gaps.filter(s => matches(s, q, spot)), c = F === 'all' && !q ? odd.filter(s => matches(s, q, spot)) : [];
+  let h = '';
+  if (a.length) h += `<h2>In the games</h2><p class="sub">${spot ? `Best first at ${esc(SP[spot].name)}.` : 'Tap a fish for its full story, its numbers in each game and the state rules.'}</p>` + a.map(card).join('');
+  if (b.length) h += `<h2>Not in a game yet</h2><p class="sub">Real fish a player could meet at these spots that no game has yet. Each one says which game it would fit.</p>` + b.map(gapCard).join('');
+  if (c.length) h += `<h2>Odd finds</h2>` + c.map(s => `<div class="gap"><div class="name"><b>${esc(s.haw)}</b><span>${esc(s.eng)}</span></div><p>${esc(s.about)}</p></div>`).join('');
+  $('list').innerHTML = h || '<p class="empty">No fish match that. Try another name or spot.</p>';
+}
+
+$('chips').addEventListener('click', e => { const t = e.target.closest('.chip'); if (!t) return; F = t.dataset.f; for (const c of $('chips').children) c.classList.toggle('sel', c === t); render(); });
+$('q').addEventListener('input', render);
+$('spot').addEventListener('change', render);
+
+$('spotlist').innerHTML = ORDER.map(k => { const s = SP[k], p = D.species.find(x => x.id === s.prized);
+  return `<div class="spot"><b>${esc(s.name)}</b> <span class="sci" style="font-style:normal">${esc(s.district)}</span><p>${esc(s.shore)}</p><p>Prized fish: <a href="#f-${p.id}" data-open="${p.id}">${esc(p.haw)}</a></p>${s.rule ? `<p class="rule" style="margin-top:6px">${esc(s.rule)}</p>` : ''}</div>`; }).join('');
+
+function openFish(id) {
+  if (!$('f-' + id)) { $('q').value = ''; $('spot').value = ''; F = 'all'; for (const c of $('chips').children) c.classList.toggle('sel', c.dataset.f === 'all'); render(); }
+  const el = $('f-' + id); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({ block: 'start' });
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-open]'); if (a) { e.preventDefault(); openFish(a.dataset.open); } });
+
+render();
+const want = new URLSearchParams(location.search).get('fish') || location.hash.replace(/^#f-/, '');
+if (want) openFish(want);
+})();
+</script>
+</body>
+</html>
