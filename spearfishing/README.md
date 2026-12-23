@@ -4,6 +4,6 @@ Freediving spearfishing at Ka Lae on the shared underwater engine (`/underwater/
 
 - `index.html`, `game.js`: the game. Breath-hold diving, pole spear or speargun, stone shots and grab fights, curious fish when you lie still, shallow water blackout on the way up, stringer at the float, payout at 1 KDU per legal pound.
 - `rules.js`: DLNR size and bag limits (HAR 13-95) and length-weight curves matched to the shore game.
-- `gear.js`: spearfishing items for the shared Fish Hawaii store (spears, fins, masks, suits) with prices in KDU and the stats the game reads. Reads `kdu`, `owned` and `equip` from the shared save `kalae-v1`.
+- `gear.js`: spearfishing items for the shared Fish Hawaii store (spears, fins, masks, suits) with prices in KDU and the stats the game reads. Reads `kdu`, `own` and `eq` from the shared save `kalae-v1`; the shared store imports `SPEAR_GEAR` from this file.
 
 Testing: `?gear=spear.gun100,fins.carbon` equips gear without owning it. `?auto=1` skips the title. `?cam=x,y,z,yawDeg,pitchDeg` starts the diver somewhere.

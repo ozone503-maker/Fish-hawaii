@@ -43,14 +43,15 @@ export const SPEAR_GEAR = [
 export const STARTER = { spear: 'spear.pole', fins: 'fins.snorkel', mask: 'mask.basic', suit: 'suit.rash' };
 export const gearById = id => SPEAR_GEAR.find(g => g.id === id);
 
-// Shared save with the shore game (localStorage 'kalae-v1'): kdu balance, owned ids, equipped ids.
+// Shared save with the shore game and store (localStorage 'kalae-v1'): kdu balance, `own` ({ id: 1 } for each owned item),
+// `eq` (one item id per slot). This page reads own/eq for its slots and only ever writes kdu.
 const KEY = 'kalae-v1';
 export function loadSave() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
 export function equipped(save = loadSave(), override = {}) {
-  const owned = new Set([...(save.owned || []), ...Object.values(STARTER)]);
+  const owned = new Set([...Object.keys(save.own || {}), ...Object.values(STARTER)]);
   const out = {};
   for (const slot in STARTER) {
-    const want = override[slot] || save.equip?.[slot];
+    const want = override[slot] || save.eq?.[slot];
     out[slot] = gearById(want && (owned.has(want) || override[slot]) ? want : STARTER[slot]) || gearById(STARTER[slot]);
   }
   return out;
