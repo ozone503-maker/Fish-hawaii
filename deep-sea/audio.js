@@ -47,6 +47,6 @@ export function hapticTick(now, k, running) {
   const gap = running ? 90 : 170 - 100 * k;
   if (now - HAP.last < gap) return; HAP.last = now;
   if (k < .04 && !running) return;
-  const on = running ? 80 : Math.round(8 + 110 * k * k);
-  buzz(k > .85 ? [on, 25, on] : on);
+  const on = running ? 90 : Math.round(15 + 115 * k * k); // light tick 15 ms up to a 130 ms tug
+  buzz(k > .85 ? [70, 45, 70, 45, 70] : on);
 }

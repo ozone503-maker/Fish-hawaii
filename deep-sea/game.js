@@ -21,7 +21,7 @@ const rnd = Math.random;
 const KEY = 'fishhawaii-deepsea-v1';
 const SAVE = Object.assign({ ground: 'reef', live: false, tod: 'sunset', log: {}, prized: {}, liveaku: 0, sound: true, vib: true, tilt: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } })());
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)) } catch (e) { } };
-A.AU.on = SAVE.sound; A.HAP.on = SAVE.vib;
+A.AU.on = SAVE.sound;
 // One Kudoken wallet and one set of owned gear for every Fish Hawaii game (shared save 'kalae-v1').
 let SH = loadShared();
 const owns = id => Object.values(STARTER).includes(id) || !!(SH.own || {})[id];
@@ -33,7 +33,10 @@ const buy = it => { SH = saveShared(s => { s.kdu = Math.round((s.kdu - it.price)
 const boat = () => gearById(eqId('boat')), outfit = () => gearById(eqId('outfit'));
 const lureKey = () => SAVE.live && SAVE.liveaku > 0 ? 'liveaku' : gearById(eqId('lure')).key;
 const wire = () => eqId('leader') === 'deep.wire';
-addEventListener('storage', e => { if (e.key === 'kalae-v1') { SH = loadShared(); updKDU() } });
+addEventListener('storage', e => { if (e.key === 'kalae-v1') { SH = loadShared(); updKDU(); A.HAP.on = vibOn() } });
+// the player's vibration and phone-motion settings are shared by every Fish Hawaii game
+const vibOn = () => SH.vib !== false, motionOn = () => SH.motion !== false;
+A.HAP.on = vibOn();
 
 /* ---------------- renderer and scene ---------------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
@@ -225,7 +228,7 @@ function startFight() {
   const axis = B.key === 'kayak' ? G.head : G.head + Math.PI;
   if (B.key === 'kayak') { G.head = toF + (rnd() - .5) * .5; G.S.b = (toF - G.head) / DEG }
   else G.S.b = ((toF - axis) / DEG + 540) % 360 - 180;
-  G.aim = G.S.b; G.speed = 0;
+  G.aim = G.S.b; G.speed = 0; G.gamma0 = G.gamma ?? null; G.aimBase = G.S.b; G.aimTilt = G.gamma0 == null ? null : G.S.b;
   G.fishObj = fishMesh(h.id, h.cm / 100, ENV); scene.add(G.fishObj);
   G.phase = 'fight'; showPanel('pFight'); A.buzz([60, 40, 120]);
   $('bBack').textContent = B.tow ? 'Paddle to it' : 'Back down';
@@ -305,9 +308,10 @@ $('bMenu').onclick = () => { renderMenu(); $('sMenu').classList.add('on') };
 $('mClose').onclick = () => $('sMenu').classList.remove('on');
 const tog = (id, k, after) => { $(id).onclick = () => { SAVE[k] = !SAVE[k]; persist(); after && after(); renderMenu() } };
 tog('tSound', 'sound', () => { A.AU.on = SAVE.sound });
-$('tTod').onclick = () => { SAVE.tod = SAVE.tod === 'sunset' ? 'afternoon' : 'sunset'; persist(); startTod(); renderMenu() }; tog('tVib', 'vib', () => { A.HAP.on = SAVE.vib; if (SAVE.vib) A.buzz(60) }); tog('tTilt', 'tilt');
+$('tTod').onclick = () => { SAVE.tod = SAVE.tod === 'sunset' ? 'afternoon' : 'sunset'; persist(); startTod(); renderMenu() }; $('tVib').onclick = () => { SH = saveShared(s => { s.vib = s.vib === false }); A.HAP.on = vibOn(); if (vibOn()) A.buzz(60); renderMenu() };
+$('tTilt').onclick = () => { SH = saveShared(s => { s.motion = s.motion === false }); renderMenu() };
 function renderMenu() {
-  $('tSound').textContent = SAVE.sound ? 'On' : 'Off'; $('tVib').textContent = SAVE.vib ? 'On' : 'Off'; $('tTilt').textContent = SAVE.tilt ? 'On' : 'Off'; $('tTod').textContent = SAVE.tod === 'sunset' ? 'Sunset' : 'Afternoon';
+  $('tSound').textContent = SAVE.sound ? 'On' : 'Off'; $('tVib').textContent = vibOn() ? 'On' : 'Off'; $('tTilt').textContent = motionOn() ? 'On' : 'Off'; $('tTod').textContent = SAVE.tod === 'sunset' ? 'Sunset' : 'Afternoon';
   const ids = Object.keys(SPECIES), got = ids.filter(i => SAVE.log[i]);
   $('logN').textContent = `${got.length} of ${ids.length} species`;
   $('logList').innerHTML = ''; for (const i of ids) { const d = document.createElement('div'); const r = SAVE.log[i]; d.textContent = r ? `${fishName(SPECIES[i])}: ${r.n} caught, best ${r.best.toFixed(0)} lb` : `${fishName(SPECIES[i])}: not yet`; $('logList').append(d) }
@@ -358,7 +362,8 @@ const ccv = $('crank'), ccx = ccv.getContext('2d'); let cd = null; const CLOG = 
 ccv.addEventListener('pointerdown', e => { e.preventDefault(); ccv.setPointerCapture(e.pointerId); const r = ccv.getBoundingClientRect(); cd = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, a: null }; cm(e) });
 function cm(e) { if (!cd) return; const dx = e.clientX - cd.cx, dy = e.clientY - cd.cy; if (dx * dx + dy * dy < 100) { cd.a = null; return } const a = Math.atan2(dy, dx); if (cd.a !== null) { let d = a - cd.a; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; G.crankAng += d; CLOG.push([performance.now(), d]) } cd.a = a }
 ccv.addEventListener('pointermove', cm); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => ccv.addEventListener(ev, () => { cd = null }));
-function crankStep(dt) { const now = performance.now(); while (CLOG.length && now - CLOG[0][0] > 350) CLOG.shift(); let s = 0; for (const e of CLOG) s += e[1]; const inst = s / TAU / .35; G.crank += (inst - G.crank) * (1 - Math.exp(-dt * 12)) }
+// one turn of the handle moves one turn's worth of line, and nothing moves once the thumb stops
+function crankStep(dt) { let s = 0; for (const e of CLOG) s += e[1]; CLOG.length = 0; const inst = s / TAU / Math.max(dt, .008); G.crank = s === 0 ? (performance.now() - (G.crankLast || 0) > 70 ? 0 : G.crank) : (G.crankLast = performance.now(), lerp(G.crank, inst, .6)) }
 // keyboard for desktop: arrows for drag, R to crank, P to pump, B to back down, left and right to aim
 const KEYS = {};
 addEventListener('keydown', e => { KEYS[e.key] = true; if (e.key === 'ArrowUp') G.lever = clamp(G.lever + .05, 0, 1); if (e.key === 'ArrowDown') G.lever = clamp(G.lever - .05, 0, 1); if (e.key === 'p' || e.key === ' ') { G.pump = 1; rodKick = .5; if (G.phase === 'set') setHook(1); if (G.phase === 'strike') grab() } if (e.key === 'c') $('bCam').click() });
@@ -367,12 +372,12 @@ addEventListener('keyup', e => { KEYS[e.key] = false });
 // aim: tilt the phone, or drag sideways on the water. Pump or set the hook: pull the phone up, or swipe up.
 const MOT = { last: 0 }; let rodKick = 0;
 function askMotion() { try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => { }); if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => { }) } catch (e) { } }
-addEventListener('deviceorientation', e => { if (e.gamma == null) return; G.aimTilt = clamp(e.gamma * 1.8, -85, 85) });
-addEventListener('devicemotion', e => { const r = e.rotationRate; if (!r || r.beta == null) return; const b = Math.abs(r.beta); if (b > 140) onPull(clamp((b - 140) / 200 + .5, .5, 1)) });
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; G.gamma = e.gamma; if (G.gamma0 == null) return; const d = e.gamma - G.gamma0, m = Math.max(0, Math.abs(d) - 7) / 25; G.aimTilt = G.aimBase + Math.sign(d) * Math.min(1, m) * 85 });
+addEventListener('devicemotion', e => { if (!motionOn()) return; const r = e.rotationRate; if (!r || r.beta == null) return; const b = Math.abs(r.beta); if (b > 140) onPull(clamp((b - 140) / 200 + .5, .5, 1)) });
 function onPull(q) { const n = performance.now(); if (n - MOT.last < 450) return; MOT.last = n; rodKick = .6; if (G.phase === 'set') setHook(q); else if (G.phase === 'strike') grab(); else if (G.phase === 'fight') G.pump = q }
 let sw = null;
 $('c').addEventListener('pointerdown', e => { sw = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX } });
-$('c').addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.lx; sw.lx = e.clientX; if (G.phase === 'fight' && (!SAVE.tilt || G.aimTilt == null)) G.aim = clamp(G.aim + dx * .35, -120, 120) });
+$('c').addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.lx; sw.lx = e.clientX; if (G.phase === 'fight' && (!motionOn() || G.aimTilt == null)) G.aim = clamp(G.aim + dx * .35, -120, 120) });
 $('c').addEventListener('pointerup', e => { if (!sw) return; const dy = e.clientY - sw.y, dx = e.clientX - sw.x, dt = performance.now() - sw.t; sw = null; if (dy < -60 && Math.abs(dx) < Math.abs(dy) * .8 && dt < 500) onPull(clamp(-dy / 200, .5, 1)) });
 let lastTap = 0; $('c').addEventListener('click', () => { const n = performance.now(); if (n - lastTap < 300) $('bCam').click(); lastTap = n; if (G.phase === 'strike') grab(); else if (G.phase === 'set') setHook(.7) });
 
@@ -503,7 +508,7 @@ function frame() {
   if (G.phase === 'set') { G.setT -= dt; G.strikeL += 2.5 * dt; A.setClicker(2.5, 8); if (G.setT <= 0) setHook(.4) }
   if (G.phase === 'fight' && G.S) {
     const S = G.S;
-    const aimIn = SAVE.tilt && G.aimTilt != null ? G.aimTilt : G.aim; G.aim = aimIn;
+    const aimIn = motionOn() && G.aimTilt != null ? clamp(G.aimTilt, -120, 120) : G.aim; G.aim = aimIn;
     aimFilt = lerp(aimFilt, aimIn, 1 - Math.exp(-dt * 8)); G.aimUse = aimFilt;
     const ev = stepFight(S, { crank: G.crank, lever: G.lever, pump: G.pump, back: G.back, aim: aimFilt }, dt);
     G.pump = 0;
