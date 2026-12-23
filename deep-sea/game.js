@@ -4,7 +4,7 @@ import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { SPECIES, GROUNDS, LURES, pickSpecies, rollSize } from './species.js';
-import { BOATS, OUTFITS, TACKLE, CATALOG, byId } from './catalog.js';
+import { DEEP_GEAR, STARTER, gearById, bySlot, loadShared, saveShared } from './catalog.js';
 import { newFight, stepFight, leaderStep, LEVER, dragLb } from './fight.js';
 import { makeSky, makeOcean, makeIsland, makeClouds, waveH, waveSlope, coastDist, seaDepth, SUN_DIR } from './world.js';
 import { fishMesh, disposeFish, paintFish } from './fishmesh.js';
@@ -19,10 +19,21 @@ const rnd = Math.random;
 
 /* ---------------- save ---------------- */
 const KEY = 'fishhawaii-deepsea-v1';
-const SAVE = Object.assign({ kdu: 100, own: { kayak: 1, r20: 1, feather: 1 }, boat: 'kayak', outfit: 'r20', lure: 'feather', wire: false, ground: 'reef', log: {}, prized: {}, liveaku: 0, sound: true, vib: true, tilt: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } })());
+const SAVE = Object.assign({ ground: 'reef', live: false, log: {}, prized: {}, liveaku: 0, sound: true, vib: true, tilt: true }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch (e) { return {} } })());
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)) } catch (e) { } };
 A.AU.on = SAVE.sound; A.HAP.on = SAVE.vib;
-const boat = () => byId(SAVE.boat), outfit = () => byId(SAVE.outfit);
+// One Kudoken wallet and one set of owned gear for every Fish Hawaii game (shared save 'kalae-v1').
+let SH = loadShared();
+const owns = id => Object.values(STARTER).includes(id) || !!(SH.own || {})[id];
+const eqId = slot => { const id = (SH.eq || {})[slot]; return id && owns(id) && gearById(id) ? id : STARTER[slot] };
+const setEq = (slot, id) => { SH = saveShared(s => { s.eq[slot] = id }) };
+const kdu = () => SH.kdu ?? 100;
+const addKdu = n => { SH = saveShared(s => { s.kdu = Math.round((s.kdu + n) * 10) / 10 }) };
+const buy = it => { SH = saveShared(s => { s.kdu = Math.round((s.kdu - it.price) * 10) / 10; s.own[it.id] = 1 }) };
+const boat = () => gearById(eqId('boat')), outfit = () => gearById(eqId('outfit'));
+const lureKey = () => SAVE.live && SAVE.liveaku > 0 ? 'liveaku' : gearById(eqId('lure')).key;
+const wire = () => eqId('leader') === 'deep.wire';
+addEventListener('storage', e => { if (e.key === 'kalae-v1') { SH = loadShared(); updKDU() } });
 
 /* ---------------- renderer and scene ---------------- */
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
@@ -69,7 +80,7 @@ const VIEWS = ['Deck', 'Bridge', 'Drone', 'Under'];
 let vessel = null;
 function placeVessel() {
   if (vessel) scene.remove(vessel);
-  vessel = buildVessel(SAVE.boat); scene.add(vessel);
+  vessel = buildVessel(boat().key); scene.add(vessel);
   const sp = SPOTS[SAVE.ground]; G.pos.set(sp.x, 0, sp.z); G.head = G.visHead = sp.head;
   OU.uBoatSize.value.set(...vessel.userData.wakeSize);
   buildLures(); updInfo();
@@ -103,10 +114,10 @@ let toastT = 0;
 function toast(t, sub = '', s = 2.4) { const e = $('toast'); e.innerHTML = ''; e.append(t); if (sub) { const sm = document.createElement('small'); sm.textContent = sub; e.append(sm) } e.classList.add('on'); toastT = s }
 let capT = 0;
 const CREW = { skippy: 'Skippy', dave: 'Dave', ipo: 'Ipo', ryan: 'Ryan', rich: 'Rich' };
-function say(who, text, s = 3) { if (SAVE.boat === 'kayak' && who !== 'ipo') return; const c = $('cap'); c.querySelector('img').src = `/art/fishermen/${who}.jpg`; c.querySelector('span').textContent = `${CREW[who]}: ${text}`; c.classList.add('on'); capT = s; placeCap() }
+function say(who, text, s = 3) { if (boat().key === 'kayak' && who !== 'ipo') return; const c = $('cap'); c.querySelector('img').src = `/art/fishermen/${who}.jpg`; c.querySelector('span').textContent = `${CREW[who]}: ${text}`; c.classList.add('on'); capT = s; placeCap() }
 function placeCap() { const p = document.querySelector('.panel.on'); const h = p ? p.getBoundingClientRect().height : 0; $('cap').style.bottom = (h + 22) + 'px' }
 function showPanel(id) { document.querySelectorAll('#bar .panel').forEach(p => p.classList.toggle('on', p.id === id)); placeCap() }
-function updKDU() { $('kdu').querySelector('b').textContent = Math.floor(SAVE.kdu).toLocaleString() }
+function updKDU() { $('kdu').querySelector('b').textContent = Math.floor(kdu()).toLocaleString() }
 function updInfo() { const g = GROUNDS[SAVE.ground]; $('gName').textContent = g.name; $('gSub').textContent = `${boat().name} · ${outfit().name}`; updKDU() }
 const chip = (label, sub, sel, lock, on) => { const b = document.createElement('button'); b.className = 'chip' + (sel ? ' sel' : '') + (lock ? ' lock' : ''); b.textContent = label; if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s) } b.onclick = on; return b };
 
@@ -114,43 +125,44 @@ function buildSetup() {
   const B = boat();
   const cg = $('cGround'); cg.innerHTML = '';
   for (const id in GROUNDS) {
-    const g = GROUNDS[id], ok = B.grounds.includes(id), need = byId(g.needs);
+    const g = GROUNDS[id], ok = B.grounds.includes(id), need = gearById(g.needs);
     cg.append(chip(g.name, ok ? g.sub : `Needs a ${need.name.toLowerCase()}`, SAVE.ground === id, !ok, () => { if (!ok) { toast('Too far for this boat', `${g.name} needs a ${need.name.toLowerCase()} or bigger. See the Store.`); return } SAVE.ground = id; persist(); placeVessel(); buildSetup() }));
   }
   const cl = $('cLure'); cl.innerHTML = '';
   for (const id in LURES) {
-    const L = LURES[id], own = id === 'liveaku' ? SAVE.liveaku > 0 : !!SAVE.own[id];
-    const sub = id === 'liveaku' ? (own ? `${SAVE.liveaku} in the bait well · ${L.kn} kn` : 'Catch an aku and keep it') : own ? `${L.kn} knots` : `${byId(id).kdu} KDU in the Store`;
-    cl.append(chip(L.name, sub, SAVE.lure === id, !own, () => { if (!own) { toast(L.name, sub); return } SAVE.lure = id; persist(); buildSetup() }));
+    const L = LURES[id], own = id === 'liveaku' ? SAVE.liveaku > 0 : owns('deep.' + id);
+    const sub = id === 'liveaku' ? (own ? `${SAVE.liveaku} in the bait well · ${L.kn} kn` : 'Catch an aku and keep it') : own ? `${L.kn} knots` : `${gearById(id).price} KDU in the Store`;
+    cl.append(chip(L.name, sub, lureKey() === id, !own, () => { if (!own) { toast(L.name, sub); return } if (id === 'liveaku') SAVE.live = true; else { SAVE.live = false; setEq('lure', 'deep.' + id) } persist(); buildSetup() }));
   }
   const co = $('cOut'); co.innerHTML = '';
-  for (const o of OUTFITS) { if (!SAVE.own[o.id]) continue; const ok = o.line <= B.maxLine; co.append(chip(o.name, ok ? `${o.cap} yd` : `Too heavy for the ${B.name.toLowerCase()}`, SAVE.outfit === o.id, !ok, () => { if (!ok) return toast('Too heavy', `The ${B.name.toLowerCase()} handles up to ${B.maxLine} lb line.`); SAVE.outfit = o.id; persist(); buildSetup(); updInfo() })) }
-  co.append(chip(SAVE.wire ? 'Wire leader' : 'Mono leader', SAVE.wire ? 'Ono-proof, tuna shy' : 'Tuna bite better', false, false, () => { if (!SAVE.own.wire) return toast('Wire leader', '60 KDU in the Store'); SAVE.wire = !SAVE.wire; persist(); buildSetup() }));
+  for (const o of bySlot('outfit')) { if (!owns(o.id)) continue; const ok = o.line <= B.maxLine; co.append(chip(o.name, ok ? `${o.cap} yd` : `Too heavy for the ${B.name.toLowerCase()}`, eqId('outfit') === o.id, !ok, () => { if (!ok) return toast('Too heavy', `The ${B.name.toLowerCase()} handles up to ${B.maxLine} lb line.`); setEq('outfit', o.id); buildSetup(); updInfo() })) }
+  co.append(chip(wire() ? 'Wire leader' : 'Mono leader', wire() ? 'Ono-proof, tuna shy' : 'Tuna bite better · tap to swap', false, false, () => { if (!owns('deep.wire')) return toast('Wire leader', '60 KDU in the Store'); setEq('leader', wire() ? 'deep.mono' : 'deep.wire'); buildSetup() }));
 }
 
 /* ---------------- phases ---------------- */
 function toSetup() {
   G.phase = 'setup'; G.S = null; G.speed = 0; disposeFish(G.fishObj); G.fishObj = null; G.lures.forEach(l => { l.mesh.visible = false; l.line.visible = false }); mainLine.visible = false;
-  if (outfit().line > boat().maxLine) { SAVE.outfit = OUTFITS.filter(o => SAVE.own[o.id] && o.line <= boat().maxLine).pop().id; persist() }
-  if (SAVE.lure === 'liveaku' && !SAVE.liveaku) SAVE.lure = 'feather';
+  if (outfit().line > boat().maxLine) setEq('outfit', bySlot('outfit').filter(o => owns(o.id) && o.line <= boat().maxLine).pop().id);
+  if (SAVE.live && !SAVE.liveaku) SAVE.live = false;
+  SH = loadShared();
   buildSetup(); showPanel('pSetup'); updInfo(); A.setEngine(0); A.setClicker(0, 0);
 }
 function linesIn() {
   A.audioStart(); askMotion();
-  const L = LURES[SAVE.lure];
-  G.phase = 'troll'; G.trollT = 0; G.speed = L.kn * .514 * (SAVE.boat === 'kayak' ? .45 : 1);
+  const L = LURES[lureKey()];
+  G.phase = 'troll'; G.trollT = 0; G.speed = L.kn * .514 * (boat().key === 'kayak' ? .45 : 1);
   G.wait = 7 + rnd() * 16; G.birds = null; G.birdT = 10 + rnd() * 25;
   G.lures.forEach((l, i) => { l.mesh.visible = true; l.line.visible = true; l.mesh.scale.setScalar(L.size) });
   if (L.live) { G.lures.forEach((l, i) => { l.mesh.visible = i === 0; l.line.visible = i === 0 }) }
-  $('trollTxt').textContent = L.live ? 'Slow trolling a live aku' : `Trolling ${SAVE.boat === 'kayak' ? Math.round(L.kn * .45) : L.kn} knots`;
-  $('trollSub').textContent = SAVE.boat === 'kayak' ? 'Pedal along the reef edge and listen for the reel' : 'Watch the spread and listen for the reel';
+  $('trollTxt').textContent = L.live ? 'Slow trolling a live aku' : `Trolling ${boat().key === 'kayak' ? Math.round(L.kn * .45) : L.kn} knots`;
+  $('trollSub').textContent = boat().key === 'kayak' ? 'Pedal along the reef edge and listen for the reel' : 'Watch the spread and listen for the reel';
   $('bBirds').style.display = 'none'; showPanel('pTroll');
-  if (SAVE.boat !== 'kayak') say('skippy', ['Lines in. Watch da long corner.', 'Shaka. We go look for one big one.', 'Get birds out there, keep your eyes open.'][Math.floor(rnd() * 3)]);
+  if (boat().key !== 'kayak') say('skippy', ['Lines in. Watch da long corner.', 'Shaka. We go look for one big one.', 'Get birds out there, keep your eyes open.'][Math.floor(rnd() * 3)]);
 }
 function strike() {
-  const L = LURES[SAVE.lure];
+  const L = LURES[lureKey()];
   if (L.live) SAVE.liveaku = Math.max(0, SAVE.liveaku - 1);
-  const id = pickSpecies(SAVE.ground, SAVE.lure, SAVE.wire);
+  const id = pickSpecies(SAVE.ground, lureKey(), wire());
   const sz = rollSize(id, L.size * (G.birds && G.birds.hot ? 1.1 : 1));
   const li = G.lures.filter(l => l.mesh.visible); const lure = li[Math.floor(rnd() * li.length)];
   G.hooked = { id, ...sz, lure };
@@ -173,11 +185,11 @@ function setHook(q = 1) {
 function startFight() {
   const h = G.hooked, B = boat(), O = outfit();
   G.lever = LEVER.strike;
-  G.S = newFight(h.id, h.lb, O, B, { L0: G.strikeL + 6, wire: SAVE.wire, groundDepth: GROUNDS[SAVE.ground].depth });
+  G.S = newFight(h.id, h.lb, O, B, { L0: G.strikeL + 6, wire: wire(), groundDepth: GROUNDS[SAVE.ground].depth });
   // where the fish is now, around the vessel
   const lp = h.lure.pos, toF = Math.atan2(lp.x - G.pos.x, -(lp.z - G.pos.z));
-  const axis = B.id === 'kayak' ? G.head : G.head + Math.PI;
-  if (B.id === 'kayak') { G.head = toF + (rnd() - .5) * .5; G.S.b = (toF - G.head) / DEG }
+  const axis = B.key === 'kayak' ? G.head : G.head + Math.PI;
+  if (B.key === 'kayak') { G.head = toF + (rnd() - .5) * .5; G.S.b = (toF - G.head) / DEG }
   else G.S.b = ((toF - axis) / DEG + 540) % 360 - 180;
   G.aim = G.S.b; G.speed = 0;
   G.fishObj = fishMesh(h.id, h.cm / 100, ENV); scene.add(G.fishObj);
@@ -229,7 +241,7 @@ function toBoatside() {
   const btns = document.createElement('div'); btns.className = 'btns';
   const done = how => {
     const r = SAVE.log[S.id] || { n: 0, best: 0, rel: 0 }; r.n++; if (lb > r.best) r.best = lb; if (how === 'rel') r.rel++; SAVE.log[S.id] = r;
-    SAVE.kdu += pay + (how === 'rel' && f.bill ? 50 : 0); if (prized) SAVE.prized[SAVE.ground] = 1;
+    addKdu(pay + (how === 'rel' && f.bill ? 50 : 0)); if (prized) SAVE.prized[SAVE.ground] = 1;
     if (how === 'bait') SAVE.liveaku = (SAVE.liveaku || 0) + 1;
     persist(); updKDU(); $('sCard').classList.remove('on');
     if (how === 'rel') { G.release = { t: 0 } } else { disposeFish(G.fishObj); G.fishObj = null }
@@ -266,27 +278,29 @@ function renderMenu() {
   $('logList').innerHTML = ''; for (const i of ids) { const d = document.createElement('div'); const r = SAVE.log[i]; d.textContent = r ? `${SPECIES[i].haw}: ${r.n} caught, best ${r.best.toFixed(0)} lb` : `${SPECIES[i].haw}: not yet`; $('logList').append(d) }
 }
 
-// store
+// store: the deep sea shelf of the Fish Hawaii store, one wallet with the other games
 function openStore(tab) {
+  SH = loadShared();
   const tabs = $('stTabs'); tabs.innerHTML = '';
   for (const [k, l] of [['boat', 'Boats'], ['outfit', 'Rods, reels, line'], ['tackle', 'Lures and leader']]) { const b = document.createElement('button'); b.className = 'ghost' + (k === tab ? ' on' : ''); b.textContent = l; b.onclick = () => openStore(k); tabs.append(b) }
   const list = $('stList'); list.innerHTML = '';
-  const items = tab === 'boat' ? BOATS : tab === 'outfit' ? OUTFITS : TACKLE;
+  const items = tab === 'tackle' ? [...bySlot('lure'), ...bySlot('leader')] : bySlot(tab);
   for (const it of items) {
     const row = document.createElement('div'); row.className = 'item';
     const left = document.createElement('div'); const b = document.createElement('b'); b.textContent = it.name; const s = document.createElement('small');
-    s.textContent = it.blurb + (it.kind === 'boat' ? ` Line up to ${it.maxLine} lb, ${it.rods} rod${it.rods > 1 ? 's' : ''}.` : it.kind === 'outfit' ? ` ${it.line} lb line, ${it.cap} yards.` : '');
+    s.textContent = it.desc + (it.slot === 'boat' ? ` Line up to ${it.maxLine} lb, ${it.rods} rod${it.rods > 1 ? 's' : ''}.` : it.slot === 'outfit' ? ` ${it.line} lb line, ${it.cap} yards.` : '');
     left.append(b, s);
     const btn = document.createElement('button'); btn.className = 'ghost';
-    const own = !!SAVE.own[it.id], using = SAVE.boat === it.id || SAVE.outfit === it.id;
-    btn.textContent = using ? 'Using' : own ? (it.kind === 'lure' || it.kind === 'leader' ? 'Owned' : 'Use') : `${it.kdu.toLocaleString()} KDU`;
+    const own = owns(it.id), using = eqId(it.slot) === it.id;
+    btn.textContent = using ? 'Using' : own ? 'Use' : `${it.price.toLocaleString()} KDU`;
     btn.onclick = () => {
       if (!own) {
-        if (SAVE.kdu < it.kdu) return toast('Not enough Kudoken', `You have ${Math.floor(SAVE.kdu)} KDU. Land more fish.`);
-        SAVE.kdu -= it.kdu; SAVE.own[it.id] = 1; A.chime(true); toast(`${it.name} is yours`, '');
+        if (kdu() < it.price) return toast('Not enough Kudoken', `You have ${Math.floor(kdu())} KDU. Land more fish.`);
+        buy(it); A.chime(true); toast(`${it.name} is yours`, '');
       }
-      if (it.kind === 'boat') { SAVE.boat = it.id; if (!it.grounds.includes(SAVE.ground)) SAVE.ground = it.grounds[0]; placeVessel() }
-      if (it.kind === 'outfit') { if (it.line > boat().maxLine) toast('Bought', `Use it once you have a boat for ${it.line} lb line.`); else SAVE.outfit = it.id }
+      if (it.slot === 'boat') { setEq('boat', it.id); if (!it.grounds.includes(SAVE.ground)) SAVE.ground = it.grounds[0]; placeVessel() }
+      else if (it.slot === 'outfit' && it.line > boat().maxLine) toast('Bought', `Use it once you have a boat for ${it.line} lb line.`);
+      else { setEq(it.slot, it.id); if (it.slot === 'lure') SAVE.live = false }
       persist(); updInfo(); openStore(tab);
     };
     row.append(left, btn); list.append(row);
@@ -453,7 +467,7 @@ function frame() {
     G.pump = 0;
     // the vessel swings and moves with the fight
     G.head += (S.turnDelta || 0) * DEG;
-    const axis = B.id === 'kayak' ? G.head : G.head + Math.PI;
+    const axis = B.key === 'kayak' ? G.head : G.head + Math.PI;
     G.pos.addScaledVector(dir(axis), S.Vb * dt);
     for (const e of ev) {
       if (e.kind === 'jump') { G.jumpVis = 1.3; A.buzz([60, 40, 60, 40, 140]); if (rnd() < .5) say('skippy', 'Jumpah! Bow to um!', 2) }
@@ -498,7 +512,7 @@ function frame() {
   // ---- rod ----
   rodBaseW.copy(vessel.localToWorld(U.rodBase.clone()));
   const S = G.S;
-  const axis = B.id === 'kayak' ? G.visHead : G.visHead + Math.PI;
+  const axis = B.key === 'kayak' ? G.visHead : G.visHead + Math.PI;
   const aimA = axis + ((G.phase === 'fight' || G.phase === 'leader') ? (G.aimUse || 0) : 0) * DEG;
   const rodLen = B.chair ? 1.8 : B.tow ? 2.1 : 2;
   const up = v3(0, 1, 0);

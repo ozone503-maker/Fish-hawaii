@@ -21,7 +21,7 @@ Pure logic, no 3D, so spearfishing or the shore game can use it.
 
 ## Files
 - `species.js`: kajiki, nairagi, ʻahi, aku, kawakawa, mahimahi, ono; grounds; lures.
-- `fight.js`: the fight model. `catalog.js`: boats, outfits, lures and leader with KDU prices, shaped for the shared Fish Hawaii store.
+- `fight.js`: the fight model. `catalog.js`: `DEEP_GEAR`, the boats, outfits, lures and leaders with KDU prices, in the same shape as `spearfishing/gear.js` so the shared Fish Hawaii store can import it.
 - `world.js`: sky, Kona coast and mountains, ocean with the reef shelf and drop-off. `fishmesh.js`: 3D fish. `vessels.js`: kayak to sportfisher. `audio.js`: synthesised sound and vibration. `game.js`: everything else.
 - Real fish photos drop in as `art/fish/<id>.png` (side view, head left, transparent background, 4:1). Until then the skins are painted from each species' real colours and markings.
-- Save: localStorage `fishhawaii-deepsea-v1`, separate from the shore game's balance for now.
+- Save: one Kudoken wallet with the other games. KDU, owned items (`own`, ids like `deep.kayak`) and equipped items (`eq.boat`, `eq.outfit`, `eq.lure`, `eq.leader`) live in the shared `kalae-v1`; this page touches nothing else there. Catch log, grounds and settings stay in `fishhawaii-deepsea-v1`.

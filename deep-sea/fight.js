@@ -93,7 +93,7 @@ export function stepFight(S, I, dt) {
     S.Vb = lerp(S.Vb, tgt, 1 - Math.exp(-dt * (I.back ? .9 : .5)));
   }
   // the boat or kayak swings to face the fish
-  const turn = B.tow ? 28 * clamp(S.tension / 12, 0, 1.4) : (I.back ? 7 : 3) * (B.id === 'skiff' ? 1.6 : B.id === 'console' ? 1.25 : 1);
+  const turn = B.tow ? 28 * clamp(S.tension / 12, 0, 1.4) : (I.back ? 7 : 3) * (B.key === 'skiff' ? 1.6 : B.key === 'console' ? 1.25 : 1);
   const tb = Math.sign(S.b) * Math.min(Math.abs(S.b), turn * dt);
   S.b -= tb; S.turnDelta = tb; // the vessel swung tb degrees toward the fish
 
