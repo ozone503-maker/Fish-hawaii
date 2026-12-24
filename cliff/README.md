@@ -1,4 +1,4 @@
-# Cliff jumping
+# Big Island Cliff Jumping
 
 `/cliff` on fishhawaii.space, its own page, not linked from the fishing games. First spot: the Wailuku River in Hilo, Hawaiʻi Island. Art slots in `cliff/art/spots/wailuku/`.
 

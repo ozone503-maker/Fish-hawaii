@@ -74,7 +74,7 @@
     "guide": "ipo"
    },
    "check": [
-    "Geometry kept identical to Kegger (same procedural basalt columns and pool shape) — only height scaled up.",
+    "Geometry kept identical to the first jump spot (same procedural basalt columns and pool shape) — only height scaled up.",
     "Geology: real Wailuku is Mauna Kea/Mauna Loa basalt with columnar joints at Boiling Pots — matches the existing rock code.",
     "Jump height set to 48 ft (tall cliff as requested). Actual Rainbow Falls is ~80 ft — noted in falls object.",
     "Colors tuned for dark wet volcanic rock + lush tropical green + turquoise water.",

@@ -27,7 +27,7 @@ const SPOT = DATA.spots.find(s => s.id === qs.get('spot')) || DATA.spots[0];
 const JM = SPOT.modes.jump, LOOK = SPOT.look || {};
 const H = (JM.heightFt || 18) * .3048, D = (JM.poolDepthFt || 15) * .3048;
 $('spotChip').querySelector('b').textContent = SPOT.name; $('spotChip').querySelector('small').textContent = SPOT.district;
-document.querySelector('#title h1').textContent = SPOT.name;
+document.querySelector('#title h1').textContent = 'Big Island Cliff Jumping';
 
 // today's river, rolled from the date so everyone gets the same day (summer swimming season)
 const DAY = new Date(), dayKey = DAY.getFullYear() * 1000 + Math.floor((DAY - new Date(DAY.getFullYear(), 0, 0)) / 864e5);
@@ -503,7 +503,7 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
-{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.district} · Cliff jumping`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = 'center' }
+{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = 'center' }
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
