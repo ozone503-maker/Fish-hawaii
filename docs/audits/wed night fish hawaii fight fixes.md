@@ -17,7 +17,9 @@ Built from the four audits in this folder and the README (Muse playtest, Muse si
 
 11. **Title screen and panels:** a line under the title says it's a free game with no download, long panels show a fade at the bottom when there's more to scroll, the Center button is solid instead of see-through, and undiscovered fish in the catch log are lighter.
 
-Not changed: the first unlock (100 lb ulua) and the testing switch wait on Jessie's call. No fish jumps: none of these shore species are real jumpers, so the jump code stays unused.
+12. **Unlocks (Jessie's call, Dec 23):** the next spot opens with a 30 lb ulua at Ka Lae and Laupāhoehoe, an 8 lb uhu at ʻŌpihikao, a 7 lb moi at Hilo Bay and a 10 lb kala at Kawaihae (Makuʻu stays at a 25 lb ʻōmilu). The trophy-weight fish at each spot is still the prized fish worth 500 KDU. The open-all switch in Settings shows and works only with `?test=1` in the address.
+
+Not changed: kala and mū trophy weights, and the footer credit and contact, wait on Jessie. No fish jumps: none of these shore species are real jumpers, so the jump code stays unused.
 
 ## Before and after, 1,000 fights each, seed 20261223
 

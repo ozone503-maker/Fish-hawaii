@@ -212,7 +212,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
 <div class="sheet" id="sJump"><div class="card" style="text-align:center"><button class="x" id="xJump" aria-label="Close">×</button><h2 id="jScore">Splash score</h2><p class="fact" id="jScoreTxt" style="color:var(--dim);margin:6px 0 10px"></p>
   <video id="jClip" playsinline muted loop style="display:none;width:min(240px,60vw);aspect-ratio:9/16;object-fit:cover;background:#000;clip-path:var(--bev6);margin:0 auto 12px"></video>
   <div class="row" style="justify-content:center"><button class="big" id="bJShare" style="display:none">Share clip</button><button class="ghost" id="bJSave" style="display:none">Save clip</button><button class="ghost" id="bJBack">Back to fishing</button></div></div></div>
-<div class="sheet" id="sSpots"><div class="card"><button class="x" id="xSpots" aria-label="Close">×</button><h2>Fishing spots</h2><p class="fact" style="color:var(--dim)">Land the prized fish at a spot to open the next one.</p><div id="spotBody"></div></div></div>
+<div class="sheet" id="sSpots"><div class="card"><button class="x" id="xSpots" aria-label="Close">×</button><h2>Fishing spots</h2><p class="fact" style="color:var(--dim)">Land a big enough signature fish at a spot to open the next one. The biggest is the prized fish, worth 500 KDU.</p><div id="spotBody"></div></div></div>
 <div class="sheet" id="sSet"><div class="card set"><button class="x" id="xSet" aria-label="Close">×</button><h2>Settings</h2>
   <h4>Time of day</h4><div class="seg" id="times"></div>
   <h4>Sea state</h4><div class="seg" id="seas"></div>
@@ -225,7 +225,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
   <h4>Fishing spot</h4><button class="ghost" id="bSpots" style="width:100%">Change spot</button>
   <h4>Fisherman</h4><button class="ghost" id="bWho" style="width:100%">Change fisherman</button>
   <h4>More Fish Hawaii</h4><div class="row" style="flex-wrap:wrap;gap:8px;margin:0"><a class="ghost" href="/fish-guide/" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Fish guide</a><a class="ghost" href="/spearfishing" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Spearfishing</a><a class="ghost" href="/deep-sea" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Deep sea</a></div>
-  <h4>Testing: open all spots</h4><div class="seg" id="allsp"></div><p class="fact" style="margin:6px 0 0;color:var(--dim);font-size:13px">For testing only. Take this out before launch.</p>
+  <div id="testBox"><h4>Testing: open all spots</h4><div class="seg" id="allsp"></div><p class="fact" style="margin:6px 0 0;color:var(--dim);font-size:13px">Shows only with ?test=1 in the address.</p></div>
   <p class="fact" style="margin-top:14px;color:var(--dim)">Drag on the scene to look around. Double tap to recentre. Your line rating shows in the store, so keep drag near a third of it.</p>
   <p class="fact" style="margin-top:10px;color:var(--dim);font-size:12px">Fish photos: Hugues Evano, Jérôme Huet and Jérôme Baudrier (Ifremer) and Marc Léopold (IRD), Ifremer Océanothèque, CC BY 4.0. Kala: Brian Gratwicke, CC BY 3.0. Uhu: U.S. Food and Drug Administration, public domain. All cut out and resized. The moi photo shows Polydactylus oligodon and the rockfish photo shows Scorpaena isthmensis, close relatives standing in for the Hawaiian species.</p>
 </div></div>
@@ -1010,17 +1010,17 @@ const jackL={D:.3,mx:.36,tb:.8,ped:.1,snout:1.8,tf:.57,tp:1.25,th:.19,tail:'fork
 const snapL={D:.3,mx:.36,tb:.79,ped:.12,snout:1.5,tf:.55,tp:1.2,th:.18,tail:'fork',W:.45,eye:.032,ex:.09,dors:[[.3,.62,.055,.3],[.62,.73,.06,.4]],anal:[[.58,.74,.055,.3]],pect:[.29,.15,-.35,'sickle']};
 // stars per fishing ground from the chart: 3 prime, 2 good, 1 occasional, 0 unlikely.
 const LOCS={
- kalae:{name:'Ka Lae',sig:'ulua',stars:{rock:2,toau:2,humu:2,uhu:2,nenue:1,tako:2,weke:3,omilu:3,moi:1,mu:2,kala:2,ulua:3}},
- opihikao:{name:'ʻŌpihikao',sig:'uhu',stars:{rock:3,toau:2,humu:3,uhu:3,nenue:3,tako:3,weke:2,omilu:2,moi:1,mu:2,kala:3,ulua:2}},
+ kalae:{name:'Ka Lae',sig:'ulua',gate:30,stars:{rock:2,toau:2,humu:2,uhu:2,nenue:1,tako:2,weke:3,omilu:3,moi:1,mu:2,kala:2,ulua:3}},
+ opihikao:{name:'ʻŌpihikao',sig:'uhu',gate:8,stars:{rock:3,toau:2,humu:3,uhu:3,nenue:3,tako:3,weke:2,omilu:2,moi:1,mu:2,kala:3,ulua:2}},
  makuu:{name:'Makuʻu',sig:'omilu',stars:{rock:2,toau:3,humu:2,uhu:3,nenue:3,tako:3,weke:3,omilu:3,moi:2,mu:3,kala:3,ulua:3}},
- hilo:{name:'Hilo Bay',sig:'moi',stars:{rock:1,toau:3,humu:1,uhu:1,nenue:2,tako:2,weke:3,omilu:3,moi:3,mu:2,kala:2,ulua:3}},
- laupahoehoe:{name:'Laupāhoehoe',sig:'ulua',stars:{rock:3,toau:2,humu:3,uhu:3,nenue:3,tako:3,weke:2,omilu:2,moi:1,mu:3,kala:3,ulua:3}},
- kawaihae:{name:'Kawaihae',sig:'kala',stars:{rock:2,toau:3,humu:3,uhu:3,nenue:2,tako:2,weke:3,omilu:3,moi:3,mu:3,kala:3,ulua:3}},
+ hilo:{name:'Hilo Bay',sig:'moi',gate:7,stars:{rock:1,toau:3,humu:1,uhu:1,nenue:2,tako:2,weke:3,omilu:3,moi:3,mu:2,kala:2,ulua:3}},
+ laupahoehoe:{name:'Laupāhoehoe',sig:'ulua',gate:30,stars:{rock:3,toau:2,humu:3,uhu:3,nenue:3,tako:3,weke:2,omilu:2,moi:1,mu:3,kala:3,ulua:3}},
+ kawaihae:{name:'Kawaihae',sig:'kala',gate:10,stars:{rock:2,toau:3,humu:3,uhu:3,nenue:2,tako:2,weke:3,omilu:3,moi:3,mu:3,kala:3,ulua:3}},
  // Kailua Pier: akule bait balls, trevally hunting them, goatfish and reef fish (Jack's Diving Locker, FishPiers); hook and line only in the Kailua Bay FMA
  kailua:{name:'Kailua Pier',sig:'omilu',stars:{akule:3,omilu:3,ulua:2,weke:3,toau:2,nenue:2,humu:2,mu:1,kala:1,uhu:1,moi:1,rock:1,tako:1}}
 };
 const SPOT=W.SPOT||{id:'kalae',amp:1};const LOC=LOCS[SPOT.id]||LOCS.kalae;
-// spots open in this order: landing a spot's prized fish opens the next one
+// spots open in this order: landing a spot's signature fish at its gate weight (gate, lb; the trophy weight where there's none) opens the next one. The trophy-weight fish is still the prized 500 KDU fish
 const ORDER=['kalae','opihikao','makuu','hilo','laupahoehoe','kawaihae','kailua'];
 const DIST={kalae:'Kaʻū',opihikao:'Puna',makuu:'Puna',hilo:'Hilo',laupahoehoe:'Hāmākua',kawaihae:'South Kohala',kailua:'North Kona'};
 const SHORE={kalae:'Lava sea cliffs at South Point',opihikao:'Pāhoehoe shelf and reef',makuu:'Low lava cliffs and whitewater',hilo:'Bayfront, Moku Ola and the breakwall out front, Mauna Kea behind',laupahoehoe:'The point under the Hāmākua cliffs',kawaihae:'Harbor wall under the dry Kohala hills',kailua:'The pier at Kailua-Kona, Ahuʻena heiau next door, Hualālai behind'};
@@ -1785,7 +1785,7 @@ function land(){MUS.win();const F=G.F;G.phase='trophy';showPanel(null);buzz([30,
   const rec=SAVE.log[F.f.id],first=!rec,best=!rec||F.kg>rec.best;showCard(F,first,best)}
 function showCard(F,first,best){const f=F.f,c=$('card');const lb=lbOf(F.kg),inch=F.cm/2.54,trophy=lb>=f.trophy,prized=trophy&&LOC.sig===f.id;
   const papio=f.id==='ulua'&&lb<10;VO.lastAct=U.time.value;const vl=()=>VO.landed(f,lb,trophy,prized);if(!f.hand&&f.id==='ulua'&&(prized||lb>=40))CUT.play('gaff',vl);else if(prized)CUT.play('weigh',vl);else if(trophy)CUT.play('weigh',vl,{once:true});else vl();
-  if(prized)openNext();
+  if(f.id===LOC.sig&&lb>=(LOC.gate||f.trophy))openNext();
   c.innerHTML=`<h2></h2><h3></h3><div class="sci"></div><div id="bdg"></div><div class="figs"><div><b></b><span></span></div><div><b></b><span></span></div><div><b></b><span></span></div></div><p class="fact"></p><div class="btns" id="cbtns"></div>`;
   c.prepend(artEl(f,false,'cfish'));c.querySelector('h2').textContent=papio?'Pāpio':f.haw;c.querySelector('h3').textContent=papio?'Young ulua, giant trevally':f.eng;c.querySelector('.sci').textContent=f.sci;
   const bs=c.querySelectorAll('.figs b'),sp=c.querySelectorAll('.figs span');bs[0].textContent=`${lb.toFixed(lb<10?1:0)} lb`;sp[0].textContent=` ${F.kg.toFixed(F.kg<2?2:1)} kg`;bs[1].textContent=`${inch.toFixed(0)} in`;sp[1].textContent=` ${Math.round(F.cm)} cm`;
@@ -1944,13 +1944,15 @@ function startGame(){if(G.phase!=='title')return;$('title').style.display='none'
 /* =================== FISHING SPOTS =================== */
 function nextOf(id){const i=ORDER.indexOf(id);return i>=0&&i<ORDER.length-1?ORDER[i+1]:null}
 function openNext(){const n=nextOf(SPOT.id);if(!n||SAVE.open.includes(n))return;SAVE.open.push(n);persist();setTimeout(()=>{toast(`${LOCS[n].name} is open`,'Change spots from the spot name at the top');VO.say('unlock',null,{cd:5})},5200)}
-const spotOpen=id=>SAVE.allSpots||SAVE.open.includes(id);
+// the open-all switch only shows, and only counts, with ?test=1 in the address
+const TESTING=/[?&]test=1\b/.test(location.search);
+const spotOpen=id=>(TESTING&&SAVE.allSpots)||SAVE.open.includes(id);
 function prizeTxt(id){const f=FISH.find(x=>x.id===LOCS[id].sig);return `${f.haw}, ${f.trophy} lb class`}
 function renderSpots(){const el=$('spotBody');el.innerHTML='';const t=sessTotals();
-  if(t.n){const p=document.createElement('p');p.className='fact';p.textContent=`You have ${t.n} fish in the cooler. Bank your KDU before you move spots.`;el.append(p);const b=document.createElement('button');b.className='big';b.textContent='Cash out now';b.style.cssText='width:100%;min-height:48px;margin-bottom:12px';b.onclick=()=>{$('sSpots').classList.remove('on');$('bEnd').click()};el.append(b)}
+  if(t.n){const p=document.createElement('p');p.className='fact';p.textContent=`You have ${t.n} fish in the cooler. Bank your KDU before you move spots.`;el.append(p);const b=document.createElement('button');b.className='big';b.textContent='Bank KDU now';b.style.cssText='width:100%;min-height:48px;margin-bottom:12px';b.onclick=()=>{$('sSpots').classList.remove('on');$('bEnd').click()};el.append(b)}
   ORDER.forEach((id,i)=>{const L=LOCS[id],here=id===SPOT.id,open=spotOpen(id),prev=i?ORDER[i-1]:null;
     const r=document.createElement('div');r.className='shopRow';const d=document.createElement('div');const b=document.createElement('b');b.textContent=L.name;const sm=document.createElement('small');
-    sm.textContent=`${DIST[id]} · ${SHORE[id]}. Prized fish: ${prizeTxt(id)}`+(open?'':(()=>{const pf=FISH.find(x=>x.id===LOCS[prev].sig);return `. Opens when you land a ${pf.trophy} lb ${pf.haw.toLowerCase()} or bigger at ${LOCS[prev].name}`})());
+    sm.textContent=`${DIST[id]} · ${SHORE[id]}. Prized fish: ${prizeTxt(id)}`+(open?'':(()=>{const pf=FISH.find(x=>x.id===LOCS[prev].sig);return `. Opens when you land a ${LOCS[prev].gate||pf.trophy} lb ${pf.haw.toLowerCase()} or bigger at ${LOCS[prev].name}`})());
     d.append(b,sm);const btn=document.createElement('button');btn.style.minHeight='46px';btn.style.fontSize='16px';
     if(here){btn.className='ghost';btn.textContent='Here now';btn.disabled=true}else if(!open){btn.className='ghost';btn.textContent='Locked';btn.disabled=true}else{btn.className='big';btn.textContent='Go';btn.disabled=!!t.n;btn.onclick=()=>goSpot(id)}
     r.append(d,btn);el.append(r)})}
@@ -1960,6 +1962,7 @@ $('locName').textContent=LOC.name;$('locDist').textContent=`${DIST[SPOT.id]}, Ha
 $('locBtn').addEventListener('click',e=>{e.stopPropagation();renderSpots();$('sSpots').classList.add('on')});
 $('bSpots').onclick=()=>{$('sSet').classList.remove('on');renderSpots();$('sSpots').classList.add('on')};
 $('xSpots').onclick=()=>$('sSpots').classList.remove('on');
+if(!TESTING)$('testBox').style.display='none';
 seg($('allsp'),[['off','Off'],['on','Open all']],()=>SAVE.allSpots?'on':'off',k=>{SAVE.allSpots=k==='on';persist()});
 
 /* =================== CLIFF JUMP (Ka Lae) =================== */

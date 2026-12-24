@@ -14,7 +14,7 @@ Shore fishing game off the cliffs at Ka Lae (South Point, Kaʻū, Hawaiʻi Islan
 ### In the game now
 - Seven spots, each built from the Fly Hawaii map (real shoreline, heights and satellite colour): Ka Lae, ʻŌpihikao, Makuʻu, Hilo Bay, Laupāhoehoe, Kawaihae, Kailua Pier. Ka Lae is in index.html; the others load from `art/spots/<spot>.json`.
 - Kailua Pier (Kailua-Kona): the pier, Kamakahonu beach and Ahuʻena heiau traced from OpenStreetMap; akule bait balls, trevally, goatfish and reef fish. Jump button: off the bay side of the pier, swim to the stairs and walk up.
-- Spots open in order: landing a spot's prized fish opens the next one (Ka Lae ulua 100 lb, ʻŌpihikao uhu 12, Makuʻu ʻōmilu 25, Hilo Bay moi 10, Laupāhoehoe ulua 100, Kawaihae kala 15, Kailua Pier ʻōmilu 25). Change spots from the spot name at the top. Settings has a testing switch that opens all spots: take it out before launch.
+- Spots open in order: landing a spot's signature fish at its gate weight opens the next one (Ka Lae ulua 30 lb, ʻŌpihikao uhu 8, Makuʻu ʻōmilu 25, Hilo Bay moi 7, Laupāhoehoe ulua 30, Kawaihae kala 10). The prized fish is still the trophy-weight one, worth 500 KDU (Ka Lae ulua 100 lb, ʻŌpihikao uhu 12, Makuʻu ʻōmilu 25, Hilo Bay moi 10, Laupāhoehoe ulua 100, Kawaihae kala 15, Kailua Pier ʻōmilu 25). Change spots from the spot name at the top. The open-all testing switch in Settings shows only with `?test=1` in the address.
 - Ka Lae cliff from the Fly Hawaii map: Mauna Loa, the old hoist, Kalalea heiau, turbines. Jump button: leap off the cliff, swim to the little cove and climb the lava back up.
 - 12 species with odds per spot, tako caught by hand. Real-photo fish for all 12 species.
 - Thumb-crank reel, pull up on the phone (or swipe up) to set the hook.
