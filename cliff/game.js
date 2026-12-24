@@ -1,4 +1,4 @@
-// Kegger Rock cliff jumping on fishhawaii.space/cliff, its own unlisted page beside the Fish Hawaii games.
+// Cliff jumping on fishhawaii.space/cliff, its own unlisted page beside the Fish Hawaii games.
 // One jump spot per record in /cliff/jumps.json. The scene, the drop, the pool and the way back up are built from it,
 // so Hawaii cliffs and waterfalls plug in as new records. Freshwater river pool: current, no swell, no salt.
 // Its own crew: Gavin, Jessie, Jason, 4Waze, Rich and Ipo (portraits in /cliff/art, from the BroBots fighter art).
@@ -19,7 +19,7 @@ function fbm(x, y, o = 4) { let s = 0, a = .5; for (let k = 0; k < o; k++) { s +
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 };
 
 /* =================== DATA =================== */
-const FALLBACK = { spots: [{ id: 'kegger', name: 'Kegger Rock', district: 'Molalla River, Oregon', modes: { jump: { heightFt: 18, poolDepthFt: 15, water: 'river' } }, cond: { current: [.2, .8], waterTempF: [62, 70] }, look: {} }] };
+const FALLBACK = { spots: [{ id: 'wailuku', name: 'Wailuku River', district: 'Hilo, Hawaiʻi Island', modes: { jump: { heightFt: 18, poolDepthFt: 15, water: 'river' } }, cond: { current: [.2, .8], waterTempF: [62, 70] }, look: {} }] };
 let DATA = FALLBACK;
 try { const r = await fetch(ROOT + 'cliff/jumps.json', { cache: 'no-cache' }); if (r.ok) DATA = await r.json() } catch (e) { }
 const qs = new URLSearchParams(location.search);
@@ -162,6 +162,7 @@ const groundY = (x, z) => landNear(x, z - edgeNear(x, topNear(x)));
   let k = 0; vcol(g, (x, y, z, col, i) => {
     const dz = rows[i % nr], top = topNear(x), bare = 1 - sstep(.8, 4.5 + 2 * fbm(x * .3, 5), dz);
     col.copy(GRASS).lerp(GREEN, sstep(.45, .75, fbm(x * .1, dz * .1)) * .6 + sstep(8, 20, dz) * .5);
+    if (LOOK.trees === 'tropical') col.lerp(fbm(x * .25, dz * .25) > .5 ? _c.set('#24461f') : _c.set('#3a6a2a'), sstep(5, 16, dz) * .8);
     rockColor(x, top, z, top, _c, 1); col.lerp(_c, bare);
     const p = pathDist(x, dz); if (p < .9) col.lerp(DIRT, (1 - p / .9) * .85);
     col.multiplyScalar(.9 + .2 * h2(Math.floor(x * 2), Math.floor(dz * 2)));
@@ -263,6 +264,35 @@ function makeFir(h) {
   const tiers = 7; for (let k = 0; k < tiers; k++) { const t = k / tiers, r = (1 - t) * h * .22 + .3, c = new THREE.ConeGeometry(r, h * .28, 7); c.translate(0, h * (.25 + t * .68), 0); paint(c, k % 2 ? '#22381f' : '#2b4426', .12); parts.push(c) }
   return mergeGeometries(parts);
 }
+// Hawaii look: no block trees. Soft foliage cards (painted leaves, or a photo cutout at look.foliageImage) sit in a thin band behind the rock and on the far bank.
+function foliageCards() {
+  // painted leaves straight into pixels: a soft dome of overlapping leaf ellipses
+  const N = 256, px = new Uint8Array(N * N * 4), pal = [[47, 90, 36], [63, 110, 44], [79, 130, 54], [93, 148, 64], [38, 73, 29]]; seed = 11;
+  for (let k = 0; k < 520; k++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 112, cx = 128 + Math.cos(a) * r, cy = 112 - Math.sin(a) * r * .62 + (1 - r / 112) * 30, rx = 4 + rnd() * 9, ry = 2 + rnd() * 3, th = rnd() * Math.PI, ct = Math.cos(th), st = Math.sin(th), col = pal[k % 5];
+    for (let y = Math.floor(cy - rx); y <= cy + rx; y++)for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { if (x < 0 || y < 0 || x >= N || y >= N) continue; const dx = x - cx, dy = y - cy, u = (dx * ct + dy * st) / rx, v = (-dx * st + dy * ct) / ry; if (u * u + v * v > 1) continue; const i = (y * N + x) * 4, sh = .85 + .3 * (1 - u * u); px[i] = col[0] * sh; px[i + 1] = col[1] * sh; px[i + 2] = col[2] * sh; px[i + 3] = 255 } }
+  const tex = new THREE.DataTexture(px, N, N); tex.flipY = true; tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, transparent: false, side: THREE.DoubleSide, roughness: .9 });
+  if (LOOK.foliageImage) new THREE.TextureLoader().load(ROOT + LOOK.foliageImage, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true });
+  const a = new THREE.PlaneGeometry(6, 5); a.translate(0, 2.3, 0); const b = a.clone(); b.rotateY(Math.PI / 2); const geo = mergeGeometries([a, b]);
+  const list = []; seed = 23;
+  for (let n = 0; n < 46; n++) { const x0 = -55 + rnd() * 110, dz = 9 + rnd() * 26; if (Math.abs(x0 - JX) < 9 && dz < 16) continue; list.push([x0, landNear(x0, dz), edgeNear(x0, topNear(x0)) + dz]) }
+  for (let n = 0; n < 60; n++) { const x0 = -55 + rnd() * 110, dz = 4 + rnd() * 40; list.push([x0, landFar(x0, dz), edgeFar(x0, topFar(x0)) - dz]) }
+  const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), col = new THREE.Color();
+  list.forEach(([x0, y, z], i) => { o.position.set(x0, y - .3, z); o.rotation.set(0, rnd() * TAU, 0); o.scale.setScalar(.6 + rnd() * 1.1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col.setScalar(.8 + rnd() * .35)) });
+  m.receiveShadow = true; scene.add(m);
+}
+// tall spreading canopy trees and hāpuʻu tree ferns (unused while look.trees is 'tropical')
+function makeTropic(h) {
+  const parts = [], trunk = new THREE.CylinderGeometry(.18, .4, h * .75, 7); trunk.translate(0, h * .375, 0); paint(trunk, '#6b6152'); parts.push(trunk);
+  for (let k = 0; k < 16; k++) { const r = h * (.08 + rnd() * .05), g = new THREE.IcosahedronGeometry(r, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = v3(P.getX(i), P.getY(i), P.getZ(i)); v.multiplyScalar(.75 + .5 * vn(v.x * 5 + k, v.y * 5 + v.z * 3)); P.setXYZ(i, v.x, v.y * .55, v.z) }
+    const a = rnd() * TAU, rr = Math.sqrt(rnd()) * h * .38; g.translate(Math.cos(a) * rr, h * (.78 + rnd() * .14), Math.sin(a) * rr); paint(g, ['#3f6e2c', '#52823a', '#2f5a24'][k % 3], .16); parts.push(g) }
+  return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p));
+}
+function makeFern(h) {
+  const parts = [], trunk = new THREE.CylinderGeometry(.14, .2, h, 7); trunk.translate(0, h / 2, 0); paint(trunk, '#4a3a2a'); parts.push(trunk);
+  for (let k = 0; k < 9; k++) { const f = new THREE.ConeGeometry(.35, h * .55, 4, 1, true); f.translate(0, h * .27, 0); f.rotateX(1.25); f.rotateY(k / 9 * TAU); f.translate(0, h, 0); paint(f, k % 2 ? '#5d8f3a' : '#4c7a30', .15); parts.push(f) }
+  return mergeGeometries(parts.map(p => p.index ? p.toNonIndexed() : p));
+}
 function makeLeafy(h, silver) {
   const parts = [], trunk = new THREE.CylinderGeometry(.08, .2, h * .8, 6); trunk.translate(0, h * .4, 0); paint(trunk, silver ? '#9d9a90' : '#5a4a3a'); parts.push(trunk);
   for (let k = 0; k < 14; k++) { const r = h * (.07 + rnd() * .05), g = new THREE.IcosahedronGeometry(r, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = v3(P.getX(i), P.getY(i), P.getZ(i)); v.multiplyScalar(.75 + .5 * vn(v.x * 6 + k, v.y * 6 + v.z * 3)); P.setXYZ(i, v.x, v.y * .85, v.z) }
@@ -271,13 +301,15 @@ function makeLeafy(h, silver) {
 }
 function paint(g, hex, vary = 0) { const c = CL(hex), P = g.attributes.position, a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const k = 1 + (h2(i, 9) - .5) * vary * 2; a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); if (g.attributes.normal) g.deleteAttribute('normal'); g.computeVertexNormals() }
 {
+  if (LOOK.trees === 'tropical') { foliageCards() } else {
   seed = 7; const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
-  const kinds = [makeFir(22), makeFir(30), makeLeafy(11, true), makeLeafy(14, true), makeLeafy(9, false)].map(g => ({ g: g.index ? g.toNonIndexed() : g, list: [] }));
+  const TROP = LOOK.trees === 'tropical', kinds = (TROP ? [makeTropic(18), makeTropic(24), makeLeafy(11, false), makeFern(5), makeLeafy(9, false)] : [makeFir(22), makeFir(30), makeLeafy(11, true), makeLeafy(14, true), makeLeafy(9, false)]).map(g => ({ g: g.index ? g.toNonIndexed() : g, list: [] }));
   kinds.forEach(k => k.g.computeVertexNormals());
   const tryPut = (x, z, y, k) => kinds[k].list.push([x, y - .2, z, .8 + rnd() * .5, rnd() * TAU]);
-  for (let n = 0; n < 420; n++) { const x = -70 + rnd() * 140, dz = 8 + Math.pow(rnd(), 1.4) * 70, e = edgeNear(x, topNear(x)); if (pathDist(x, dz) < 2.5 || (Math.abs(x - JX) < 8 && dz < 14)) continue; tryPut(x, e + dz, landNear(x, dz), dz < 28 ? 2 + (n % 3) : n % 2) }
-  for (let n = 0; n < 520; n++) { const x = -70 + rnd() * 140, dz = 3 + Math.pow(rnd(), 1.3) * 100, e = edgeFar(x, topFar(x)); tryPut(x, e - dz, landFar(x, dz), dz < 12 && n % 3 ? 2 + (n % 3) : n % 2) }
+  const TN = TROP ? .2 : 1; for (let n = 0; n < 420 * TN; n++) { const x = -70 + rnd() * 140, dz = 8 + Math.pow(rnd(), 1.4) * 70, e = edgeNear(x, topNear(x)); if (pathDist(x, dz) < 2.5 || (Math.abs(x - JX) < 8 && dz < 14)) continue; tryPut(x, e + dz, landNear(x, dz), dz < 28 ? 2 + (n % 3) : n % 2) }
+  for (let n = 0; n < 520 * TN; n++) { const x = -70 + rnd() * 140, dz = 3 + Math.pow(rnd(), 1.3) * 100, e = edgeFar(x, topFar(x)); tryPut(x, e - dz, landFar(x, dz), dz < 12 && n % 3 ? 2 + (n % 3) : n % 2) }
   kinds.forEach(k => { if (!k.list.length) return; const m = new THREE.InstancedMesh(k.g, treeMat, k.list.length), o = new THREE.Object3D(); k.list.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.castShadow = true; m.receiveShadow = true; scene.add(m) });
+  }
 }
 // dry summer grass tufts on top of the rock and along the banks
 {
@@ -286,7 +318,7 @@ function paint(g, hex, vary = 0) { const c = CL(hex), P = g.attributes.position,
   for (let n = 0; n < 4200; n++) { const x = -40 + rnd() * 80, dz = .8 + rnd() * 22, e = edgeNear(x, topNear(x)); if (pathDist(x, dz) < .9) continue; if (dz < 4 && fbm(x * .3, 5) + dz * .15 < .7) continue; list.push([x, landNear(x, dz), e + dz]) }
   for (let n = 0; n < 1800; n++) { const x = -40 + rnd() * 80, dz = 1 + rnd() * 10, e = edgeFar(x, topFar(x)); list.push([x, landFar(x, dz), e - dz]) }
   const m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide }), list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.rotation.set((rnd() - .5) * .3, rnd() * TAU, 0); o.scale.setScalar(.45 + rnd() * .6); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(rnd() < .3 ? '#8e9a4e' : rnd() < .5 ? '#cdb27a' : '#b99a5e').multiplyScalar(.75 + rnd() * .35)) });
+  list.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.rotation.set((rnd() - .5) * .3, rnd() * TAU, 0); o.scale.setScalar(.45 + rnd() * .6); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const tc = LOOK.tufts || ['#8e9a4e', '#cdb27a', '#b99a5e']; m.setColorAt(i, c.set(rnd() < .3 ? tc[0] : rnd() < .5 ? tc[1] : tc[2]).multiplyScalar(.75 + rnd() * .35)) });
   m.receiveShadow = true; scene.add(m);
 }
 
@@ -433,15 +465,15 @@ const AU = {
 };
 // Crew lines. Rich's four jump lines are voiced (voice/rich_jump_*.mp3); the rest show as captions until they are voiced.
 const LINES = {
-  arrive: [['rich', "Kegger Rock. This is my river. Water's cold, so take a breath before you go.", ''], ['jessie', 'Fresh water, basalt, sunshine. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
+  arrive: [['rich', "Mountain water, straight off Mauna Kea. It's colder than you think, so breathe before you go.", ''], ['jessie', 'Fresh water, lava rock, rainforest. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
   heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…']],
   clean: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
   cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
   flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
-  head: [['rich', "Never head first in a river. You don't know what the winter moved down there."], ['gavin', 'Feet first in a river. That is an order.']],
+  head: [['rich', "Never head first in a river. You don't know what the last flood moved down there."], ['gavin', 'Feet first in a river. That is an order.']],
   clip: [['jason', 'Whoa! Push off the rock!'], ['rich', 'You gotta clear that ledge. Run it out.']],
   big: [['ipo', 'Five moves and still clean? Who are you?'], ['jessie', 'Somebody film that!']],
-  cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Snowmelt wakes you up. Woo!']],
+  cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Mauna Kea water wakes you up. Woo!']],
   swim: [['rich', 'Swim for the flat rock downstream. Let the current help you.']],
   swept: [['gavin', 'Current took you. Walk it back, soldier.']],
   done: [['rich', "That's enough for today. Ice your back, champ."]],
@@ -470,7 +502,8 @@ function pop(t, sub, col) { const d = document.createElement('div'); d.innerHTML
 function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') || 'null'); if (sv && sv.vib === false) return; navigator.vibrate && navigator.vibrate(p) } catch (e) { } }   // shared vibration setting
 
 /* title, picker, settings */
-$('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}. Summer swimming season.`;
+$('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
+{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.district} · Cliff jumping`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = 'center' }
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
@@ -623,8 +656,8 @@ $('bSwim').addEventListener('pointerdown', e => { e.preventDefault(); G.swimHold
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('bSwim').addEventListener(ev, () => { G.swimHold = false; $('bSwim').classList.remove('hot') }));
 $('bSkip').onclick = () => { if (G.hearts <= 0) return endSession(); AU.under(false); $('under').style.opacity = 0; shafts.visible = false; toReady() };
 $('bReplay').onclick = () => { if (!JREC.url) return; const v = $('rv'); v.src = JREC.url; $('sReplay').classList.add('on'); v.play().catch(() => { }) };
-$('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `kegger-rock-jump.${ext}`, { type: JREC.blob.type });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Kegger Rock jump' }); return } } catch (e) { }
+$('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `${SPOT.id}-jump.${ext}`, { type: JREC.blob.type });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: `${SPOT.name} jump` }); return } } catch (e) { }
   const a = document.createElement('a'); a.href = JREC.url; a.download = f.name; a.click() };
 
 function endSession() {

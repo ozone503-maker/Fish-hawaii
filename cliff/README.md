@@ -1,6 +1,6 @@
 # Cliff jumping
 
-`/cliff` on fishhawaii.space, its own page, not linked from the fishing games. First spot: Kegger Rock on the Molalla River, Oregon (the Ivor Davies Wayside rock, also called Party Rock).
+`/cliff` on fishhawaii.space, its own page, not linked from the fishing games. First spot: the Wailuku River in Hilo, Hawaiʻi Island. Art slots in `cliff/art/spots/wailuku/`.
 
 - `index.html`: page and controls. `game.js`: the game. `jumps.json`: one record per jump spot, same shape as the Fish Hawaii locations file.
 - Pick a spot with `?spot=<id>`. A new spot (a Hawaii cliff or waterfall) is a new record; set `look.falls` for a waterfall.
@@ -13,4 +13,4 @@ How it plays: hold to run, let go in the box to push off. In the air, chain move
 
 Keys on a computer: hold Space to run, 1 to 5 for poses, Q back flip, E front flip, R twist, L lock in.
 
-Unconfirmed: the 18 ft height (read off Jessie's photo) and 15 ft pool depth. See `check` in `jumps.json`.
+Placeholders: the 18 ft height and 15 ft pool depth. See `check` in `jumps.json`.

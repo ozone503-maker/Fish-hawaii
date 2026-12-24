@@ -1,55 +1,64 @@
 {
- "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
+ "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. More cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
  "spots": [
   {
-   "id": "kegger",
-   "name": "Kegger Rock",
-   "district": "Molalla River, Oregon",
+   "id": "wailuku",
+   "name": "Wailuku River",
+   "district": "Hilo, Hawaiʻi Island",
+   "region": "Hawaii",
+   "water": "fresh",
    "lat": null,
    "lon": null,
-   "coast": "columnar basalt ledge over a deep river pool, notch split in the top",
+   "coast": "basalt ledges over a deep, cold river pool in the Hilo rainforest",
    "modes": {
     "jump": {
-     "from": "lip of the basalt ledge, left of the notch",
+     "from": "lip of the basalt ledge",
      "heightFt": 18,
      "poolDepthFt": 15,
      "water": "river",
-     "climbOut": "swim across the current to the low rock shelf downstream, then walk the dirt path back up",
+     "climbOut": "swim with the current to the low rock shelf downstream, then the path back up",
      "climbSide": "downstream",
      "styles": [
       "pencil",
       "cannon",
       "flip"
      ],
-     "game": "/cliff?spot=kegger"
+     "game": "/cliff?spot=wailuku"
     }
    },
    "cond": {
-    "flowNote": "high and pushy in spring snowmelt, slow and clear by late summer",
+    "flowNote": "runs fast and brown after heavy rain upslope; clearer and calmer between storms",
     "current": [
-     0.2,
-     1.4
+     0.3,
+     1.0
     ],
     "waterTempF": [
-     52,
+     64,
      70
     ],
     "vis": [
-     2,
-     6
+     1,
+     5
     ]
    },
    "look": {
-    "rock": "#3a3631",
-    "rockLight": "#7a746a",
-    "grass": "#c9a45c",
-    "path": "#a68c62",
-    "water": "#4f9c84",
-    "waterDeep": "#11484a",
-    "trees": "cottonwood",
+    "rock": "#2e2c29",
+    "rockLight": "#6f6a62",
+    "grass": "#5f7f34",
+    "tufts": [
+     "#5f8a34",
+     "#7ea047",
+     "#9aab5a"
+    ],
+    "path": "#7d6a52",
+    "water": "#4a8f7a",
+    "waterDeep": "#0f3f3c",
+    "trees": "tropical",
     "sky": "summer",
     "riverWidthM": 22,
-    "falls": null
+    "falls": null,
+    "titleImage": "cliff/art/spots/wailuku/title.jpg",
+    "foliageImage": null
    },
    "crew": {
     "cast": [
@@ -63,11 +72,10 @@
     "guide": "rich"
    },
    "check": [
-    "Height: no public source gives it. 18 ft is read off Jessie's photo against the jumper.",
-    "Pool depth: not published. 15 ft is a placeholder.",
-    "Where on the Molalla it sits: not confirmed. icliffdive lists an unnamed Molalla jump near 45.1588, -122.5437; may or may not be this rock.",
-    "Climb-out route: assumed downstream shelf and the path on top seen in his photo.",
-    "Water 65 to 70 F at the warmest in summer (oregondiscovery.com); spring flows and winter floods move boulders and change depth each year."
+    "No specific jump spot named yet; the rock, pool and climb-out are a generic Wailuku-style river pool.",
+    "Height 18 ft and pool 15 ft are placeholders.",
+    "Water temperature range and current are estimates, not measured.",
+    "Art slots: cliff/art/spots/wailuku/ (see README there)."
    ]
   }
  ]
