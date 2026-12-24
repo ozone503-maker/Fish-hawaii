@@ -1,0 +1,95 @@
+{
+  "about": "Reef and fish profile for each dive spot in Fish Hawaii, from surveys and site reports. 'inGame' marks species the underwater engine can show today (it has a real photo for them). 'source' is the index of the source in that spot's sources list. 'check' notes what still needs a local check by Jessie. Built Dec 23 2026.",
+  "spots": {
+    "kalae": {
+      "title": "Ka Lae", "area": "South Point, Kaʻū", "modes": ["spear", "snorkel"],
+      "reef": { "profile": "Sea cliff into about 7 m of water, a bench in the surge, stepped black lava ledges with sand pockets, drop-off close to shore.", "bottom": "Black basalt ledges and boulders, sand pockets with black and olivine grains, sparse cauliflower and lobe coral heads.", "surge": "No beach: the swell rises and falls against the cliff.", "current": "Strong westward set off the point." },
+      "visibility_m": 30,
+      "species": [
+        { "id": "ulua", "haw": "Ulua", "eng": "Giant trevally", "sci": "Caranx ignobilis", "inGame": true, "zone": "drop-off", "time": "dawn, dusk, night", "abundance": "occasional", "source": 0 },
+        { "id": "omilu", "haw": "ʻŌmilu", "eng": "Bluefin trevally", "sci": "Caranx melampygus", "inGame": true, "zone": "ledges", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "uhu", "haw": "Uhu", "eng": "Redlip parrotfish", "sci": "Scarus rubroviolaceus", "inGame": true, "zone": "reef", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "kala", "haw": "Kala", "eng": "Bluespine unicornfish", "sci": "Naso unicornis", "inGame": true, "zone": "reef", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "nenue", "haw": "Nenue", "eng": "Lowfin chub", "sci": "Kyphosus spp.", "inGame": true, "zone": "surge", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "moi", "haw": "Moi", "eng": "Pacific threadfin", "sci": "Polydactylus sexfilis", "inGame": true, "zone": "surge, sand", "time": "dawn, dusk", "abundance": "occasional", "source": 0 },
+        { "id": "tako", "haw": "Heʻe", "eng": "Day octopus", "sci": "Octopus cyanea", "inGame": true, "zone": "reef", "time": "day", "abundance": "occasional", "source": 0 }
+      ],
+      "sources": [
+        { "title": "Jessie's own description of the Ka Lae ledges, Dec 21 to 22 2026 (no published reef survey for this stretch was found)", "url": null },
+        { "title": "DLNR DAR marine fish size and bag limits (HAR 13-95)", "url": "https://dlnr.hawaii.gov/dar/?p=115" }
+      ],
+      "check": "Species mix and abundance are from Jessie's fishing there, not a survey. Needs his pass."
+    },
+    "kealakekua": {
+      "title": "Kealakekua Bay", "area": "Kaʻawaloa, South Kona", "modes": ["snorkel"], "noTake": "Marine Life Conservation District",
+      "reef": { "profile": "Inshore: mostly rock with moderate coral, 1 to 8 m. Mid-reef: lobe coral (Porites lobata) with finger coral (P. compressa), 4 to 17 m. Outer reef: mainly finger coral, 11 to 25 m, then a steep wall.", "bottom": "Lava rock near shore, coral slope, white coral sand.", "coralCover": "27% (2003), 29% (2007), 23% (2011)", "surge": "Exposed to strong northwest and southwest swells.", "current": "Not perceptibly influenced by currents; trade winds blocked by the mountains." },
+      "visibility_m": 25,
+      "species": [
+        { "id": "kole", "haw": "Kole", "eng": "Goldring surgeonfish", "sci": "Ctenochaetus strigosus", "inGame": false, "zone": "all reef zones", "time": "day", "abundance": "dominant (at least 16% of fish counted in Kona habitats)", "source": 0 },
+        { "id": "hinalea_lauwili", "haw": "Hīnālea lauwili", "eng": "Saddle wrasse", "sci": "Thalassoma duperrey", "inGame": false, "zone": "all reef zones", "time": "day", "abundance": "top ten in every habitat", "source": 0 },
+        { "id": "laupala", "haw": "Lauʻīpala", "eng": "Yellow tang", "sci": "Zebrasoma flavescens", "inGame": false, "zone": "coral slope", "time": "day", "abundance": "common; West Hawaiʻi densities 14 to 26 per 100 m² in protected areas", "source": 1 },
+        { "id": "chromis", "haw": null, "eng": "Chromis damselfish", "sci": "Chromis spp.", "inGame": false, "zone": "above coral", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "uhu", "haw": "Uhu", "eng": "Parrotfish", "sci": "Scarus spp.", "inGame": true, "zone": "reef", "time": "day", "abundance": "common; herbivore biomass about twice as high in protected areas", "source": 1 },
+        { "id": "kala", "haw": "Kala", "eng": "Bluespine unicornfish", "sci": "Naso unicornis", "inGame": true, "zone": "reef", "time": "day", "abundance": "common", "source": 2 },
+        { "id": "humu", "haw": "Humuhumu ʻeleʻele", "eng": "Black triggerfish", "sci": "Melichthys niger", "inGame": true, "zone": "above the wall", "time": "day", "abundance": "common", "source": 2 },
+        { "id": "toau", "haw": "Toʻau", "eng": "Blacktail snapper", "sci": "Lutjanus fulvus", "inGame": true, "zone": "ledges", "time": "dusk, night", "abundance": "occasional", "source": 2 },
+        { "id": "weke", "haw": "Weke", "eng": "Yellowstripe goatfish", "sci": "Mulloidichthys flavolineatus", "inGame": true, "zone": "sand", "time": "rests by day, feeds at night", "abundance": "occasional", "source": 2 },
+        { "id": "omilu", "haw": "ʻŌmilu", "eng": "Bluefin trevally", "sci": "Caranx melampygus", "inGame": true, "zone": "reef edge", "time": "day", "abundance": "occasional", "source": 2 }
+      ],
+      "sources": [
+        { "title": "Kimmerer and Durbin 1975, The Potential for Additional Marine Conservation Districts on Oahu and Hawaii (DLNR)", "url": "https://dlnr.hawaii.gov/holomua/files/2023/09/Kimmerer-and-Durbin-1975-The-Potential-for-Additional-Marine-Conservation-Districts-on-Oahu-and-Hawaii.pdf" },
+        { "title": "NOAA 2013 West Hawaiʻi Monitoring Report (DLNR coral reefs)", "url": "https://dlnr.hawaii.gov/coralreefs/files/2014/12/NOAA-2013-West-HI-Monitoring-Report.pdf" },
+        { "title": "Common South Kona reef fish, not counted at this site in the sources above", "url": null }
+      ],
+      "check": "Spinner dolphins (naiʻa) rest in the bay by day; not in the game yet. Kole, saddle wrasse, yellow tang and chromis need photo art before they can swim."
+    },
+    "twostep": {
+      "title": "Two Step", "area": "Hōnaunau Bay, South Kona", "modes": ["snorkel"],
+      "reef": { "profile": "Reef within a few metres of shore. Inshore 1 to 7 m, mid-reef 3 to 16 m, outer reef 12 to 20 m; the seaward edge is never more than 300 m out.", "bottom": "Lava shelf entry, coral heads on the reef flat, more coral on the outer reef than mid-reef.", "surge": "Exposed to strong northwest and southwest swells.", "current": "Not perceptibly influenced by currents." },
+      "visibility_m": 41.5,
+      "species": [
+        { "id": "kole", "haw": "Kole", "eng": "Goldring surgeonfish", "sci": "Ctenochaetus strigosus", "inGame": false, "zone": "all reef zones", "time": "day", "abundance": "dominant in Kona habitats", "source": 0 },
+        { "id": "hinalea_lauwili", "haw": "Hīnālea lauwili", "eng": "Saddle wrasse", "sci": "Thalassoma duperrey", "inGame": false, "zone": "all reef zones", "time": "day", "abundance": "top ten in every habitat", "source": 0 },
+        { "id": "laupala", "haw": "Lauʻīpala", "eng": "Yellow tang", "sci": "Zebrasoma flavescens", "inGame": false, "zone": "reef", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "uhu", "haw": "Uhu", "eng": "Parrotfish", "sci": "Scarus spp.", "inGame": true, "zone": "reef", "time": "day", "abundance": "common", "source": 1 },
+        { "id": "kala", "haw": "Kala", "eng": "Bluespine unicornfish", "sci": "Naso unicornis", "inGame": true, "zone": "reef", "time": "day", "abundance": "common", "source": 1 },
+        { "id": "humu", "haw": "Humuhumu ʻeleʻele", "eng": "Black triggerfish", "sci": "Melichthys niger", "inGame": true, "zone": "outer reef", "time": "day", "abundance": "common", "source": 1 },
+        { "id": "nenue", "haw": "Nenue", "eng": "Lowfin chub", "sci": "Kyphosus spp.", "inGame": true, "zone": "shallows", "time": "day", "abundance": "common", "source": 1 }
+      ],
+      "sources": [
+        { "title": "Kimmerer and Durbin 1975 (Hōnaunau Bay section; more fish than Puakō in all zones, highest visibility of the Hawaiʻi sites)", "url": "https://dlnr.hawaii.gov/holomua/files/2023/09/Kimmerer-and-Durbin-1975-The-Potential-for-Additional-Marine-Conservation-Districts-on-Oahu-and-Hawaii.pdf" },
+        { "title": "Common South Kona reef fish, not counted at this site in the source above", "url": null }
+      ],
+      "check": "Whether spearfishing fits here is Jessie's call; the game keeps it camera only for now. Honu and spinner dolphins are seen here; not in the game yet."
+    },
+    "richardson": {
+      "title": "Richardson's", "area": "Leleiwi, Hilo", "modes": ["snorkel"],
+      "reef": { "profile": "A cove behind a rocky sea break. A shallow coral ridge 3 to 6 ft deep, deeper coral patches up to 15 ft on the shore side.", "bottom": "Lava boulders and rock, black lava sand mixed with green olivine, healthy coral on the central ridge.", "springs": "Cold freshwater springs meet the ocean here and mix with the warmer sea just offshore.", "surge": "Calm in summer, waves usually under 3 ft; winter surf can be high.", "current": "Close to zero inside the cove." },
+      "visibility_m": 15,
+      "species": [
+        { "id": "honu", "haw": "Honu", "eng": "Green sea turtle", "sci": "Chelonia mydas", "inGame": false, "zone": "cove", "time": "day", "abundance": "common", "source": 0 },
+        { "id": "laupala", "haw": "Lauʻīpala", "eng": "Yellow tang", "sci": "Zebrasoma flavescens", "inGame": false, "zone": "coral ridge", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "kala", "haw": "Kala", "eng": "Bluespine unicornfish", "sci": "Naso unicornis", "inGame": true, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "hinalea_lauwili", "haw": "Hīnālea lauwili", "eng": "Saddle wrasse", "sci": "Thalassoma duperrey", "inGame": false, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "hinalea_akilolo", "haw": null, "eng": "Yellowtail coris", "sci": "Coris gaimard", "inGame": false, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "bluestripe_butterfly", "haw": null, "eng": "Bluestripe butterflyfish", "sci": "Chaetodon fremblii", "inGame": false, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "fourspot_butterfly", "haw": null, "eng": "Fourspot butterflyfish", "sci": "Chaetodon quadrimaculatus", "inGame": false, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "rockmover", "haw": null, "eng": "Rockmover wrasse", "sci": "Novaculichthys taeniourus", "inGame": false, "zone": "rubble", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "guineafowl_puffer", "haw": null, "eng": "Guineafowl puffer", "sci": "Arothron meleagris", "inGame": false, "zone": "reef", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "spotted_moray", "haw": "Puhi", "eng": "Spotted moray", "sci": "Gymnothorax moringa", "inGame": false, "zone": "holes", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "zebra_moray", "haw": "Puhi", "eng": "Zebra moray", "sci": "Gymnomuraena zebra", "inGame": false, "zone": "holes", "time": "day", "abundance": "listed", "source": 0 },
+        { "id": "bigfin_squid", "haw": null, "eng": "Bigfin reef squid", "sci": "Sepioteuthis lessoniana", "inGame": false, "zone": "cove", "time": "day", "abundance": "occasional", "source": 0 },
+        { "id": "tako", "haw": "Heʻe", "eng": "Day octopus", "sci": "Octopus cyanea", "inGame": true, "zone": "reef", "time": "day", "abundance": "occasional", "source": 0 },
+        { "id": "akule", "haw": "Akule", "eng": "Bigeye scad", "sci": "Selar crumenophthalmus", "inGame": true, "zone": "sand, open water", "time": "schools by day", "abundance": "seasonal schools", "source": 2 },
+        { "id": "nenue", "haw": "Nenue", "eng": "Lowfin chub", "sci": "Kyphosus spp.", "inGame": true, "zone": "surge on the rocks", "time": "day", "abundance": "common", "source": 2 }
+      ],
+      "sources": [
+        { "title": "Snorkeling Report, Richardson Beach Park, Hilo", "url": "https://www.snorkeling-report.com/spot/snorkeling-richardson-beach-park-hilo/" },
+        { "title": "Love Big Island, Richardson's (springs, sand, current)", "url": "https://www.lovebigisland.com/big-island-beaches/richardsons/" },
+        { "title": "Local knowledge of Hilo Bay akule schools and nenue on the lava, not from a survey", "url": null }
+      ],
+      "check": "Akule and nenue here are from local knowledge; needs Jessie's pass. He has dived Hilo Bay; a Hilo Bay dive spot can be added from his notes."
+    }
+  },
+  "needsArt": ["kole", "laupala", "hinalea_lauwili", "manini", "honu", "naia"]
+}
