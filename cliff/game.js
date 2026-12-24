@@ -639,15 +639,20 @@ function entry() {
 }
 // three judges hold up cards: Ipo scores the entry, Erv the difficulty, Dinny the show (Dinny never talks, he holds up signs)
 function judge(r) {
-  const jit = () => (Math.random() - .5) * .5, c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
-  const trickN = clamp(r.tricks / 1500, 0, 1), diffN = clamp(r.diff / 5, 0, 1), varN = clamp((r.variety - 1) / 4, 0, 1), movN = clamp(r.n / 5, 0, 1);
-  const clean = r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best, except a cannonball
-  const ipo = flop ? 1 + Math.random() : 10 * (.35 * r.land + .25 * r.acc + .25 * (r.kind === 'cannon' ? .3 : clean) + .15 * trickN) + jit();
-  const erv = flop ? .5 + Math.random() : 10 * (.55 * diffN + .25 * r.land + .2 * varN) + jit();
-  const din = flop ? 1 + Math.random() * 2 : r.ranOff ? 1 + Math.random() : 10 * (.3 * r.edge + .15 * (r.power || 0) + .25 * r.land + .15 * (r.kind === 'cannon' ? 1 : clean) + .15 * movN) + jit();
+  // all three judge the whole jump on the same eight things; each has their own taste, so the cards differ
+  const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
+  const clean = r.kind === 'cannon' ? .3 : r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
+  const C = { tricks: clamp(r.tricks / 1500, 0, 1), combo: clamp((r.variety - 1) / 4, 0, 1) * .6 + clamp(r.n / 5, 0, 1) * .4, diff: clamp(r.diff / 5, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
+  const TASTE = {
+    ipo:   { tricks: .1, combo: .08, diff: .1, land: .2, entry: .22, splash: .2, edge: .05, power: .05 },   // loves a clean rip
+    erv:   { tricks: .2, combo: .12, diff: .26, land: .15, entry: .1, splash: .07, edge: .05, power: .05 },  // rewards hard tricks
+    dinny: { tricks: .12, combo: .16, diff: .08, land: .14, entry: .08, splash: .08, edge: .2, power: .14 }, // loves the edge and the show
+  };
+  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * v * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
+  const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   return [
-    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.kind === 'cannon' ? 'Safe bail out.' : say(ipo, r.splash != null && r.splash < .2 ? 'No splash at all!' : 'Clean entry.', 'Watch your line.', 'Too crooked.') },
+    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : say(ipo, r.splash != null && r.splash < .2 ? 'No splash at all!' : 'Beautiful.', 'Watch your line.', 'Too crooked.') },
     { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : say(erv, 'Hm. Acceptable.', 'Seen harder.', 'Do a trick.') },
     { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
   ];
