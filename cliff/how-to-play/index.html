@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to play · Big Island Cliff Jumping</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Short videos from the crew: running, leaping at the edge, tricks, landing inside 15 degrees, cannonballs and tubers, the judges, and the camera.">
+<style>
+:root{color-scheme:dark;--ink:#eaf6ff;--dim:#a9bfd2;--gold:#f4c44e}
+*{box-sizing:border-box}
+html,body{margin:0;background:linear-gradient(#1f6a52,#0d3a3c 40%,#061a1c);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100%}
+main{max-width:900px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h1{font-family:Georgia,serif;font-style:italic;font-weight:500;font-size:38px;margin:0}
+header a{margin-left:auto;padding:10px 16px;border-radius:10px;background:linear-gradient(135deg,#bff3dc,#69cfa5);color:#062b22;font-weight:700;text-decoration:none;white-space:nowrap}
+p.lead{color:var(--dim);margin:2px 0 18px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.t{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:#06182b;cursor:pointer;aspect-ratio:9/16;color:inherit;text-align:left}
+.t img{display:block;width:100%;height:100%;object-fit:cover}
+#pl{position:fixed;inset:0;background:rgba(1,10,12,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));z-index:5}
+#pl.on{display:flex}
+#pl video{max-width:100%;max-height:calc(100% - 64px);aspect-ratio:9/16;background:#000;border-radius:10px}
+#say{display:none;max-width:460px;width:100%;max-height:calc(100% - 64px);overflow:auto;background:#0c2a2c;border-radius:14px;padding:18px}
+#say img{width:110px;height:110px;border-radius:50%;object-fit:cover;object-position:top;display:block;margin:0 auto 10px;box-shadow:0 0 0 3px var(--gold)}
+#say h2{margin:0 0 4px;text-align:center;font-size:22px}#say small{display:block;text-align:center;color:var(--dim);margin-bottom:12px}
+#say p{margin:0 0 10px;line-height:1.45}
+#pl .row{display:flex;gap:10px}
+#pl button{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#164a46;color:var(--ink);font-weight:700;font-size:15px}
+</style></head>
+<body><main>
+<header><h1>How to play</h1><a href="/cliff/">Play cliff jumping</a></header>
+<p class="lead">Short videos from the crew. Tap one to watch.</p>
+<div class="grid" id="grid"></div>
+</main>
+<div id="pl"><video id="v" playsinline controls preload="none"></video><div id="say"><img id="sImg" alt=""><h2 id="sT"></h2><small>Video coming soon. Here's what the crew says:</small><div id="sTxt"></div></div><div class="row"><button id="prev">Back</button><button id="next">Next video</button><button id="x">Close</button></div></div>
+<script>
+// each video: file id, title, host, and the host's lines (shown as text until the video is in)
+const T=[
+ ['cliff-01-run','Tap to run','jason','Jason',['Tap to start running. The faster you tap, the faster you go.','Your speed at the edge is your jump power. Watch the bar fill as you run.','Stop tapping and you slow down, so keep it going all the way to the lip.']],
+ ['cliff-02-leap','Bend and leap at the edge','gavin','Gavin',['Press and hold to bend your knees. Let go to leap.','The closer to the edge you let go, the better. Start holding about half a second before the lip at full speed.','Let go too early and you come up short. Never let go and you run right off the edge for half points.']],
+ ['cliff-03-tricks','Tricks in the air','jessie','Jessie',['In the air, tap the move buttons: tuck, pike, starfish, knee grab, kick, back flip, front flip and twist.','Different moves score more. The same move again counts for less each time.','You only get so much spin from the push off. About two and a half flips and a twist from here, and only if you hold the tuck.']],
+ ['cliff-04-landing','Land it inside 15 degrees','rich','Rich',['Go in feet first or head first. Hit Feet first or Head first before the water to straighten out.','Within 15 degrees of straight up and down, head to feet, and it counts as landed.','Past 15 it doesn\u2019t count. The flatter you are, the worse it gets, and a real belly flop or back slap stings and costs you a heart.']],
+ ['cliff-05-cannonball','Cannonballs and tubers','4waze','4Waze',['Cannonball is the safe way in. Tuck any time and you go in fine.','Tubers and rafts float through the pool. Land a cannonball on one and it flips.','Flipping one pays Kudoken. A raft pays more than a tube, and a harder hit pays more.']],
+ ['cliff-06-judges','The judges and your score','ipo','Ipo',['Every jump gets seven scores out of ten, for a total out of seventy.','Two are automatic: difficulty and execution. Five come from the judges: Erv, Dinny, Dia, Buffbot Bro and ShockBot.','The more tricks you land before the water, the higher they go. Points turn into Kudoken when you finish for the day.']],
+ ['cliff-07-camera','Moving the camera','jason','Jason',['Drag to swing the camera a little either way. Pinch to zoom.','Double tap to put it back.','It stays out in front so you can always see the jumper, the edge and the pool.']],
+];
+const g=document.getElementById('grid'),pl=document.getElementById('pl'),v=document.getElementById('v'),say=document.getElementById('say');let cur=-1;
+const base='/cliff/how-to-play/video/';
+T.forEach(([id,t],i)=>{const b=document.createElement('button');b.className='t';b.setAttribute('aria-label','Play '+t);
+  const im=document.createElement('img');im.src=base+id+'.jpg';im.alt=t;im.loading='lazy';im.decoding='async';b.append(im);b.onclick=()=>play(i);g.append(b)});
+function showText(){const[id,t,host,name,lines]=T[cur];v.style.display='none';say.style.display='block';document.getElementById('sImg').src='/cliff/art/'+host+'.jpg';document.getElementById('sT').textContent=t;
+  const box=document.getElementById('sTxt');box.innerHTML='';lines.forEach(l=>{const p=document.createElement('p');p.textContent=name+': '+l;box.append(p)})}
+function play(i){cur=(i+T.length)%T.length;const[id]=T[cur];pl.classList.add('on');say.style.display='none';v.style.display='block';v.poster=base+id+'.jpg';v.onerror=showText;v.src=base+id+'.mp4';v.play().catch(()=>{})}
+function stop(){v.pause();v.removeAttribute('src');v.load();pl.classList.remove('on')}
+document.getElementById('x').onclick=stop;document.getElementById('next').onclick=()=>play(cur+1);document.getElementById('prev').onclick=()=>play(cur-1);
+v.onended=()=>{if(cur<T.length-1)play(cur+1)};
+addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+</script>
+</body></html>
