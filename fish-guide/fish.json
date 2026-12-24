@@ -1054,10 +1054,10 @@
   },
   {
    "id": "kajiki",
-   "haw": "Kajiki",
+   "haw": "Aʻu (kajiki)",
    "eng": "Pacific blue marlin",
    "sci": "Makaira nigricans",
-   "alt": "Aʻu in Hawaiian. Kajiki is the Japanese name used across Hawaiʻi.",
+   "alt": "Aʻu is the Hawaiian name for every marlin. Hawaiʻi fish markets call this one kajiki.",
    "photo": {
     "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Atlantic_blue_marlin.jpg/640px-Atlantic_blue_marlin.jpg",
     "full": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Atlantic_blue_marlin.jpg",
@@ -1122,10 +1122,10 @@
   },
   {
    "id": "nairagi",
-   "haw": "Nairagi",
+   "haw": "Aʻu (nairagi)",
    "eng": "Striped marlin",
    "sci": "Kajikia audax",
-   "alt": "Aʻu in Hawaiian. Nairagi is the Japanese name used across Hawaiʻi.",
+   "alt": "Aʻu is the Hawaiian name for every marlin. Hawaiʻi fish markets call this one nairagi.",
    "photo": {
     "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Stripe_marlin_right_off_the_coast_of_Carrillo.jpg/640px-Stripe_marlin_right_off_the_coast_of_Carrillo.jpg",
     "full": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Stripe_marlin_right_off_the_coast_of_Carrillo.jpg",
@@ -1134,7 +1134,7 @@
     "cut": false
    },
    "size": "Usually 40 to 100 lb off Hawaiʻi.",
-   "about": "Smaller and slimmer than kajiki, with a tall pointed first dorsal fin and bold pale blue stripes that stay on after death.",
+   "about": "Smaller and slimmer than the blue marlin, with a tall pointed first dorsal fin and bold pale blue stripes that stay on after death.",
    "where": "Offshore off Kona, more often in the cooler months.",
    "behavior": "Spends the day deeper and comes up near the surface at night. A big jumper when hooked.",
    "rule": "No state bag limit.",
