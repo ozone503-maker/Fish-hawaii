@@ -563,8 +563,9 @@ const MOVES = { tuck: { pts: 100, dur: .42, name: 'Tuck', diff: .3 }, pike: { pt
 const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
 const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
 const TEN = 10 * Math.PI / 180;           // within 10 degrees of straight up and down is a clean head or feet entry
+// a body only has so much spin in it: J.fb and J.tb are the flip and twist momentum left to spend after takeoff
 function airInit(vel, how) {
-  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
+  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.fb = 3.6; J.tb = 2.7; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
   G.phase = 'air'; panel('pAir'); $('combo').style.display = 'block'; comboShow(); AU.whoosh();
 }
 function leap() {
@@ -584,9 +585,9 @@ function move(m) {
   if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon) return;
   const b = document.querySelector(`#pad [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
   buzz(12); AU.whoosh(); const me = G.me;
-  if (m === 'back') { J.L = Math.max(-3.5, J.L - 3.0); J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
-  else if (m === 'front') { J.L = Math.min(3.8, J.L + 3.3); J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
-  else if (m === 'twist') { J.Lt = Math.min(4, J.Lt + 3.2); J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; me.setPose('lock', 18) }
+  if (m === 'back') { const a = Math.min(2.4, J.fb); J.fb -= a; J.L -= a; J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'front') { const a = Math.min(2.6, J.fb); J.fb -= a; J.L += a; J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'twist') { const a = Math.min(1.8, J.tb); J.tb -= a; J.Lt += a; J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; me.setPose('lock', 18) }
   else if (m === 'feet' || m === 'dive') { J.L *= .35; J.Lt *= .3; J.pose = m === 'feet' ? 'lock' : 'dive'; J.poseT = 0; J.poseName = null; me.setPose(J.pose, 20) }
   else if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; J.poseName = null; me.setPose('tuck', 20); pop('Cannonball!', 'Safe way in', '#ffd27a') }
   else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
@@ -645,13 +646,13 @@ function judge(r) {
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
   const clean = r.kind === 'cannon' ? .3 : r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
   const C = { tricks: clamp(r.tricks / 700, 0, 1), combo: clamp((r.variety - 1) / 3, 0, 1) * .6 + clamp(r.n / 4, 0, 1) * .4, diff: clamp(r.diff / 3, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
-  const COUNT = clamp(r.n / 8, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
+  const COUNT = clamp(r.n / 5, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
   const TASTE = {
     ipo:   { tricks: .1, combo: .08, diff: .1, land: .2, entry: .22, splash: .2, edge: .05, power: .05 },   // loves a clean rip
     erv:   { tricks: .2, combo: .12, diff: .26, land: .15, entry: .1, splash: .07, edge: .05, power: .05 },  // rewards hard tricks
     dinny: { tricks: .12, combo: .16, diff: .08, land: .14, entry: .08, splash: .08, edge: .2, power: .14 }, // loves the edge and the show
   };
-  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
+  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT * (.55 + .45 * r.land) + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
   const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
