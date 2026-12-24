@@ -1,6 +1,6 @@
 # How to play videos
 
-Ten 9:16 tutorials for the shore fishing game, played from Settings > How to play (art/tutorial/<id>.mp4, 720 x 1280 phone copies).
+Ten 9:16 tutorials for the shore fishing game, on their own page, fishhawaii.space/how-to-play (how-to-play/video/<id>.mp4, 720 x 1280 phone copies, with a poster frame each). The game only links to it from Settings, so nothing here loads with the game.
 
 Made Dec 24 2026 on the claude-cartoon engine (ozone503-maker/claude-cartoon): its engine/align.py times the captions to the voice, its engine/build.py sound effects (whoosh, ding, pop) make the mix, and Ipo and Dinny come from its art/ipo and art/dinny. The crew cards are art/fishermen. The pictures on the phone are real game screens.
 

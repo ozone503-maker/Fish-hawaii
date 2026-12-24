@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to play · Fish Hawaii</title>
+<meta name="description" content="Ten short videos from the Fish Hawaii crew: casting, bait, the bite, the fight, landing your fish, jumping off the cliff, Dinny's store and unlocking new spots.">
+<style>
+:root{color-scheme:dark;--ink:#eaf6ff;--dim:#a9bfd2;--gold:#f4c44e;--sun:#ff8a3d;--kdu:#1ec8ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:linear-gradient(#0d5a8a,#03306c 40%,#021626);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100%}
+main{max-width:900px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h1{font-family:Georgia,serif;font-style:italic;font-weight:500;font-size:40px;margin:0}
+header a{margin-left:auto;padding:10px 16px;border-radius:10px;background:linear-gradient(135deg,#f3c79a,#b8743f);color:#2a1406;font-weight:700;text-decoration:none;white-space:nowrap}
+p.lead{color:var(--dim);margin:2px 0 18px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.t{position:relative;border:0;padding:0;border-radius:12px;overflow:hidden;background:#06182b;cursor:pointer;aspect-ratio:9/16;color:inherit;text-align:left}
+.t img{display:block;width:100%;height:100%;object-fit:cover}
+.t span{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 10px;background:linear-gradient(transparent,rgba(2,12,28,.92));font-weight:700;font-size:15px;line-height:1.2}
+.t span b{display:block;color:var(--gold);font-size:12px;letter-spacing:.1em}
+.t i{position:absolute;left:50%;top:42%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(2,12,28,.6);box-shadow:0 0 0 2px var(--ink)}
+.t i::after{content:"";position:absolute;left:21px;top:16px;border-left:18px solid var(--ink);border-top:11px solid transparent;border-bottom:11px solid transparent}
+#pl{position:fixed;inset:0;background:rgba(1,8,18,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));z-index:5}
+#pl.on{display:flex}
+#pl video{max-width:100%;max-height:calc(100% - 64px);aspect-ratio:9/16;background:#000;border-radius:10px}
+#pl .row{display:flex;gap:10px}
+#pl button{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#123a5c;color:var(--ink);font-weight:700;font-size:15px}
+</style></head>
+<body><main>
+<header><h1>How to play</h1><a href="/">Play Fish Hawaii</a></header>
+<p class="lead">Ten short videos from the crew. Tap one to watch.</p>
+<div class="grid" id="grid"></div>
+</main>
+<div id="pl"><video id="v" playsinline controls preload="none"></video><div class="row"><button id="prev">Back</button><button id="next">Next video</button><button id="x">Close</button></div></div>
+<script>
+const T=[['tut-01-cast','How to cast'],['tut-02-bait','Bait and live bait'],['tut-03-bite','The bite'],['tut-04-fight','Drag and runs'],['tut-05-pump','Pump and turn its head'],['tut-06-mano','Manō, slack and shakes'],['tut-07-land','Landing your fish'],['tut-08-jump','Jump off the cliff'],['tut-09-store','Dinny’s store'],['tut-10-spots','Spots and Kudoken']];
+const g=document.getElementById('grid'),pl=document.getElementById('pl'),v=document.getElementById('v');let cur=-1;
+T.forEach(([id,t],i)=>{const b=document.createElement('button');b.className='t';b.setAttribute('aria-label','Play '+t);
+  const im=document.createElement('img');im.src='video/'+id+'.jpg';im.alt='';im.loading='lazy';im.decoding='async';
+  const s=document.createElement('span');const n=document.createElement('b');n.textContent='VIDEO '+(i+1);s.append(n,document.createTextNode(t));
+  b.append(im,document.createElement('i'),s);b.onclick=()=>play(i);g.append(b)});
+function play(i){cur=(i+T.length)%T.length;const[id]=T[cur];v.poster='video/'+id+'.jpg';v.src='video/'+id+'.mp4';pl.classList.add('on');v.play().catch(()=>{})}
+function stop(){v.pause();v.removeAttribute('src');v.load();pl.classList.remove('on')}
+document.getElementById('x').onclick=stop;document.getElementById('next').onclick=()=>play(cur+1);document.getElementById('prev').onclick=()=>play(cur-1);
+v.onended=()=>{if(cur<T.length-1)play(cur+1)};
+addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+</script>
+</body></html>
