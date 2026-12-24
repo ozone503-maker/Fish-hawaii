@@ -623,8 +623,8 @@ function entry() {
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
   const rip = (kind === 'dive' || kind === 'pencil') && err < TEN * .4 && (pose === 'lock' || pose === 'dive') && !messy;
   const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
-  const cards = judge({ kind, acc, err, land, tricks, diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble' });
-  const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 40) * (J.how === 'stumble' ? .5 : 1));
+  const cards = judge({ kind, acc, err, land, tricks, diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
+  const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
@@ -651,16 +651,21 @@ function judge(r) {
   const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * v * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
   const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
+  // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
+  const dif = 10 * (.45 * C.diff + .25 * clamp(r.halves / 6, 0, 1) + .15 * clamp((r.variety - 1) / 4, 0, 1) + .15 * clamp(r.n / 6, 0, 1)) * (r.ranOff ? .5 : 1);
+  const exe = flop ? Math.random() : 10 * (.3 * C.entry + .2 * C.splash + .25 * C.land + .1 * C.edge + .15 * (r.messy ? 0 : 1)) * (r.ranOff ? .5 : 1);
   return [
     { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : say(ipo, r.splash != null && r.splash < .2 ? 'No splash at all!' : 'Beautiful.', 'Watch your line.', 'Too crooked.') },
     { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : say(erv, 'Hm. Acceptable.', 'Seen harder.', 'Do a trick.') },
     { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
+    { id: 'diff', name: 'Difficulty', score: c10(dif), note: 'auto score', auto: true },
+    { id: 'exec', name: 'Execution', score: c10(exe), note: 'auto score', auto: true },
   ];
 }
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
-  r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; d.append(im, n, sc, t); el.append(d) });
-  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · judges ${r.total.toFixed(1)} / 30${r.tricks ? ` · tricks ${r.tricks}` : ''}`; el.append(tot);
+  r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = c.auto ? 'jc auto' : 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.total.toFixed(1)} / 50${r.tricks ? ` · tricks ${r.tricks}` : ''}`; el.append(tot);
   el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
