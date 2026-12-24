@@ -554,7 +554,7 @@ bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'p
 const MOVES = { tuck: { pts: 100, dur: .42, name: 'Tuck', diff: .3 }, pike: { pts: 150, dur: .42, name: 'Pike', diff: .5 }, spread: { pts: 120, dur: .38, name: 'Starfish', diff: .4 }, grab: { pts: 130, dur: .42, name: 'Knee grab', diff: .4 }, kick: { pts: 110, dur: .5, name: 'Bicycle kick', diff: .3 } };
 const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
 const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
-const TEN = 10 * Math.PI / 180;           // within 10 degrees of straight up and down is a clean head or feet entry
+const TEN = 15 * Math.PI / 180;           // within 15 degrees of straight up and down is a good head or feet entry (his call: the goal is not breaking your back)
 // a body only has so much spin in it: J.fb and J.tb are the flip and twist momentum left to spend after takeoff
 function airInit(vel, how) {
   J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.fb = 3.6; J.tb = 2.7; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
@@ -603,7 +603,7 @@ function airStep(dt) {
   if (P.y <= .55) entry();
 }
 function cameShort() { G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
-// how it went in: within 10 degrees of vertical is clean, tucked is always a cannonball, flat is a flop
+// how it went in: within 15 degrees of vertical is a good entry, tucked is always a cannonball, flat is a flop
 /* =================== TUBERS AND RAFTERS =================== */
 // river traffic floats through the pool; land a cannonball on one and it flips, riders dumped in laughing
 const FLOAT = (() => {
@@ -646,10 +646,10 @@ function entry() {
   const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, pose = J.pose, messy = J.poseT > 0 && J.poseName && !J.poseScored;
   let kind, verdict, landMult, land;
   if (pose === 'tuck') { kind = 'cannon'; verdict = 'Cannonball'; landMult = .6; land = .35 }
-  else if (err <= TEN) { kind = headDown ? 'dive' : 'pencil'; verdict = headDown ? (err < TEN * .4 && pose === 'dive' ? 'Rip dive!' : 'Clean dive') : (err < TEN * .4 && pose === 'lock' ? 'Rip! Pencil' : 'Clean pencil'); landMult = headDown ? 1.3 : 1.15; land = headDown ? 1 : .85; if (err < TEN * .4 && (pose === 'lock' || pose === 'dive')) landMult *= 1.3; if (messy || pose === 'spread' || pose === 'kick' || pose === 'grab') { landMult *= .6; land *= .7; verdict += ', arms slapped' } }
-  else if (err <= 50 * Math.PI / 180) { kind = 'sloppy'; verdict = headDown ? 'Crooked dive' : 'Crooked entry'; landMult = .5; land = .25 }
+  else if (err <= TEN) { kind = headDown ? 'dive' : 'pencil'; verdict = headDown ? (err < TEN * .4 && pose === 'dive' ? 'Rip dive!' : 'Clean dive') : (err < TEN * .4 && pose === 'lock' ? 'Rip! Pencil' : 'Clean pencil'); landMult = headDown ? 1.3 : 1.15; land = 1; if (err < TEN * .4 && (pose === 'lock' || pose === 'dive')) landMult *= 1.3; if (messy || pose === 'spread' || pose === 'kick' || pose === 'grab') { landMult *= .6; land *= .7; verdict += ', arms slapped' } }
+  else if (err <= 50 * Math.PI / 180) { kind = 'sloppy'; verdict = headDown ? 'Crooked dive' : 'Crooked entry'; landMult = .7; land = .55 }
   else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; landMult = 0; land = 0 }
-  const acc = kind === 'flop' ? 0 : kind === 'cannon' ? .5 : clamp(1 - err / (50 * Math.PI / 180), 0, 1);
+  const acc = kind === 'flop' ? 0 : kind === 'cannon' ? .6 : err <= TEN ? 1 : clamp(1 - (err - TEN) / (35 * Math.PI / 180), 0, 1) * .8;
   const vm = 1 + .25 * Math.max(0, J.kinds.size - 1), tricks = Math.round(J.raw * vm * landMult);
   J.st = 'splash'; J.t = 0; G.phase = 'splash'; panel(null); $('combo').style.display = 'none';
   // the hit: how fast and how flat decides the splash, the sound and the shake
@@ -679,7 +679,7 @@ function entry() {
 function judge(r) {
   // all three judge the whole jump on the same eight things; each has their own taste, so the cards differ
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
-  const clean = r.kind === 'cannon' ? .3 : r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
+  const clean = r.kind === 'cannon' ? .5 : r.splash == null ? r.acc : r.kind === 'pencil' || r.kind === 'dive' ? Math.max(.85, clamp(1 - (r.splash - .12) / 1.6, 0, 1)) : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
   const C = { tricks: clamp(r.tricks / 700, 0, 1), combo: clamp((r.variety - 1) / 3, 0, 1) * .6 + clamp(r.n / 4, 0, 1) * .4, diff: clamp(r.diff / 3, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
   const COUNT = clamp(r.n / 5, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
   const TASTE = {
