@@ -108,7 +108,7 @@ Goal: make this the best fishing game ever made.
 
 (Add new sections below or create sibling files such as `muse.md`, `claude.md`, etc.)
 
-- [Claude audit, Wed night Dec 23 2026](wed%20night%20fish%20hawaii%20claude%20audit.md): the brief's tests, seven bugs with tested fixes, unlock and gear tables.
+- [Claude audit, Wed night Dec 23 2026](wed%20night%20fish%20hawaii%20claude%20audit.md): the brief's tests, seven bugs (fixes tested for the first three), unlock and gear tables.
 - Muse playtest notes (22 Dec 2026) are already in the main [README.md](../../README.md).
 - [wed evening fish hawaii bot audit brief.md](../wed%20evening%20fish%20hawaii%20bot%20audit%20brief.md) is the original test brief.
 
