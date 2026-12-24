@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cliff
+
+Sitemap: https://fishhawaii.space/sitemap.xml

@@ -1,19 +1,23 @@
 // Fish Hawaii fight math, as a plain module with no 3D or screen code.
-// It is the shore game's fightStep (part3.js) with the drawing, sounds and vibration taken out,
+// It is the shore game fight with the drawing, sounds and vibration left to the page,
 // so a test run fights a fish exactly the way the game does. Used by /api/fish-test (api/fish-test.mjs).
-// Keep it in step with part3.js: change the fight there and here together.
+// The game page builds this file into itself (build.sh), so this is the one place the fight lives.
 
 export const CATALOG = [
-  { id: 'stock', cat: 'rod', name: 'Stock surf rod', price: 0, maxDrag: 12, shock: 1, cast: 1, lift: 1 },
-  { id: 'ulua', cat: 'rod', name: '12 ft ulua pole', price: 250, maxDrag: 18, shock: .82, cast: 1.15, lift: 1.25 },
-  { id: 'bigame', cat: 'rod', name: 'Kaʻū big game pole', price: 750, maxDrag: 26, shock: .68, cast: 1.1, lift: 1.55 },
-  { id: 'spin5', cat: 'reel', name: 'Stock spinning reel', price: 0, mpt: 1, maxDrag: 11, smooth: .7, cap: 250 },
-  { id: 'spin8', cat: 'reel', name: 'Saltwater spinner 8000', price: 300, mpt: 1.3, maxDrag: 17, smooth: .85, cap: 320 },
-  { id: 'conv', cat: 'reel', name: 'Conventional big game reel', price: 900, mpt: 1.6, maxDrag: 26, smooth: .95, cap: 420 },
-  { id: 'mono80', cat: 'line', name: '80 lb mono', price: 0, lb: 80, kg: 36, shock: .85, cast: 1, cap: 1, abr: 1 },
-  { id: 'mono100', cat: 'line', name: '100 lb mono', price: 120, lb: 100, kg: 45, shock: .85, cast: .94, cap: .85, abr: .9 },
-  { id: 'braid80', cat: 'line', name: '80 lb braid', price: 180, lb: 80, kg: 36, shock: 1.15, cast: 1.12, cap: 1.6, abr: 1.6 },
-  { id: 'braid130', cat: 'line', name: '130 lb braid', price: 450, lb: 130, kg: 59, shock: 1.15, cast: 1.06, cap: 1.3, abr: 1.5 },
+  // rods: how hard you can lean (max drag), how much the blank soaks up surges (shock), casting distance and lifting power
+  { id: 'stock', game: 'fish', cat: 'rod', name: 'Stock surf rod', price: 0, maxDrag: 12, shock: 1, cast: 1, lift: 1, note: '10 ft, medium power' },
+  { id: 'ulua', game: 'fish', cat: 'rod', name: '12 ft ulua pole', price: 250, maxDrag: 18, shock: .82, cast: 1.15, lift: 1.25, note: 'long and stiff, casts past the whitewater' },
+  { id: 'bigame', game: 'fish', cat: 'rod', name: 'Kaʻū big game pole', price: 750, maxDrag: 26, shock: .68, cast: 1.1, lift: 1.55, note: 'heavy blank that turns big ulua' },
+  // reels: line per crank turn (a real 5000 spinner takes up about 0.9 to 1 m a turn, an 8000 about 1.1 to 1.2 m, a big conventional about 1 m with far more cranking power),
+  // the most drag it can hold, how smooth that drag is, how much line it holds, and wind: how much a pulling fish slows your cranking (lower is stronger)
+  { id: 'spin5', game: 'fish', cat: 'reel', name: 'Stock spinning reel', price: 0, mpt: 1, maxDrag: 11, smooth: .7, cap: 250, wind: .5, note: '5000 size' },
+  { id: 'spin8', game: 'fish', cat: 'reel', name: 'Saltwater spinner 8000', price: 300, mpt: 1.15, maxDrag: 17, smooth: .85, cap: 320, wind: .42, note: 'sealed, faster pickup' },
+  { id: 'conv', game: 'fish', cat: 'reel', name: 'Conventional big game reel', price: 900, mpt: 1.05, maxDrag: 26, smooth: .95, cap: 420, wind: .28, note: 'lever drag, cranks hard under load' },
+  // line: breaking strength, stretch (mono soaks up shock, braid feels everything), cast distance, spool space, and how fast lava cuts it
+  { id: 'mono80', game: 'fish', cat: 'line', name: '80 lb mono', price: 0, lb: 80, kg: 36, shock: .85, cast: 1, cap: 1, abr: 1, note: 'stretchy, tough on lava' },
+  { id: 'mono100', game: 'fish', cat: 'line', name: '100 lb mono', price: 120, lb: 100, kg: 45, shock: .85, cast: .94, cap: .95, abr: .9, note: 'thicker, shorter casts' },
+  { id: 'braid80', game: 'fish', cat: 'line', name: '80 lb braid', price: 180, lb: 80, kg: 36, shock: 1, cast: 1.12, cap: 1.6, abr: 1.6, note: 'no stretch, long casts, cuts on lava' },
+  { id: 'braid130', game: 'fish', cat: 'line', name: '130 lb braid', price: 450, lb: 130, kg: 59, shock: 1, cast: 1.06, cap: 1.3, abr: 1.5, note: 'for the biggest ulua' },
 ];
 export const PAYOUT = { perLb: 1, trophy: 25, prized: 500 };
 export const lbOf = kg => kg * 2.20462;
@@ -24,7 +28,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export function rigOf(rodId = 'stock', reelId = 'spin5', lineId = 'mono80') {
   const by = (c, id) => CATALOG.find(i => i.cat === c && i.id === id) || CATALOG.find(i => i.cat === c && i.price === 0);
   const r = by('rod', rodId), re = by('reel', reelId), l = by('line', lineId);
-  return { rod: r.id, reel: re.id, line: l.id, breakKg: l.kg, lb: l.lb, maxDrag: Math.min(r.maxDrag, re.maxDrag, Math.round(l.kg * .9)), shock: r.shock * l.shock * (1.6 - re.smooth), mpt: re.mpt, cap: Math.round(re.cap * l.cap), cast: r.cast * l.cast, lift: r.lift, abr: l.abr };
+  return { rod: r.id, reel: re.id, line: l.id, breakKg: l.kg, lb: l.lb, maxDrag: Math.min(r.maxDrag, re.maxDrag, Math.round(l.kg * .9)), shock: r.shock * l.shock * (1.6 - re.smooth), mpt: re.mpt, wind: re.wind ?? .5, cap: Math.round(re.cap * l.cap), cast: r.cast * l.cast, lift: r.lift, abr: l.abr };
 }
 
 // how big the fish that bit is, same as rollSize() in the game
@@ -48,15 +52,17 @@ export function newFight(f, size, { dist, depth }) {
 export function fightTick(F, c, R, dt, rnd) {
   const f = F.f, L = R.breakKg, ev = [];
   F.t += dt;
-  if (c.pump && !(F.jumping > 0)) { F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift); ev.push('pump') }
+  // a pump is a slow lift and wind: a full one needs about 1.4 s since the last, and lifting against a running fish gains little
+  if (c.pump && !(F.jumping > 0)) { const k = Math.min(1, (F.t - (F.lastPump ?? -9)) / 1.4) * (F.run ? .25 : 1); F.lastPump = F.t; F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift * k); ev.push('pump') }
   if (!F.run && !(F.jumping > 0) && rnd() < dt * (.12 + .38 * F.stam) * (f.beh === 'run' ? 1.6 : 1) * (f.big ? 1.2 : 1)) {
     F.run = true; F.runT = 1 + rnd() * (2 + 3 * F.stam) * (F.kg > 8 ? 1.5 : 1); F.runMul = 1.6 + rnd() * .6 * F.stam + .2; F.latV = (rnd() < .5 ? -1 : 1) * (.18 + .3 * rnd()); F.spike = .25; ev.push('run');
     if (f.jump && rnd() < f.jump * 2 && F.stam > .25) { F.jumping = 1.3; ev.push('jump') }
   }
   if (F.run) { F.runT -= dt; if (F.runT <= 0) { F.run = false; F.latV *= .3 } }
-  if (rnd() < dt * .45) F.spike = .15;
+  if (rnd() < dt * .45) { F.spike = .15; ev.push('spike') }
   if (!F.run && !(F.jumping > 0) && (F.shakeT || 0) <= 0 && rnd() < dt * (.18 + .4 * F.stam)) { F.shakeT = .5 + rnd() * .5; F.spike = Math.max(F.spike, .12); ev.push('shake') }
   if (F.shakeT > 0) F.shakeT -= dt;
+  if (F.shakeT > 0 && c.reel && F.kg < 3 && rnd() < dt * .06) return { tens: 0, slip: 0, force: 0, events: ev, outcome: 'shook' };
   const side = c.side || 0; F.latV = (F.latV || 0) + side * dt * (.55 + .4 * (1 - F.stam)) * R.lift;
   if (Math.abs(side) > .35 && F.latV * side > 0 && (F.turnSign || 0) !== Math.sign(side) && Math.abs(F.latV) > .05) { F.turnSign = Math.sign(side); if (F.run) F.runT *= .5; F.stam = Math.max(0, F.stam - .03); ev.push('turned') }
   F.latV *= Math.exp(-dt * (F.run ? .2 : .7)); F.lat += F.latV * dt + (rnd() - .5) * dt * .15; if (Math.abs(F.lat) > 1.1) { F.lat = Math.sign(F.lat) * 1.1; F.latV *= -.4 }
@@ -67,10 +73,10 @@ export function fightTick(F, c, R, dt, rnd) {
   const k1 = Math.min(c.reelK || 0, 1); if (F.pump > 0) F.pump -= dt;
   const tIn = Math.max(0, c.turnsIn || 0);
   const want = force + (F.pump > 0 ? F.base * .3 : 0) + (c.reel ? .12 * F.base * k1 : 0);
-  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1); F.dist += slip * dt; tens = c.drag + (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0) }
-  else { tens = want; if (tIn > 0) F.dist -= R.mpt * tIn * (1 - .5 * force / Math.max(c.drag, 1)) }
+  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1); F.dist += slip * dt; const extra = (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0); tens = c.drag + Math.min(extra, c.drag * (c.reel ? 3 : 1.1)) }
+  else { tens = want; if (tIn > 0) F.dist -= (c.mpt || R.mpt) * tIn * (1 - R.wind * force / Math.max(c.drag, 1)) }
   if (F.spike > 0) { F.spike -= dt; if (!slip) tens = Math.min(c.drag, tens * 1.3) }
-  if (c.out) { F.dist += R.mpt * Math.max(0, c.turnsOut || 0); tens *= .35 }
+  if (c.out) { F.dist += (c.mpt || R.mpt) * Math.max(0, c.turnsOut || 0); tens *= .35 }
   F.dist = Math.max(1.5, F.dist);
   if (F.jumping > 0) { F.jumping -= dt; tens = c.reel ? Math.max(tens * 2.1, c.drag * 1.6) : tens * .3; if (c.reel) { F.jbad = (F.jbad || 0) + dt; if (F.jbad > .85 && rnd() < .3) return { tens, slip, force, events: ev, outcome: 'thrown' } } } else F.jbad = 0;
   F.wear = clamp((F.wear || 0) + dt * (Math.max(0, tens / L - .8) * 3.5 - .04), 0, 1.2);
@@ -78,13 +84,15 @@ export function fightTick(F, c, R, dt, rnd) {
   F.stam = clamp(F.stam - tens * sideBonus * dt / (F.kg * 20 + 20) + (tens < force * .3 ? dt * .02 : 0), 0, 1);
   // where the fish is: depth and distance out along the water
   const tipH = c.tipH; let dTarget = f.beh === 'rocks' || f.beh === 'deep' ? (F.run ? c.bottom * .95 : c.bottom * .6 * F.stam) : Math.max(0, c.hookDepth * F.stam * .7);
-  if (F.stam < .28) dTarget = 0; F.depth = lerp(F.depth, clamp(dTarget, 0, Math.max(0, F.dist - tipH * .6)), dt * .6);
+  // a tired fish comes up, except an ulua that bolts for the ledge on a last run when it sees the cliff
+  const rocky = f.beh === 'rocks' || (f.beh === 'deep' && F.kg > 15);
+  if (F.stam < .28 && !(F.run && rocky && F.h < 38)) dTarget = 0; F.depth = lerp(F.depth, clamp(dTarget, 0, Math.max(0, F.dist - tipH * .6)), dt * .6);
   const h = Math.sqrt(Math.max(0, F.dist * F.dist - (tipH + F.depth) ** 2)); F.h = h;
   F.lat += (rnd() - .5) * dt * .3; F.lat = clamp(F.lat, -1.1, 1.1);
-  // hazards
-  if (!c.inCanoe && (f.beh === 'rocks' || (f.beh === 'deep' && F.kg > 15)) && h < 38 && F.depth > 4) { F.rock += dt * (tens < c.drag * .5 ? .26 * R.abr : -.35) * (F.run ? 1.5 : 1); F.rock = clamp(F.rock, 0, 1.05) } else F.rock = Math.max(0, F.rock - dt * .3);
-  if (tens < 1.1 && F.jumping <= 0) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
-  if (F.kg > 6 && F.t > 35 && F.shark < 0 && !F.sharkDone && rnd() < dt * .012) { F.shark = 15; F.sharkDone = 1; ev.push('shark') }
+  // hazards. Lava: near the ledge, a fish that is taking line or pulling against a slack line reaches the rocks. Turning its head saves you.
+  if (!c.inCanoe && rocky && h < 38 && F.depth > 4) { F.rock += dt * ((slip > 0 || tens < force * .5) && Math.abs(side) < .35 ? .26 * R.abr : -.35) * (F.run ? 1.5 : 1); F.rock = clamp(F.rock, 0, 1.05) } else F.rock = Math.max(0, F.rock - dt * .3);
+  if (tens < Math.min(1.1, F.base * .15) && F.jumping <= 0) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
+  if (F.kg > 8 && F.t > 35 && F.shark < 0 && !F.sharkDone && (F.depth < 3 || F.stam < .45) && rnd() < dt * .004) { F.shark = 20; F.sharkDone = 1; ev.push('shark') }
   if (F.shark > 0) { F.shark -= dt; if (F.shark <= 0) return { tens, slip, force, events: ev, outcome: 'shark' } }
   let outcome = null;
   if (tens >= L || F.wear >= 1) outcome = 'snap';
@@ -102,12 +110,12 @@ export function rng(seed) { let a = (seed >>> 0) || 1; return () => { a |= 0; a 
 
 // how a test angler plays. These stand in for a person's thumb on the crank and the phone in their hand.
 export const STYLES = {
-  smart: 'drag at a third of the line, cranks between runs, stops while it runs or jumps, pumps when it stalls, steers its head against each run',
+  smart: 'drag at a third of the line, cranks between runs, stops while it runs, jumps or shakes its head, pumps when it stalls, steers its head against each run',
   cranker: 'cranks nonstop, never steers, never pumps: the mistake a new player makes',
   gentle: 'light drag at a fifth of the line, cranks only when the fish rests, no pumping',
   heavy: 'drag maxed out, cranks through everything except jumps, pumps often',
 };
-const MSG = { snap: 'line snapped', cut: 'cut off on the lava', pulled: 'hook pulled on slack line', spooled: 'spooled, it took all the line', thrown: 'threw the hook on a jump', shark: 'a manō took it', near: 'landed', timeout: 'still fighting after the time limit' };
+const MSG = { snap: 'line snapped', cut: 'cut off on the lava', pulled: 'hook pulled on slack line', spooled: 'spooled, it took all the line', thrown: 'threw the hook on a jump', shook: 'shook the hook on a head shake', shark: 'a manō took it', near: 'landed', timeout: 'still fighting after the time limit' };
 
 function setDrag(style, R, dragLb) {
   if (dragLb) return clamp(dragLb / 2.20462, 4, R.maxDrag);
@@ -130,7 +138,7 @@ export function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb,
     if (style === 'cranker') reel = true;
     else if (style === 'heavy') reel = !(F.jumping > 0);
     else if (style === 'gentle') reel = resting && !(F.shakeT > 0);
-    else reel = resting && F.wear < .4;
+    else reel = resting && F.wear < .4 && !(F.shakeT > 0);
     if (style === 'smart' && F.run && Math.abs(F.latV) > .08) side = -Math.sign(F.latV);
     pumpCd -= dt;
     if ((style === 'smart' || style === 'heavy') && resting && pumpCd <= 0) { pump = true; pumpCd = style === 'heavy' ? 1.6 : 2.6 }

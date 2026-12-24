@@ -34,4 +34,4 @@ Each style stands in for a player's thumb and phone:
 - gentle: light drag, cranks only when the fish rests
 - heavy: drag maxed out, cranks through everything but jumps
 
-What it leaves out: casting and the wait for a bite, and the gaff at the foot of the cliff (a fish that reaches the cliff counts as landed). Rod tip heights per spot are rounded estimates. The game page doesn't use this file yet; the next game push switches it over, so until then a fight change has to go into both.
+What it leaves out: casting and the wait for a bite, and the gaff at the foot of the cliff (a fish that reaches the cliff counts as landed). Rod tip heights per spot are rounded estimates. The game page builds this same file into itself, so a change here changes the game and the tester together.

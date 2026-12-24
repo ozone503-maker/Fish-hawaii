@@ -53,7 +53,7 @@ function batch(q, style, seed) {
 function summary(b) {
   const F = b.fights, n = F.length, L = F.filter(f => f.landed);
   const by = k => F.filter(f => f.outcome === k).length;
-  const s = { fights: n, landedPct: pct(L.length, n), snappedPct: pct(by('snap'), n), cutOnLavaPct: pct(by('cut'), n), hookPulledPct: pct(by('pulled'), n), thrownOnJumpPct: pct(by('thrown'), n), spooledPct: pct(by('spooled'), n), sharkPct: pct(by('shark'), n), timedOutPct: pct(by('timeout'), n),
+  const s = { fights: n, landedPct: pct(L.length, n), snappedPct: pct(by('snap'), n), cutOnLavaPct: pct(by('cut'), n), hookPulledPct: pct(by('pulled'), n), shookOffPct: pct(by('shook'), n), thrownOnJumpPct: pct(by('thrown'), n), spooledPct: pct(by('spooled'), n), sharkPct: pct(by('shark'), n), timedOutPct: pct(by('timeout'), n),
     avgSeconds: +avg(F.map(f => f.seconds)).toFixed(1), avgSecondsLanded: +avg(L.map(f => f.seconds)).toFixed(1), avgLbLanded: +avg(L.map(f => f.lb)).toFixed(1), biggestLb: Math.max(0, ...L.map(f => f.lb)), trophies: L.filter(f => f.trophy).length, prized: L.filter(f => f.prized).length,
     avgPeakStrainPct: Math.round(avg(F.map(f => f.peakStrainPct))), avgLineTakenM: Math.round(avg(F.map(f => f.lineTakenM))), kduTotal: L.reduce((a, f) => a + f.kdu, 0), kduPerFight: +(L.reduce((a, f) => a + f.kdu, 0) / Math.max(n, 1)).toFixed(1) };
   const perFish = {};
@@ -65,7 +65,7 @@ function summary(b) {
 function text(b, s) {
   const u = b.setup, lines = [];
   lines.push(`Setup: ${u.spot}, fish ${u.fish}, bait ${u.bait}, ${u.depth} (${u.depthM} m), cast ${u.castM} m, ${u.tod}. Rig ${u.rod} + ${u.reel} + ${u.line} (${u.lineLb} lb, drag up to ${u.maxDragLb} lb). Style ${u.style}. Seed ${u.seed}.`);
-  lines.push(`${s.fights} fights: landed ${s.landedPct}%, snapped ${s.snappedPct}%, cut on lava ${s.cutOnLavaPct}%, hook pulled ${s.hookPulledPct}%, thrown on a jump ${s.thrownOnJumpPct}%, spooled ${s.spooledPct}%, manō ${s.sharkPct}%, still fighting at 10 min ${s.timedOutPct}%.`);
+  lines.push(`${s.fights} fights: landed ${s.landedPct}%, snapped ${s.snappedPct}%, cut on lava ${s.cutOnLavaPct}%, hook pulled ${s.hookPulledPct}%, shook off ${s.shookOffPct}%, thrown on a jump ${s.thrownOnJumpPct}%, spooled ${s.spooledPct}%, manō ${s.sharkPct}%, still fighting at 10 min ${s.timedOutPct}%.`);
   lines.push(`Time: ${s.avgSeconds} s a fight on average, ${s.avgSecondsLanded} s for the ones landed. Peak line strain ${s.avgPeakStrainPct}% on average. Line the fish took: ${s.avgLineTakenM} m on average.`);
   lines.push(`Landed fish average ${s.avgLbLanded} lb, biggest ${s.biggestLb} lb, ${s.trophies} trophy, ${s.prized} prized. Kudoken: ${s.kduTotal} KDU in total, ${s.kduPerFight} per fight.`);
   lines.push('By fish: ' + Object.entries(s.perFish).map(([k, p]) => `${k} ${p.fights} fights, ${p.landedPct}% landed, ${p.avgLbLanded} lb avg`).join('; ') + '.');
