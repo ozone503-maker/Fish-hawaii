@@ -47,6 +47,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .big .pw{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}
 .big span{position:relative}
 .kduL{font-size:10px;font-weight:700;opacity:.8;margin-left:3px;letter-spacing:.04em}
+.tuts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tuts button{min-height:44px;font-size:14px;text-align:left;padding:6px 10px;display:flex;align-items:center;gap:6px}.tuts button b{color:var(--gold);font-weight:800}
 .ghost{min-height:44px;padding:0 14px;clip-path:var(--bev6);background:rgba(255,255,255,.1);font-weight:600;font-size:15px}
 .stat{font-size:15px;color:var(--dim);margin:2px 2px 8px}
 .stat b{color:var(--ink)}
@@ -224,6 +225,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
   <h4>Vibration</h4><div class="seg" id="vibs"></div><h4>Phone motion</h4><div class="seg" id="mots"></div><p class="fact" id="motStat" style="margin:6px 0 0;color:var(--dim);font-size:13px"></p>
   <h4>Fishing spot</h4><button class="ghost" id="bSpots" style="width:100%">Change spot</button>
   <h4>Fisherman</h4><button class="ghost" id="bWho" style="width:100%">Change fisherman</button>
+  <h4>How to play</h4><div class="tuts" id="tuts"></div>
   <h4>More Fish Hawaii</h4><div class="row" style="flex-wrap:wrap;gap:8px;margin:0"><a class="ghost" href="/fish-guide/" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Fish guide</a><a class="ghost" href="/spearfishing" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Spearfishing</a><a class="ghost" href="/deep-sea" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:inherit">Deep sea</a></div>
   <div id="testBox"><h4>Testing: open all spots</h4><div class="seg" id="allsp"></div><p class="fact" style="margin:6px 0 0;color:var(--dim);font-size:13px">Shows only with ?test=1 in the address.</p></div>
   <p class="fact" style="margin-top:14px;color:var(--dim)">Drag on the scene to look around. Double tap to recentre. Your line rating shows in the store, so keep drag near a third of it.</p>
@@ -1939,7 +1941,7 @@ $('tsnd').addEventListener('click',e=>{e.stopPropagation();const v=$('tvid'),b=$
   if(live){SAVE.snd=true;persist()}AU.on=live;if(live){AU.init();AU.ctx?.resume?.()}if(v){v.muted=!live;if(live){v.removeAttribute('muted');v.volume=1;v.play().catch(()=>{})}}});
 function startGame(){if(G.phase!=='title')return;$('title').style.display='none';const tv=$('tvid');if(tv){tv.pause()}if(SAVE.arrive&&SAVE.angler&&ANGLERS.some(x=>x.id===SAVE.angler))G.picked=true;if(!G.picked){buildPick();$('pick').style.display='flex';return}AU.on=SAVE.snd;AU.init();AU.ctx?.resume?.();MUS.init(AU.ctx);VO.init(AU.ctx);VO.sess0=U.time.value;toReady();const opener=()=>setTimeout(()=>VO.say(G.justPicked?'pick':'session_start',G.justPicked?l=>l.s===SAVE.angler:null,{maxWait:5000}),600);const arrive=SAVE.arrive;SAVE.arrive=false;persist();const ik=SPOT.id==='kalae'?(arrive?'kalae_cliff':'intro'):'intro_'+SPOT.id;
   const opener2=SPOT.id==='kalae'||G.justPicked?opener:()=>setTimeout(()=>VO.say('arrive',null,{maxWait:5000}),600);
-  CUT.play(ik,()=>{if(G.justPicked)CUT.play('walk_'+SAVE.angler,opener2);else opener2()},{once:true});hint('start','Pick a bait, then pull back and flick to cast','Drag the scene to look around');}
+  CUT.play(ik,()=>{if(G.justPicked)CUT.play('walk_'+SAVE.angler,opener2);else opener2()},{once:true});hint('start','Pick a bait, then pull back and flick to cast','Drag the scene to look around. Short how-to videos are in Settings.');}
 
 /* =================== FISHING SPOTS =================== */
 function nextOf(id){const i=ORDER.indexOf(id);return i>=0&&i<ORDER.length-1?ORDER[i+1]:null}
@@ -2166,7 +2168,10 @@ function dinnyCard(k){const e=$('dinnyCard');if(!e)return;const a=DINNY[k];e.tex
 // one narrated video per store category from Grok: art/store/<game>-<category>.mp4 (fish-rods, spear-dive-gear, deep-boats...).
 // Nothing loads until a Watch button is tapped; one player, and the video is dropped on close.
 const storeBase=(game,id)=>`art/store/${game}-${id}`;
-function storePlay(base,title){const ov=$('sVid'),v=$('sVidV');if(!ov||!v)return;$('sVidT').textContent=title||'';v.onerror=()=>{storeStop();toast('Video coming soon','Dinny is still filming this one',2)};v.src=base+'.mp4';v.muted=false;v.currentTime=0;ov.classList.add('on');v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+function storePlay(base,title,soon){const ov=$('sVid'),v=$('sVidV');if(!ov||!v)return;$('sVidT').textContent=title||'';v.onerror=()=>{storeStop();toast('Video coming soon',soon||'Dinny is still filming this one',2)};v.src=base+'.mp4';v.muted=false;v.currentTime=0;ov.classList.add('on');v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+// how-to-play videos made with the claude-cartoon engine: art/tutorial/<id>.mp4, listed in Settings; nothing loads until one is tapped
+const TUTS=[['tut-01-cast','How to cast'],['tut-02-bait','Bait and live bait'],['tut-03-bite','The bite'],['tut-04-fight','Drag and runs'],['tut-05-pump','Pump and turn its head'],['tut-06-mano','Manō, slack and shakes'],['tut-07-land','Landing your fish'],['tut-08-jump','Jump off the cliff'],['tut-09-store','Dinny’s store'],['tut-10-spots','Spots and Kudoken']];
+(()=>{const el=$('tuts');if(!el)return;TUTS.forEach(([id,t],i)=>{const b=document.createElement('button');b.className='ghost';const n=document.createElement('b');n.textContent=(i+1)+'';const sp=document.createElement('span');sp.textContent=t;b.append(n,sp);b.onclick=()=>storePlay('art/tutorial/'+id,t,'The crew is still filming this one');el.append(b)})})();
 function storeStop(){const ov=$('sVid'),v=$('sVidV');if(!v)return;v.pause();v.removeAttribute('src');v.load();ov.classList.remove('on')}
 function buy(cost){if(SAVE.kdu<cost){dinnyCard('broke');VO.say('shop_broke',null,{cd:8,cut:true});toast('Not enough KDU','Land fish, then end the session to bank your KDU');return false}SAVE.kdu-=cost;persist();updKdu();dinnyCard('sold');AU.burst(3000,'bandpass',.12,.15,4);return true}
 function renderShop(){const el=$('shopBody');el.innerHTML='';updKdu();
