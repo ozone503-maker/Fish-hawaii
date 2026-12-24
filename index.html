@@ -1883,11 +1883,11 @@ renderer.domElement.addEventListener('pointerdown',e=>{lookDrag={x:e.clientX,y:e
 addEventListener('pointermove',e=>{if(!lookDrag)return;G.yaw=clamp(lookDrag.yaw-(e.clientX-lookDrag.x)*.005,-1.6,1.6);G.pitch=clamp(lookDrag.pitch-(e.clientY-lookDrag.y)*.004,-.7,.7)});
 addEventListener('pointerup',()=>lookDrag=null);addEventListener('pointercancel',()=>lookDrag=null);
 const ANGLERS=[{id:'ryan',name:'Ryan',skin:'#c99a7c',shirt:'#4a4d52',shorts:'#2f343b',cap:'#5a4a3a'},{id:'dave',name:'Dave',skin:'#8a5a3c',shirt:'#6f6a4a',shorts:'#3a3127',cap:'#e6e2dc'},{id:'skippy',name:'Skippy',skin:'#a8754f',shirt:'#5b86b8',shorts:'#2f343b',cap:'#4a4a4a'},{id:'ipo',name:'Ipo',skin:'#e48aa6',shirt:'#7a7552',shorts:'#ebe6d9',cap:'#f2f2ee'},{id:'rich',name:'Rich',skin:'#5b3b27',shirt:'#8a7a57',shorts:'#7a6b4f',cap:'#a08f68',pants:'#7a6b4f',tank:true}];
-/* =================== 3D CREW: Ryan's and Dave's textured models (art/models/<id>.glb) =================== */
+/* =================== 3D CREW: Ryan's, Dave's, Skippy's, Ipo's and Rich's textured models (art/models/<id>.glb) =================== */
 // The models come as one still T-pose mesh each (TRELLIS, about 1 unit tall, facing +z, his left on +x). Here they get a
 // small skeleton (hips, knees, shoulders) and copy the stick-figure fisherman's joints every frame, so casting, cranking,
 // the jump and the climb all drive them. Anyone without a model keeps the old figure.
-const CREW3D={ryan:'art/models/ryan.glb',dave:'art/models/dave.glb'};
+const CREW3D={ryan:'art/models/ryan.glb',dave:'art/models/dave.glb',skippy:'art/models/skippy.glb',ipo:'art/models/ipo.glb',rich:'art/models/rich.glb'};
 const C3={cache:{},cur:null,want:null};window.__C3=C3;
 function rigCrew(gltf){let src=null;gltf.scene.updateWorldMatrix(true,true);gltf.scene.traverse(m=>{if(m.isMesh&&!src)src=m});if(!src)return null;
   const geo=src.geometry.clone();geo.applyMatrix4(src.matrixWorld);geo.computeBoundingBox();const bb=geo.boundingBox,H=1.76,s=H/(bb.max.y-bb.min.y);
