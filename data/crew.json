@@ -1,0 +1,46 @@
+{
+ "about": "The Fish Hawaii crew, shared by every game. portrait: card art. model: 3D model if there is one. voice: which voice the clips use. Voice clips for the shore game live in voice/<line id>.mp3.",
+ "crew": [
+  {
+   "id": "ryan",
+   "name": "Ryan",
+   "portrait": "art/fishermen/ryan.jpg",
+   "model": "art/models/ryan.glb",
+   "voice": "light local Pidgin"
+  },
+  {
+   "id": "dave",
+   "name": "Dave",
+   "portrait": "art/fishermen/dave.jpg",
+   "model": "art/models/dave.glb",
+   "voice": "strong Pidgin, older Kaʻū uncle"
+  },
+  {
+   "id": "skippy",
+   "name": "Skippy",
+   "portrait": "art/fishermen/skippy.jpg",
+   "model": "art/models/skippy.glb",
+   "voice": "strong Pidgin"
+  },
+  {
+   "id": "ipo",
+   "name": "Ipo",
+   "portrait": "art/fishermen/ipo.jpg",
+   "model": "art/models/ipo.glb",
+   "voice": "medium local, Jessie's Ipo clone"
+  },
+  {
+   "id": "rich",
+   "name": "Rich",
+   "portrait": "art/fishermen/rich.jpg",
+   "voice": "plain English, from Oregon"
+  },
+  {
+   "id": "dinny",
+   "name": "Dinny",
+   "role": "store shopkeeper",
+   "portrait": "art/dinny.webp",
+   "voice": "none: he never talks, he holds up sign cards"
+  }
+ ]
+}

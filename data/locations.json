@@ -1,0 +1,751 @@
+{
+ "about": "One record per Fish Hawaii location, read by every game on fishhawaii.space: cliff fishing (/), spearfishing and snorkeling (/spearfishing), deep sea (/deep-sea) and cliff jumping (/cliff-jumping). Each spot is built once and each mode plugs in only where it really fits. region and water ('salt' or 'fresh') say what kind of place it is. modes: shore (cliff or pier fishing), jump, dive (snorkel photos and/or spear), deep (boat launch and grounds), each with the game path that plays it. cond: day-to-day ranges (sea: surf m, vis m, current kt; river: flow, temp_c, vis m). fish.<mode>: 1-3 how common each species is for that mode. prized.<mode>: the spot's prized fish. terrain: the baked coast, depth and satellite data, reusable by any mode at that spot. Games add their keys here instead of keeping separate lists; send edits to the fish thread, which keeps the file.",
+ "locations": [
+  {
+   "id": "kalae",
+   "name": "Ka Lae",
+   "district": "Kaʻū",
+   "lat": 18.913609,
+   "lon": -155.6831,
+   "coast": "sea cliffs, no beach, waves rise and drop on the face",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "jump": {
+     "from": "old boat hoist",
+     "climbOut": "lava rocks at the cove right of the hoist (seen from the water)",
+     "game": "/ (jump mode in the shore game)"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": true,
+     "note": "strong currents, a skill test; freedive only",
+     "game": "/spearfishing?spot=kalae",
+     "site": "kalae"
+    },
+    "deep": {
+     "note": "small boats launch nearby; rough open water"
+    }
+   },
+   "cond": {
+    "surf": [
+     1,
+     3
+    ],
+    "vis": [
+     18,
+     40
+    ],
+    "current": [
+     1,
+     3
+    ]
+   },
+   "prized": {
+    "shore": "ulua"
+   },
+   "fish": {
+    "shore": {
+     "rock": 2,
+     "toau": 2,
+     "humu": 2,
+     "uhu": 2,
+     "nenue": 1,
+     "tako": 2,
+     "weke": 3,
+     "omilu": 3,
+     "moi": 1,
+     "mu": 2,
+     "kala": 2,
+     "ulua": 3
+    },
+    "deep": {
+     "ono": 3,
+     "ahi": 2,
+     "mahimahi": 2,
+     "aku": 2,
+     "kajiki": 1
+    },
+    "dive": {
+     "ulua": 1,
+     "omilu": 3,
+     "uhu": 3,
+     "kala": 3,
+     "nenue": 3,
+     "moi": 1,
+     "tako": 1
+    }
+   },
+   "terrain": "art/spots/kalae-data.json (built into index.html)",
+   "dive": {
+    "reef": {
+     "profile": "Sea cliff into about 7 m of water, a bench in the surge, stepped black lava ledges with sand pockets, drop-off close to shore.",
+     "bottom": "Black basalt ledges and boulders, sand pockets with black and olivine grains, sparse cauliflower and lobe coral heads.",
+     "surge": "No beach: the swell rises and falls against the cliff.",
+     "current": "Strong westward set off the point."
+    },
+    "check": "Species mix and abundance are from Jessie's fishing there, not a survey. Needs his pass."
+   },
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "opihikao",
+   "name": "ʻŌpihikao",
+   "district": "Puna",
+   "lat": 19.424946,
+   "lon": -154.881852,
+   "coast": "rough lava coast",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "jump": {
+     "game": "/ (jump mode in the shore game)"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": true,
+     "calmDaysOnly": true
+    }
+   },
+   "cond": {
+    "surf": [
+     1.2,
+     3.5
+    ],
+    "vis": [
+     8,
+     25
+    ],
+    "current": [
+     0.5,
+     2
+    ]
+   },
+   "prized": {
+    "shore": "uhu"
+   },
+   "fish": {
+    "shore": {
+     "rock": 3,
+     "toau": 2,
+     "humu": 3,
+     "uhu": 3,
+     "nenue": 3,
+     "tako": 3,
+     "weke": 2,
+     "omilu": 2,
+     "moi": 1,
+     "mu": 2,
+     "kala": 3,
+     "ulua": 2
+    }
+   },
+   "terrain": "art/spots/opihikao.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "makuu",
+   "name": "Makuʻu",
+   "district": "Puna",
+   "lat": 19.585692,
+   "lon": -154.923139,
+   "coast": "low lava cliffs, big surf",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "jump": {
+     "game": "/ (jump mode in the shore game)"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": true,
+     "calmDaysOnly": true
+    }
+   },
+   "cond": {
+    "surf": [
+     1.2,
+     3.5
+    ],
+    "vis": [
+     8,
+     25
+    ],
+    "current": [
+     0.5,
+     2
+    ]
+   },
+   "prized": {
+    "shore": "omilu"
+   },
+   "fish": {
+    "shore": {
+     "rock": 2,
+     "toau": 3,
+     "humu": 2,
+     "uhu": 3,
+     "nenue": 3,
+     "tako": 3,
+     "weke": 3,
+     "omilu": 3,
+     "moi": 2,
+     "mu": 3,
+     "kala": 3,
+     "ulua": 3
+    }
+   },
+   "terrain": "art/spots/makuu.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "hilo",
+   "name": "Hilo Bay",
+   "district": "South Hilo",
+   "lat": 19.723716,
+   "lon": -155.080124,
+   "coast": "bay with breakwater",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": true,
+     "note": "Jessie has dived it plenty; visibility drops after rain from river runoff"
+    },
+    "deep": {
+     "launch": "Wailoa / Hilo harbor"
+    }
+   },
+   "cond": {
+    "surf": [
+     0.3,
+     1.5
+    ],
+    "vis": [
+     4,
+     20
+    ],
+    "current": [
+     0.2,
+     1
+    ]
+   },
+   "prized": {
+    "shore": "moi"
+   },
+   "fish": {
+    "shore": {
+     "rock": 1,
+     "toau": 3,
+     "humu": 1,
+     "uhu": 1,
+     "nenue": 2,
+     "tako": 2,
+     "weke": 3,
+     "omilu": 3,
+     "moi": 3,
+     "mu": 2,
+     "kala": 2,
+     "ulua": 3
+    },
+    "deep": {
+     "ahi": 2,
+     "aku": 3,
+     "mahimahi": 2,
+     "ono": 2,
+     "kajiki": 1
+    }
+   },
+   "terrain": "art/spots/hilo.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "laupahoehoe",
+   "name": "Laupāhoehoe",
+   "district": "North Hilo",
+   "lat": 19.992965,
+   "lon": -155.239749,
+   "coast": "rough point, boat ramp",
+   "modes": {
+    "shore": {
+     "game": "/"
+    }
+   },
+   "cond": {
+    "surf": [
+     1,
+     3.5
+    ],
+    "vis": [
+     6,
+     18
+    ],
+    "current": [
+     0.5,
+     2
+    ]
+   },
+   "prized": {
+    "shore": "ulua"
+   },
+   "fish": {
+    "shore": {
+     "rock": 3,
+     "toau": 2,
+     "humu": 3,
+     "uhu": 3,
+     "nenue": 3,
+     "tako": 3,
+     "weke": 2,
+     "omilu": 2,
+     "moi": 1,
+     "mu": 3,
+     "kala": 3,
+     "ulua": 3
+    }
+   },
+   "terrain": "art/spots/laupahoehoe.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "kawaihae",
+   "name": "Kawaihae",
+   "district": "South Kohala",
+   "lat": 20.037681,
+   "lon": -155.831443,
+   "coast": "calm harbor, dry kiawe coast, Puʻukoholā above",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": true
+    },
+    "deep": {
+     "launch": "Kawaihae harbor"
+    }
+   },
+   "cond": {
+    "surf": [
+     0.2,
+     1.2
+    ],
+    "vis": [
+     15,
+     35
+    ],
+    "current": [
+     0.2,
+     1
+    ]
+   },
+   "prized": {
+    "shore": "kala"
+   },
+   "fish": {
+    "shore": {
+     "rock": 2,
+     "toau": 3,
+     "humu": 3,
+     "uhu": 3,
+     "nenue": 2,
+     "tako": 2,
+     "weke": 3,
+     "omilu": 3,
+     "moi": 3,
+     "mu": 3,
+     "kala": 3,
+     "ulua": 3
+    },
+    "deep": {
+     "ahi": 2,
+     "ono": 2,
+     "mahimahi": 2,
+     "kajiki": 2,
+     "aku": 2
+    }
+   },
+   "terrain": "art/spots/kawaihae.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "kailua",
+   "name": "Kailua Pier",
+   "district": "North Kona",
+   "lat": 19.638436,
+   "lon": -155.996768,
+   "coast": "pier in Kailua Bay beside Ahuʻena heiau",
+   "modes": {
+    "shore": {
+     "game": "/"
+    },
+    "jump": {
+     "from": "end of the pier",
+     "climbOut": "concrete stairs",
+     "game": "/ (jump mode in the shore game)"
+    },
+    "dive": {
+     "snorkel": true,
+     "spear": false,
+     "note": "Kailua Bay FMA: hook and line only, no spearfishing"
+    },
+    "deep": {
+     "launch": "home port for Kona charters (Honokōhau)",
+     "game": "/deep-sea",
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "offshore_m": 300,
+       "depth_m": 60,
+       "needs": "deep.kayak",
+       "prized": {
+        "id": "ono",
+        "lb": 40
+       }
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "offshore_m": 5200,
+       "depth_m": 1800,
+       "needs": "deep.skiff",
+       "prized": {
+        "id": "mahimahi",
+        "lb": 30
+       }
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "offshore_m": 3200,
+       "depth_m": 900,
+       "needs": "deep.console",
+       "prized": {
+        "id": "ahi",
+        "lb": 100
+       }
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "offshore_m": 11000,
+       "depth_m": 1850,
+       "needs": "deep.sport",
+       "prized": {
+        "id": "kajiki",
+        "lb": 500
+       }
+      }
+     ],
+     "sunset": {
+      "azimuth_deg": 245,
+      "note": "late-December sunset over open ocean"
+     }
+    }
+   },
+   "cond": {
+    "surf": [
+     0.2,
+     1
+    ],
+    "vis": [
+     20,
+     40
+    ],
+    "current": [
+     0.2,
+     0.8
+    ]
+   },
+   "prized": {
+    "shore": "omilu",
+    "deep": "kajiki"
+   },
+   "fish": {
+    "shore": {
+     "akule": 3,
+     "omilu": 3,
+     "ulua": 2,
+     "weke": 3,
+     "toau": 2,
+     "nenue": 2,
+     "humu": 2,
+     "mu": 1,
+     "kala": 1,
+     "uhu": 1,
+     "moi": 1,
+     "rock": 1,
+     "tako": 1
+    },
+    "deep": {
+     "kajiki": 3,
+     "ahi": 3,
+     "aku": 3,
+     "ono": 2,
+     "mahimahi": 2,
+     "kawakawa": 2,
+     "nairagi": 1
+    }
+   },
+   "terrain": "art/spots/kailua.json",
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "kealakekua",
+   "name": "Kealakekua Bay",
+   "district": "South Kona",
+   "area": "Kaʻawaloa, South Kona",
+   "lat": 19.4793,
+   "lon": -155.9328,
+   "latlonNote": "approximate; Kealakekua uses the NOAA 2013 survey site",
+   "coast": "calm bay below the Captain Cook monument, boulder shore, coral slope to a wall",
+   "modes": {
+    "dive": {
+     "snorkel": true,
+     "spear": false,
+     "game": "/spearfishing?spot=kealakekua&mode=snorkel",
+     "site": "kealakekua",
+     "note": "Marine Life Conservation District, no take"
+    }
+   },
+   "cond": {
+    "surf": [
+     0.2,
+     1.5
+    ],
+    "vis": [
+     20,
+     35
+    ],
+    "current": [
+     0,
+     0.3
+    ]
+   },
+   "fish": {
+    "dive": {
+     "kole": 3,
+     "hinalea_lauwili": 3,
+     "laupala": 3,
+     "chromis": 3,
+     "uhu": 3,
+     "kala": 3,
+     "humu": 3,
+     "toau": 1,
+     "weke": 1,
+     "omilu": 1
+    }
+   },
+   "dive": {
+    "reef": {
+     "profile": "Inshore: mostly rock with moderate coral, 1 to 8 m. Mid-reef: lobe coral (Porites lobata) with finger coral (P. compressa), 4 to 17 m. Outer reef: mainly finger coral, 11 to 25 m, then a steep wall.",
+     "bottom": "Lava rock near shore, coral slope, white coral sand.",
+     "coralCover": "27% (2003), 29% (2007), 23% (2011)",
+     "surge": "Exposed to strong northwest and southwest swells.",
+     "current": "Not perceptibly influenced by currents; trade winds blocked by the mountains."
+    },
+    "visibility_m": 25,
+    "check": "Spinner dolphins (naiʻa) rest in the bay by day; not in the game yet. Kole, saddle wrasse, yellow tang and chromis need photo art before they can swim."
+   },
+   "sources": [
+    {
+     "title": "Kimmerer and Durbin 1975, The Potential for Additional Marine Conservation Districts on Oahu and Hawaii (DLNR)",
+     "url": "https://dlnr.hawaii.gov/holomua/files/2023/09/Kimmerer-and-Durbin-1975-The-Potential-for-Additional-Marine-Conservation-Districts-on-Oahu-and-Hawaii.pdf"
+    },
+    {
+     "title": "NOAA 2013 West Hawaiʻi Monitoring Report (DLNR coral reefs)",
+     "url": "https://dlnr.hawaii.gov/coralreefs/files/2014/12/NOAA-2013-West-HI-Monitoring-Report.pdf"
+    },
+    {
+     "title": "Common South Kona reef fish, not counted at this site in the sources above",
+     "url": null
+    }
+   ],
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "twostep",
+   "name": "Two Step",
+   "district": "South Kona",
+   "area": "Hōnaunau Bay, South Kona",
+   "lat": 19.4226,
+   "lon": -155.9117,
+   "latlonNote": "approximate",
+   "coast": "lava shelf entry beside Puʻuhonua o Hōnaunau, coral reef within metres of shore",
+   "modes": {
+    "dive": {
+     "snorkel": true,
+     "spear": false,
+     "game": "/spearfishing?spot=twostep&mode=snorkel",
+     "site": "twostep",
+     "note": "camera only until Jessie says spearing fits here"
+    }
+   },
+   "cond": {
+    "surf": [
+     0.2,
+     1.5
+    ],
+    "vis": [
+     25,
+     42
+    ],
+    "current": [
+     0,
+     0.3
+    ]
+   },
+   "fish": {
+    "dive": {
+     "kole": 3,
+     "hinalea_lauwili": 3,
+     "laupala": 3,
+     "uhu": 3,
+     "kala": 3,
+     "humu": 3,
+     "nenue": 3
+    }
+   },
+   "dive": {
+    "reef": {
+     "profile": "Reef within a few metres of shore. Inshore 1 to 7 m, mid-reef 3 to 16 m, outer reef 12 to 20 m; the seaward edge is never more than 300 m out.",
+     "bottom": "Lava shelf entry, coral heads on the reef flat, more coral on the outer reef than mid-reef.",
+     "surge": "Exposed to strong northwest and southwest swells.",
+     "current": "Not perceptibly influenced by currents."
+    },
+    "visibility_m": 41.5,
+    "check": "Whether spearfishing fits here is Jessie's call; the game keeps it camera only for now. Honu and spinner dolphins are seen here; not in the game yet."
+   },
+   "sources": [
+    {
+     "title": "Kimmerer and Durbin 1975 (Hōnaunau Bay section; more fish than Puakō in all zones, highest visibility of the Hawaiʻi sites)",
+     "url": "https://dlnr.hawaii.gov/holomua/files/2023/09/Kimmerer-and-Durbin-1975-The-Potential-for-Additional-Marine-Conservation-Districts-on-Oahu-and-Hawaii.pdf"
+    },
+    {
+     "title": "Common South Kona reef fish, not counted at this site in the source above",
+     "url": null
+    }
+   ],
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "richardson",
+   "name": "Richardson's",
+   "district": "South Hilo",
+   "area": "Leleiwi, Hilo",
+   "lat": 19.7363,
+   "lon": -155.0393,
+   "latlonNote": "approximate",
+   "coast": "black and olivine sand cove behind a rock break, lava boulders, cold springs",
+   "modes": {
+    "dive": {
+     "snorkel": true,
+     "spear": false,
+     "game": "/spearfishing?spot=richardson&mode=snorkel",
+     "site": "richardson",
+     "note": "camera only until Jessie says spearing fits here"
+    }
+   },
+   "cond": {
+    "surf": [
+     0.2,
+     1.2
+    ],
+    "vis": [
+     8,
+     18
+    ],
+    "current": [
+     0,
+     0.2
+    ]
+   },
+   "fish": {
+    "dive": {
+     "honu": 3,
+     "laupala": 2,
+     "kala": 2,
+     "hinalea_lauwili": 2,
+     "hinalea_akilolo": 2,
+     "bluestripe_butterfly": 2,
+     "fourspot_butterfly": 2,
+     "rockmover": 2,
+     "guineafowl_puffer": 2,
+     "spotted_moray": 2,
+     "zebra_moray": 2,
+     "bigfin_squid": 1,
+     "tako": 1,
+     "akule": 2,
+     "nenue": 3
+    }
+   },
+   "dive": {
+    "reef": {
+     "profile": "A cove behind a rocky sea break. A shallow coral ridge 3 to 6 ft deep, deeper coral patches up to 15 ft on the shore side.",
+     "bottom": "Lava boulders and rock, black lava sand mixed with green olivine, healthy coral on the central ridge.",
+     "springs": "Cold freshwater springs meet the ocean here and mix with the warmer sea just offshore.",
+     "surge": "Calm in summer, waves usually under 3 ft; winter surf can be high.",
+     "current": "Close to zero inside the cove."
+    },
+    "visibility_m": 15,
+    "check": "Akule and nenue here are from local knowledge; needs Jessie's pass. He has dived Hilo Bay; a Hilo Bay dive spot can be added from his notes."
+   },
+   "sources": [
+    {
+     "title": "Snorkeling Report, Richardson Beach Park, Hilo",
+     "url": "https://www.snorkeling-report.com/spot/snorkeling-richardson-beach-park-hilo/"
+    },
+    {
+     "title": "Love Big Island, Richardson's (springs, sand, current)",
+     "url": "https://www.lovebigisland.com/big-island-beaches/richardsons/"
+    },
+    {
+     "title": "Local knowledge of Hilo Bay akule schools and nenue on the lava, not from a survey",
+     "url": null
+    }
+   ],
+   "region": "Hawaiʻi Island",
+   "water": "salt"
+  },
+  {
+   "id": "kegger",
+   "name": "Kegger Rock",
+   "region": "Oregon",
+   "district": "Molalla River",
+   "water": "fresh",
+   "lat": null,
+   "lon": null,
+   "coast": "basalt rock over a river pool",
+   "modes": {
+    "jump": {
+     "game": "/cliff-jumping",
+     "note": "scoring jump: tricks in the air, land clean, no belly flop"
+    }
+   },
+   "cond": {
+    "flow": null,
+    "temp_c": null,
+    "vis": null
+   },
+   "fish": {},
+   "terrain": null,
+   "todo": "cliff jumping thread fills lat/lon, heights, pool depth, flow and temp ranges"
+  }
+ ]
+}

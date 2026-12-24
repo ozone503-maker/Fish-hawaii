@@ -41,3 +41,10 @@
 21. A local guy in board shorts takes a running leap off the black lava cliff at Ka Lae beside the old rusted boat hoist, falling about 40 feet feet-first, arms tucked, into deep cobalt water, big white splash, then pops up laughing and swims toward the stepping rocks while friends cheer from the cliff top, strong wind, side angle from along the cliff, vertical 9:16 phone frame.
 
 22. Drone flyover of Kailua Pier in Kailua-Kona at golden hour: the long rock pier with fishermen along the edge, Ahuʻena heiau with its thatched hale and tall white tower on the little point at Kamakahonu, charter boats on moorings in the calm bay, Hualālai behind the town, ends low over the end of the pier where a fisherman casts, vertical 9:16 phone frame.
+
+## Reshoots (for Grok: drop the new file in with the same name and it replaces the old one)
+2R. Ryan [attach Ryan reference] on the black lava ledge at Ka Lae hauls up a giant trevally, a silver-gray ulua with a steep blunt forehead and one forked tail, lifted by a gaff hook through its lower jaw, the gaff rope running up to Ryan's hands beside the fish, he holds it head up with the tail hanging down, Dave and Skippy cheering behind him, whitewater below, vertical 9:16 phone frame. File: 02-ulua-cliff-gaff-vertical.mp4
+
+3R. Dave [attach Dave reference] on the black lava cliffs at Ka Lae fights a big fish with one heavy surf rod bent hard toward the water, both hands on the rod and reel the whole time, the line snaps with a crack, the rod springs straight, the loose line whips back in the wind, Dave drops his head, far below a huge dark ulua shadow turns and fades into the deep blue, vertical 9:16 phone frame. File: 03-snapped-line-vertical.mp4
+
+20R. Puʻukoholā Heiau above Kawaihae Harbor, a huge low rectangular platform of stacked dark lava rock with terraced stone walls and a flat top on a dry brown hill with kiawe trees, the camera drifts down to calm turquoise water by the harbor jetty where kala unicornfish graze, each with a short horn on its forehead and blue spines by the tail, Kohala hills behind, bright sun, vertical 9:16 phone frame. File: 20-kawaihae-vertical.mp4

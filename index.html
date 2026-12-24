@@ -73,6 +73,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .kdu{color:var(--kdu)}.tb.kdu b{color:var(--kdu);font-size:16px}
 .hex{width:18px;height:18px;flex:none;color:var(--kdu);filter:drop-shadow(0 0 5px var(--kdu))}
 .shopRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+#dinny{display:flex;gap:12px;align-items:center;margin:6px 0 4px}#dinny .dv{position:relative;width:72px;height:84px;flex:none;overflow:hidden;clip-path:var(--bev6)}#dinny img,#dinny video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#dinny video{display:none}#dinny.vid video{display:block}#dinny small{display:block;color:var(--dim);font-size:12px;margin-bottom:4px}#dinnyCard{display:inline-block;background:#f6f1e4;color:#141414;font:800 18px/1.1 system-ui,sans-serif;letter-spacing:.04em;padding:8px 12px;transform:rotate(-2deg);box-shadow:0 3px 10px rgba(0,0,0,.35)}#dinnyCard.pop{animation:dpop .35s}@keyframes dpop{0%{transform:rotate(-2deg) scale(.6)}70%{transform:rotate(1deg) scale(1.08)}100%{transform:rotate(-2deg) scale(1)}}.shopH{display:flex;align-items:center;justify-content:space-between;gap:8px}.shopH .watch{min-height:34px;padding:4px 12px;font-size:13px}#sVid{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(2,10,20,.86)}#sVid.on{display:flex}#sVid video{max-height:78vh;max-width:92vw;aspect-ratio:9/16;background:#000;clip-path:var(--bev6)}#sVidT{font-weight:700}
 .shopRow b{display:block}.shopRow small{color:var(--dim)}
 .shopRow button{min-width:104px}
 #takoOv{position:fixed;inset:0;z-index:7;display:none;background:#0b1e24}
@@ -200,7 +201,7 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
 </div>
 <div class="sheet" id="sCard"><div class="card" id="card"></div></div>
 <div class="sheet" id="sLog"><div class="card" style="width:min(900px,100%);height:100%"><button class="x" id="xLog" aria-label="Close">×</button><h2>Catch log</h2><h3 id="logSum"></h3><div class="row" style="margin-top:10px"><span class="stat kdu" id="logSess" style="flex:1;margin:0"></span><button class="big" id="bEnd" style="width:auto;min-height:48px;font-size:17px;padding:0 18px">End session and cash out</button></div><div id="logGrid"></div></div></div>
-<div class="sheet" id="sShop"><div class="card"><button class="x" id="xShop" aria-label="Close">×</button><h2>Bait and tackle</h2><h3 class="kdu" id="shopBal"></h3><div id="shopBody"></div><p class="fact" style="color:var(--dim);margin-top:12px">KDU here is your in-game Kudoken balance. When the Kudoken wallet is linked, purchases and session payouts will run through it.</p></div></div>
+<div id="sVid"><b id="sVidT"></b><video id="sVidV" playsinline preload="none"></video><button class="ghost" id="xVid">Close</button></div><div class="sheet" id="sShop"><div class="card"><button class="x" id="xShop" aria-label="Close">×</button><h2>Fish Hawaii store</h2><h3 class="kdu" id="shopBal"></h3><div id="dinny"><div class="dv"><img id="dinnyI" src="art/dinny.webp" alt="Dinny"></div><div><small>Dinny runs the counter. Tap him to say hi.</small><span id="dinnyCard">ALOHA!</span></div></div><div id="shopBody"></div><p class="fact" style="color:var(--dim);margin-top:12px">KDU here is your in-game Kudoken balance. When the Kudoken wallet is linked, purchases and session payouts will run through it.</p></div></div>
 <div class="sheet" id="sEnd"><div class="card" id="endCard"></div></div>
 <div id="takoOv"><canvas id="takoC"></canvas><div id="takoHud"><div class="panel on" style="width:min(520px,100%)"><div class="stat" id="takoTxt"></div><div id="pullBar"><i id="pullI"></i></div><div class="row" style="margin:0"><button class="ghost" id="takoLeave" style="flex:1">Climb back up</button></div></div></div></div>
 <div class="sheet" id="sJump"><div class="card" style="text-align:center"><button class="x" id="xJump" aria-label="Close">×</button><h2 id="jScore">Splash score</h2><p class="fact" id="jScoreTxt" style="color:var(--dim);margin:6px 0 10px"></p>
@@ -867,7 +868,7 @@ const FISH=[
   fact:'The horn on its forehead grows with age, and a pair of sharp blue blades sit by the tail. Grazes limu along the ledge.',
   L:{D:.36,mx:.4,tb:.82,ped:.13,snout:1.4,tf:.56,tp:1.1,th:.2,tail:'stream',W:.4,eye:.025,ex:.16,dors:[[.25,.78,.045,.5]],anal:[[.55,.78,.045,.4]],pect:[.32,.1,-.3,'round'],cols:['#56635a','#7b877c','#a4ad9f'],fin:'#4f5a52',pat:'kala',iris:'#d4c47c',horn:true}},
  {id:'uhu',haw:'Uhu',eng:'Parrotfish',sci:'Scarus rubroviolaceus',trophy:12,kg:[.6,6.3],cm:[25,70],dep:[1,30],bait:{little:2.4,opae:1.5,hee:.6},tod:{dawn:1,day:1.6,dusk:.9,night:.2},pow:1,spd:.95,beh:'rocks',metal:.2,
-  fact:'Grazes the reef with a beak of fused teeth and turns coral into sand. Big blue green males are called uhu uliuli.',
+  fact:'Grazes the reef with a beak of fused teeth and turns coral into sand. Big blue green males are called uhu ʻeleʻele.',
   L:{D:.33,mx:.4,tb:.82,ped:.17,snout:1.8,tf:.55,tp:1,th:.2,tail:'emarg',W:.45,eye:.024,ex:.12,dors:[[.25,.76,.05,.5]],anal:[[.56,.76,.05,.4]],pect:[.3,.1,-.3,'round'],cols:['#17605e','#2c9682','#7fc2aa'],fin:'#2a7f9a',pat:'uhu',iris:'#e2c86a',mouth:'beak'}},
  {id:'moi',haw:'Moi',eng:'Pacific threadfin',sci:'Polydactylus sexfilis',trophy:10,kg:[.4,5.2],cm:[25,65],dep:[0,25],bait:{opae:2.6,ika:1.6,little:2,big:1,hee:.6},tod:{dawn:1.8,day:.6,dusk:1.8,night:1.2},pow:1,spd:1.1,beh:'run',metal:.4,
   fact:'Once kapu, kept for aliʻi. Long threads under the pectoral fin feel for food in the white water, and it bites best at first and last light.',
@@ -894,7 +895,28 @@ const FBY=Object.fromEntries(FISH.map(f=>[f.id,f]));
 const lbOf=kg=>kg*2.20462;
 const BAITS=[['opae','ʻŌpae','shrimp'],['hee','Heʻe','octopus'],['ika','Ika','squid'],['opelu','ʻŌpelu','mackerel scad'],['lure','Lure','popper plug'],['little','Little Buggahs','small fish magnet'],['big','Big Buggas','trophy bait'],['live','Live bait','your small fish']];
 const BNAME=Object.fromEntries(BAITS.map(b=>[b[0],b[1]]));
-const RODS=[{id:'stock',name:'Stock surf rod',line:36,lb:80,reel:2.6,price:0,note:'80 lb mono'},{id:'ulua',name:'12 ft ulua pole',line:45,lb:100,reel:3.1,price:250,note:'100 lb line, faster reel'},{id:'bigame',name:'Kaʻū big game pole',line:59,lb:130,reel:3.6,price:750,note:'130 lb line, heavy reel'}];
+/* ---------- ONE STORE for every Fish Hawaii game ----------
+   CATALOG is the single list the storefront sells from. Each item has game ('fish' shore fishing; 'spear' and 'deep' are
+   the planned /spearfishing and /deep-sea games), a cat (rod, reel, line, ...), a KDU price and its own stats.
+   Ownership lives in SAVE.own and what is rigged in SAVE.eq, in the same localStorage save every page on fishhawaii.space reads,
+   so the other games add their items here (speargun, fins, boat starting from a kayak) and share one balance. */
+const CATALOG=[
+ // rods: how hard you can lean (max drag), how much the blank soaks up surges (shock), casting distance and lifting power
+ {id:'stock',game:'fish',cat:'rod',name:'Stock surf rod',price:0,maxDrag:12,shock:1,cast:1,lift:1,note:'10 ft, medium power'},
+ {id:'ulua',game:'fish',cat:'rod',name:'12 ft ulua pole',price:250,maxDrag:18,shock:.82,cast:1.15,lift:1.25,note:'long and stiff, casts past the whitewater'},
+ {id:'bigame',game:'fish',cat:'rod',name:'Kaʻū big game pole',price:750,maxDrag:26,shock:.68,cast:1.1,lift:1.55,note:'heavy blank that turns big ulua'},
+ // reels: line per crank turn, the most drag it can hold, how smooth that drag is and how much line it holds
+ {id:'spin5',game:'fish',cat:'reel',name:'Stock spinning reel',price:0,mpt:1,maxDrag:11,smooth:.7,cap:250,note:'5000 size'},
+ {id:'spin8',game:'fish',cat:'reel',name:'Saltwater spinner 8000',price:300,mpt:1.3,maxDrag:17,smooth:.85,cap:320,note:'sealed, faster pickup'},
+ {id:'conv',game:'fish',cat:'reel',name:'Conventional big game reel',price:900,mpt:1.6,maxDrag:26,smooth:.95,cap:420,note:'lever drag, two speed'},
+ // line: breaking strength, stretch (mono soaks up shock, braid feels everything), cast distance, spool space, and how fast lava cuts it
+ {id:'mono80',game:'fish',cat:'line',name:'80 lb mono',price:0,lb:80,kg:36,shock:.85,cast:1,cap:1,abr:1,note:'stretchy, tough on lava'},
+ {id:'mono100',game:'fish',cat:'line',name:'100 lb mono',price:120,lb:100,kg:45,shock:.85,cast:.94,cap:.85,abr:.9,note:'thicker, shorter casts'},
+ {id:'braid80',game:'fish',cat:'line',name:'80 lb braid',price:180,lb:80,kg:36,shock:1.15,cast:1.12,cap:1.6,abr:1.6,note:'no stretch, long casts, cuts on lava'},
+ {id:'braid130',game:'fish',cat:'line',name:'130 lb braid',price:450,lb:130,kg:59,shock:1.15,cast:1.06,cap:1.3,abr:1.5,note:'for the biggest ulua'},
+];
+const CAT_BY=Object.fromEntries(CATALOG.map(i=>[i.id,i]));
+const RODS=CATALOG.filter(i=>i.cat==='rod');
 const PACKS=[['opae',12,5],['hee',6,10],['ika',6,8],['opelu',6,12],['little',10,15],['big',5,40]];
 
 /* ---------- real fish photos (cut out from CC BY specimen photos, see Credits) ---------- */
@@ -1329,7 +1351,7 @@ const AU={ctx:null,on:true,
   bell(p=1){if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;[1870,2810,4150].forEach((f,i)=>{const o=c.createOscillator();o.frequency.value=f;const g=c.createGain();g.gain.setValueAtTime(.16*p/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+1.4-i*.3);o.connect(g);g.connect(this.out);o.start(t);o.stop(t+1.5)})},
   frame(dt,under,surf,drag){if(!this.ctx)return;const t=this.ctx.currentTime;this.lp.frequency.setTargetAtTime(under?420:18000,t,.1);this.surf.gain.setTargetAtTime(.16+surf,t,.15);this.wind.gain.setTargetAtTime(under?0:.04+.03*Math.sin(t*.4)+.02*Math.sin(t*1.3),t,.3);this.drag.gain.setTargetAtTime(drag,t,.05)}};
 const buzz=p=>{if(SAVE.vib===false)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-const SPOOL=()=>G.spot==='waa'?1.1:rod().reel/2.2;// metres of line one turn takes up
+const SPOOL=()=>G.spot==='waa'?1.1:RIG().mpt;// metres of line one turn takes up
 
 /* =================== STATE, SAVE =================== */
 const TIMES={
@@ -1340,14 +1362,16 @@ const TIMES={
 };
 const TODKEY={dawn:'dawn',day:'day',dusk:'dusk',night:'night'};
 const SEAS={calm:{n:'Calm',a:.55},normal:{n:'Normal',a:1},big:{n:'Big swell',a:1.45}};
-const SAVE0={loc:'kalae',open:['kalae'],log:{},tod:'dusk',sea:'normal',q:'high',snd:true,kdu:100,rod:'stock',rods:['stock'],bait:{opae:12,hee:6,ika:4,opelu:3,lure:1,little:3,big:1,live:0},session:{list:[]},paid:0};
+const SAVE0={loc:'kalae',open:['kalae'],log:{},tod:'dusk',sea:'normal',q:'high',snd:true,kdu:100,rod:'stock',rods:['stock'],own:{stock:1,spin5:1,mono80:1},eq:{rod:'stock',reel:'spin5',line:'mono80'},bait:{opae:12,hee:6,ika:4,opelu:3,lure:1,little:3,big:1,live:0},session:{list:[]},paid:0};
 let SAVE=structuredClone(SAVE0);
-const mergeSave=o=>{if(!o)return;SAVE={...SAVE,...o,bait:{...SAVE0.bait,...(o.bait||{})},session:o.session||{list:[]}};if(!SAVE.rods.includes('stock'))SAVE.rods.push('stock');if(!Array.isArray(SAVE.open))SAVE.open=['kalae'];if(!SAVE.open.includes('kalae'))SAVE.open.unshift('kalae')};
+const mergeSave=o=>{if(!o)return;SAVE={...SAVE,...o,bait:{...SAVE0.bait,...(o.bait||{})},session:o.session||{list:[]}};if(!SAVE.rods.includes('stock'))SAVE.rods.push('stock');SAVE.own={stock:1,spin5:1,mono80:1,...(o.own||{})};SAVE.eq={...SAVE0.eq,...(o.eq||{})};if(!o.own){SAVE.rods.forEach(r=>SAVE.own[r]=1);if(SAVE.rods.includes('ulua')){SAVE.own.mono100=1;SAVE.own.spin8=1}if(SAVE.rods.includes('bigame')){SAVE.own.braid130=1;SAVE.own.conv=1}SAVE.eq={rod:SAVE.rod||'stock',reel:SAVE.rod==='bigame'?'conv':SAVE.rod==='ulua'?'spin8':'spin5',line:SAVE.rod==='bigame'?'braid130':SAVE.rod==='ulua'?'mono100':'mono80'}}if(!Array.isArray(SAVE.open))SAVE.open=['kalae'];if(!SAVE.open.includes('kalae'))SAVE.open.unshift('kalae')};
 try{mergeSave(JSON.parse(localStorage.getItem('kalae-v1')||'null'))}catch(e){}
 function persist(){try{localStorage.setItem('kalae-v1',JSON.stringify(SAVE))}catch(e){}}
 const G={phase:'load',bait:'hee',depth:'bottom',spot:'ledge',view:'angler',drag:12,reel:false,power:0,pdir:1,lineOut:0,hook:v3(),hookDepth:0,bottom:40,castDist:0,
   t0:0,biteAt:0,nib:[],fish:null,fishObj:null,F:null,yaw:0,pitch:0,canoe:CANOE_HOME.clone(),gaffMiss:0,trophy:null,msgT:0,hint:{}};
-let LINE_BREAK=36;const rod=()=>RODS.find(r=>r.id===SAVE.rod)||RODS[0];
+let LINE_BREAK=36;const kit=c=>{const e=CAT_BY[(SAVE.eq||{})[c]];return e&&e.cat===c?e:CATALOG.find(i=>i.cat===c&&i.price===0)};const rod=()=>kit('rod'),reelG=()=>kit('reel'),lineG=()=>kit('line');
+// the rig as a whole: what snaps it, the most drag you can set, how surges hit the line, line per turn, line on the spool
+const RIG=()=>{const r=rod(),re=reelG(),l=lineG();return{breakKg:l.kg,lb:l.lb,maxDrag:Math.min(r.maxDrag,re.maxDrag,Math.round(l.kg*.9)),shock:r.shock*l.shock*(1.6-re.smooth),mpt:re.mpt,cap:Math.round(re.cap*l.cap),cast:r.cast*l.cast,lift:r.lift,abr:l.abr}};
 
 /* =================== UI =================== */
 const toastEl=$('toast');let toastT=0;
@@ -1483,14 +1507,14 @@ const aimGuide=(()=>{const n=26,g=new THREE.BufferGeometry();g.setAttribute('pos
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.visible=false;ring.renderOrder=5;scene.add(ring);
   return{n,g,pts,ring}})();
 function updAim(t){const on=G.phase==='charge'&&G.spot!=='waa';aimGuide.pts.visible=aimGuide.ring.visible=on;if(!on)return;
-  const dist=18+(G.load||0)*72,dir=N0.clone().applyAxisAngle(UP,aimAng()),end=A.clone().addScaledVector(dir,dist+1.7),P=aimGuide.g.attributes.position.array;
+  const dist=(18+(G.load||0)*72)*RIG().cast,dir=N0.clone().applyAxisAngle(UP,aimAng()),end=A.clone().addScaledVector(dir,dist+1.7),P=aimGuide.g.attributes.position.array;
   for(let i=0;i<aimGuide.n;i++){const k=(i+1)/aimGuide.n,x=lerp(A.x,end.x,k),z=lerp(A.z,end.z,k);P[i*3]=x;P[i*3+1]=Math.max(waveH(x,z,t),0)+.25;P[i*3+2]=z}aimGuide.g.attributes.position.needsUpdate=true;
   aimGuide.ring.position.set(end.x,Math.max(waveH(end.x,end.z,t),0)+.2,end.z);aimGuide.ring.scale.setScalar(.8+dist/70)}
 function launch(){const p=G.power;G.flyT=0;G.ftT=0;G.phase='fly';
   const aim=aimAng(),q=G.flickQ??.7;
   // never perfect: a little scatter always, more for a crooked or weak flick, and an all-out flick can spray
   const err=(rnd()-.5)*.08-(G.crook||0)*.38+(1-q)*(rnd()-.5)*.3+(p>.95?(rnd()-.5)*.24:0);
-  const dist=(18+p*72)*(1+(rnd()-.5)*.12*(1.4-q));
+  const dist=(18+p*72)*RIG().cast*(1+(rnd()-.5)*.12*(1.4-q));
   const dir=N0.clone().applyAxisAngle(UP,aim+err);let to=A.clone().addScaledVector(dir,dist+1.7);
   const [wv,ws]=CAST_WIND,drift=ws*dist/100*(.7+.6*rnd());to.addScaledVector(wv,drift);
   // land in the water: pull it in or push it out along the line if it would land on the rocks
@@ -1512,11 +1536,11 @@ function endBiteFx(){$('pWait').classList.remove('biting');$('bStrike').classLis
 
 function retrieve(msg){endBiteFx();G.phase='retrieve';G.rt=0;showPanel('pWait');G.fish=null;disposeFish(G.fishObj);G.fishObj=null;$('bStrike').style.display='none';if(msg)$('waitTxt').textContent=msg}
 function toReady(){endBiteFx();G.phase='ready';G.F=null;G.tens=0;G.lineTarget=null;showPanel('pReady');$('bStrike').style.display='none';castBtn.classList.remove('hot');finM.visible=false}
-function startFight(){const f=G.fish,s=rollSize(f);LINE_BREAK=rod().line;G.sideK=0;G.tiltBase=G.tilt;updDrag(true);const trophyFish=lbOf(s.kg)>=f.trophy;buzz([60,40,120]);AU.bell(1.2);
+function startFight(){const f=G.fish,s=rollSize(f);LINE_BREAK=RIG().breakKg;G.sideK=0;G.tiltBase=G.tilt;updDrag(true);const trophyFish=lbOf(s.kg)>=f.trophy;buzz([60,40,120]);AU.bell(1.2);
   G.F={f,kg:s.kg,cm:s.cm,stam:1,dist:Math.max(G.hook.distanceTo(tip),2),depth:G.hookDepth,lat:0,run:false,runT:0,runMul:1,jumping:0,slack:0,rock:0,shark:-1,t:0,base:f.pow*(trophyFish?1.2:1)*(1.5+2.2*Math.pow(s.kg,.7)),wear:0,latV:0,spike:0,trophyFish};
   G.F.d0=G.F.dist;G.fishPos=null;G.phase='fight';showPanel('pFight');$('fightTxt').textContent='Fish on!';G.fightView=G.view;
   if(!G.fishObj){G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}else{const o=G.fishObj;disposeFish(o);G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}
-  hint('fight','Fight the fish',`Crank to gain line. Line strain at 100% snaps your ${rod().lb} lb line, and the white mark is your drag: past it the fish takes line. Tilt the phone or swipe up-left or up-right to pull its head around.`)}
+  hint('fight','Fight the fish',`Crank to gain line. Line strain at 100% snaps your ${RIG().lb} lb line, and the white mark is your drag: past it the fish takes line. Tilt the phone or swipe up-left or up-right to pull its head around.`)}
 function lost(t,sub){MUS.lose();VO.lastAct=U.time.value;if(G.missed){G.missed=false;VO.say('hook_miss',null,{cut:true})}else{VO.flags.add('lost_fish');VO.guess=null;const big=G.F&&lbOf(G.F.kg)>=30,say=()=>VO.say(big?'lost_big':'lost',null,{cut:true});if(G.F&&lbOf(G.F.kg)>=15&&/Snap|lava/.test(t))CUT.play('snap',say,{once:true});else say()}toast(t,sub,3);buzz(200);AU.burst(500,'lowpass',.3,.3);finM.visible=false;retrieve('');G.F=null;G.tens=0}
 /* ---------- crank reel, phone motion, swipe ---------- */
 const crankW=document.createElement('div');crankW.id='crankW';crankW.innerHTML='<canvas id="crank" width="276" height="276"></canvas><em id="crankV"></em>';
@@ -1562,7 +1586,7 @@ function onPull(src){const n=performance.now();if(n-MOT.last<380)return;MOT.last
   if(G.phase==='gaff'){if(G.swellN>.45){$('bGaff').click()}else{buzz(15);$('gaffTxt').textContent='Lift on the swell! Wait for it to rise into the green.'}return}
   if(G.phase==='bite'){strike();return}
   if(G.phase==='wait'||G.phase==='sink'){jig(src);return}
-  if(G.phase==='fight'&&G.F){const F=G.F;if(F.jumping>0)return;F.spike=Math.max(F.spike,.22);F.pump=.6;F.dist=Math.max(2,F.dist-(1.4+.6*G.reelK));buzz(25);AU.click();$('fightTxt').textContent='Pumped the rod'}}
+  if(G.phase==='fight'&&G.F){const F=G.F;if(F.jumping>0)return;F.spike=Math.max(F.spike,.22);F.pump=.6;F.dist=Math.max(2,F.dist-(1.1+.6*G.reelK)*RIG().lift);buzz(25);AU.click();$('fightTxt').textContent='Pumped the rod'}}
 window.addEventListener('deviceorientation',e=>{if(e.gamma==null)return;G.tilt=e.gamma;if(G.tiltBase==null)G.tiltBase=e.gamma});
 // rod side: tilt the phone left or right during a fight, or swipe up and to one side
 function sideStep(dt){let want=0;if(G.phase==='fight'&&MOT.on&&G.tilt!=null&&G.tiltBase!=null){const d=G.tilt-G.tiltBase;if(Math.abs(d)>7)want=clamp((d-Math.sign(d)*7)/25,-1,1)}
@@ -1576,8 +1600,8 @@ function askMotion(){try{if(typeof DeviceMotionEvent!=='undefined'&&typeof Devic
 function motStat(){const el=$('motStat');if(!el)return;el.textContent=!MOT.on?'Off. Swipe up or tap Strike instead.':MOT.seen?'Working. Pull the phone up sharply to set the hook and pump the rod.':(typeof DeviceMotionEvent==='undefined'?'This browser has no motion sensor access. Swipe up instead.':'No motion data is reaching this page yet. Swipe up instead.')}
 let sw=null;document.addEventListener('pointerdown',e=>{if(G.phase==='bite'&&!(e.target.closest&&e.target.closest('.sheet,#pick,#bSet,#bLog,#bShop,#bCam,.tb'))){e.preventDefault();strike();return}if(e.target.closest&&e.target.closest('#crankW,button,.sheet,#pick'))return;sw={x:e.clientX,y:e.clientY,t:performance.now()}},true);
 document.addEventListener('pointerup',e=>{if(!sw)return;const dy=e.clientY-sw.y,dx=e.clientX-sw.x,dt=performance.now()-sw.t;sw=null;if(dy<-70&&Math.abs(dx)<Math.abs(dy)*1.6&&dt<450){rodKick(clamp(-dy/220,.4,1.1));if(G.phase==='fight'&&Math.abs(dx)>40){G.sideSwipe=clamp(dx/110,-1,1);G.sideHold=1.4}onPull('swipe')}},true);
-$('dragDn').onclick=()=>{G.drag=Math.max(4,G.drag-2);updDrag()};$('dragUp').onclick=()=>{G.drag=Math.min(Math.round(rod().line*.9),G.drag+2);updDrag()};
-function updDrag(quiet){LINE_BREAK=rod().line;G.drag=clamp(G.drag,4,Math.round(rod().line*.9));$('dragV').textContent=`Drag ${G.drag} kg (${Math.round(G.drag/LINE_BREAK*100)}%)`;$('dragMark').style.left=(G.drag/LINE_BREAK*100)+'%';if(!quiet&&G.drag>LINE_BREAK*.68)toast('Drag is high',`A surge can snap ${rod().lb} lb line`,2)}
+$('dragDn').onclick=()=>{G.drag=Math.max(4,G.drag-2);updDrag()};$('dragUp').onclick=()=>{G.drag=Math.min(RIG().maxDrag,G.drag+2);updDrag()};
+function updDrag(quiet){const R=RIG();LINE_BREAK=R.breakKg;G.drag=clamp(G.drag,4,R.maxDrag);$('dragV').textContent=`Drag ${Math.round(G.drag*2.2046)} lb (${Math.round(G.drag/LINE_BREAK*100)}%)`;$('dragMark').style.left=(G.drag/LINE_BREAK*100)+'%';if(!quiet&&G.drag>LINE_BREAK*.68)toast('Drag is high',`A surge can snap ${RIG().lb} lb line`,2)}
 updDrag();
 $('bGaff').onclick=()=>{if(G.phase!=='gaff')return;const hN=G.swellN;if(hN>.55||rnd()<.15){land()}else{G.gaffMiss++;AU.splash(.4);if(rnd()<.1+G.gaffMiss*.06){lost('It shook loose at the rocks','So close. The swell dropped it off the hook.')}else{$('gaffTxt').textContent='Missed. Wait for the swell to lift it into the green.';buzz(40)}}};
 function landed2D(){}
@@ -1617,7 +1641,7 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
   if(!F.run&&!(F.jumping>0)&&(F.shakeT||0)<=0&&rnd()<dt*(.18+.4*F.stam)){F.shakeT=.5+rnd()*.5;F.spike=Math.max(F.spike,.12);buzz([70,45,70,45,70,45,70])}
   if(F.shakeT>0)F.shakeT-=dt;G.shakeK=F.shakeT>0?Math.min(1,F.shakeT*3)*(.5+.5*F.stam):0;
   // side pressure: lean or swipe the rod left or right to pull its head around
-  const side=G.sideK||0;F.latV=(F.latV||0)+side*dt*(.55+.4*(1-F.stam));
+  const side=G.sideK||0;F.latV=(F.latV||0)+side*dt*(.55+.4*(1-F.stam))*RIG().lift;
   if(Math.abs(side)>.35&&F.latV*side>0&&(F.turnSign||0)!==Math.sign(side)&&Math.abs(F.latV)>.05){F.turnSign=Math.sign(side);if(F.run){F.runT*=.5}F.stam=Math.max(0,F.stam-.03);$('fightTxt').textContent='You turned its head!';F.msgHold=1.2;buzz(60)}
   F.latV*=Math.exp(-dt*(F.run?.2:.7));F.lat+=F.latV*dt+(rnd()-.5)*dt*.15;if(Math.abs(F.lat)>1.1){F.lat=Math.sign(F.lat)*1.1;F.latV*=-.4}
   const osc=1+.16*Math.sin(F.t*7.3)+.1*Math.sin(F.t*13.1);
@@ -1629,7 +1653,7 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
   const want=force+(F.pump>0?F.base*.3:0)+(G.reel?.12*F.base*k1:0);
   if(want>G.drag){// the drag gives line: the fish takes line back, the spool clicks and the counter climbs
     slip=vAway*clamp((want-G.drag)/Math.max(want,1)*2,.15,1);F.dist+=slip*dt;
-    tens=G.drag+(F.spike>0?(want-G.drag)*.25:0)+(G.reel?(want-G.drag)*.25:0)}// cranking against a run loads the line
+    const sh=RIG().shock;tens=G.drag+(F.spike>0?(want-G.drag)*.3*sh:0)+(G.reel?(want-G.drag)*.25*sh:0)}// cranking against a run loads the line
   else{tens=want;if(tIn>0)F.dist-=SPOOL()*tIn*(1-.5*force/Math.max(G.drag,1))}
   if(F.spike>0){F.spike-=dt;if(!slip)tens=Math.min(G.drag,tens*1.3)}
   if(G.out){const to=Math.max(0,-(G.turnsF||0));F.dist+=SPOOL()*to;tens*=.35}
@@ -1656,7 +1680,7 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
   if(F.depth<1.2&&F.h<30&&rnd()<dt*(1.5+3*F.stam))splash(G.fishPos.x,G.fishPos.z,.25+F.kg/60);
   // hazards
   let msg='';
-  if(!inCanoe&&(f.beh==='rocks'||(f.beh==='deep'&&F.kg>15))&&h<38&&F.depth>4){F.rock+=dt*(tens<G.drag*.5?.26:-.35)*(F.run?1.5:1);F.rock=clamp(F.rock,0,1.05);if(F.rock>.15)msg='It’s heading for the lava. Keep the pressure on!'}else F.rock=Math.max(0,F.rock-dt*.3);
+  if(!inCanoe&&(f.beh==='rocks'||(f.beh==='deep'&&F.kg>15))&&h<38&&F.depth>4){F.rock+=dt*(tens<G.drag*.5?.26*RIG().abr:-.35)*(F.run?1.5:1);F.rock=clamp(F.rock,0,1.05);if(F.rock>.15)msg='It’s heading for the lava. Keep the pressure on!'}else F.rock=Math.max(0,F.rock-dt*.3);
   if(tens<1.1&&F.jumping<=0){F.slack+=dt;if(F.slack>.8)msg='Slack line! Reel to keep it tight'}else F.slack=Math.max(0,F.slack-dt*2);
   if(F.kg>6&&F.t>35&&F.shark<0&&!F.sharkDone&&rnd()<dt*.012){F.shark=15;F.sharkDone=1;toast('Manō!','A shark is circling your fish. Land it fast.',2.5);buzz([80,50,80])}
   if(F.shark>0){F.shark-=dt;finM.visible=true;const a=U.time.value*.9;finM.position.set(G.fishPos.x+Math.cos(a)*(3+F.shark*.6),waveH(G.fishPos.x,G.fishPos.z,U.time.value)-.1,G.fishPos.z+Math.sin(a)*(3+F.shark*.6));finM.rotation.y=-a;msg=msg||`Manō circling: ${Math.ceil(F.shark)} s`;if(F.shark<=0)return lost('A manō took your fish','Only the head came back.')}
@@ -1670,10 +1694,10 @@ function fightStep(dt){const F=G.F,f=F.f;F.t+=dt;
     else if(pull>.1){F.hapT=lerp(.8,.28,clamp(pull/1.2,0,1));buzz(Math.round(40+90*clamp(pull,0,1.2)))}else F.hapT=.5}
   G.lineJit=(G.shakeK||0)*.6+(slip>0?.18:0)+(F.spike>0?.25:0);
   // outcomes
-  if(tens>=LINE_BREAK||F.wear>=1)return lost('Snap!',`${rod().lb} lb line parted. Ease the drag, and stop cranking when it runs.`);
+  if(tens>=LINE_BREAK||F.wear>=1)return lost('Snap!',`${RIG().lb} lb line parted. Ease the drag, and stop cranking when it runs.`);
   if(F.rock>=1)return lost('Cut off on the lava','The line chafed through on the ledge.');
   if(F.slack>3.6&&rnd()<dt*1.5)return lost('The hook pulled free','Keep the line tight.');
-  if(F.dist>320)return lost('Spooled!','It took every metre of line.');
+  if(F.dist>RIG().cap)return lost('Spooled!',`It took all ${RIG().cap} m of line.`);
   const near=inCanoe?F.dist<3.5:(h<5&&F.depth<1.6);
   if(near){if(F.kg<3){toast(inCanoe?'Into the waʻa':'Swung it up the cliff','',1.5);land()}else startGaff()}
 }
@@ -1826,7 +1850,7 @@ function updJumpBtn(){const b=$('bJump');if(b)b.style.display=JUMP&&G.spot!=='wa
 seg($('jStyle'),[['pencil','Pencil'],['cannon','Cannonball'],['flip','Backflip']],()=>JSTYLE,k=>{JSTYLE=k});
 function startJump(){if(!JUMP||G.spot==='waa'||G.phase!=='ready')return;
   if(jRough()){VO.say('jump_rough',null,{cut:true});toast('Too rough fo jump today','The boys say wait for a calmer day');return}
-  if(JUMP.kind!=='stairs'&&SAVE.cuts!==false&&cutSrc('jump')&&!CUT.seen.jump){CUT.play('jump',enterEdge,{once:true});return}enterEdge()}
+  const jc=JUMP.kind==='stairs'?'jump_pier':'jump';if(SAVE.cuts!==false&&cutSrc(jc)&&!CUT.seen[jc]){CUT.play(jc,enterEdge,{once:true});return}enterEdge()}
 function jSharp(on){if(on){G.jPR=renderer.getPixelRatio();renderer.setPixelRatio(Math.min(devicePixelRatio,2));G.jFps={f:0,a:0}}else if(G.jPR){renderer.setPixelRatio(G.jPR);G.jPR=null}resize()}
 function enterEdge(){if(G.phase!=='ready')return;G.phase='jump';jSharp(true);showPanel('pJump');jShow('jEdge');$('bJumpSkip').textContent='Back off';
   const PIER=JUMP.kind==='stairs',stand=PIER?JUMP.stand.clone():edgeAt(-22,3.2),edge=PIER?JUMP.edge.clone():edgeAt(-22,0).addScaledVector(JUMP.n,.25);if(!PIER)edge.y=Gs(edge.x,edge.z);
@@ -1956,7 +1980,7 @@ const CUTNAME={intro:'01-ka-lae-flyover',gaff:'02-ulua-cliff-gaff',snap:'03-snap
 // Scenes with only a vertical version (the walk-ups, the rod shop) skip on desktop until a wide NAME.mp4 is added.
 // art/cut holds phone-sized copies of his originals in art/video. CUTMAN records each original's size when it was shrunk:
 // if the original in art/video has a different size (a reshoot), the original plays until a new copy is made.
-{const IN={opihikao:'16-opihikao',makuu:'17-makuu',hilo:'18-hilo-bay',laupahoehoe:'19-laupahoehoe',kawaihae:'20-kawaihae',kailua:'22-kailua-pier'};if(IN[SPOT.id])CUTNAME['intro_'+SPOT.id]=IN[SPOT.id]}
+{const IN={opihikao:'16-opihikao',makuu:'17-makuu',hilo:'18-hilo-bay',laupahoehoe:'19-laupahoehoe',kawaihae:'20-kawaihae',kailua:'22-kailua-pier'};if(SPOT.id==='kailua')CUTNAME.jump_pier='23-kailua-pier-jump';if(IN[SPOT.id])CUTNAME['intro_'+SPOT.id]=IN[SPOT.id]}
 const CUTMAN=(()=>{try{return JSON.parse($('cutman').textContent)}catch(e){return{}}})();
 const CUTV={},CUTW={};const cutHead=async u=>{try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});if(!r.ok||!/video|octet/.test(r.headers.get('content-type')||''))return null;return +(r.headers.get('content-length')||0)||-1}catch(e){return null}};
 const cutPick=async n=>{const small=await cutHead('art/cut/'+n+'.mp4'),orig=await cutHead('art/video/'+n+'.mp4');
@@ -1981,14 +2005,31 @@ const fmt=n=>Math.round(n).toLocaleString('en-US');
 function updKdu(){$('kduV').textContent=fmt(SAVE.kdu);$('shopBal').textContent=`Balance ${fmt(SAVE.kdu)} KDU`}
 function sessTotals(){const L=SAVE.session.list;const lb=L.reduce((a,c)=>a+lbOf(c.kg),0);return{n:L.length,lb,trophies:L.filter(c=>c.trophy&&!c.prized).length,prized:L.filter(c=>c.prized).length}}
 function updSession(){const t=sessTotals(),e=$('sess');e.style.display=t.n?'block':'none';e.textContent=`This session: ${t.n} fish, ${t.lb.toFixed(1)} lb`;$('logSess').textContent=t.n?`This session: ${t.n} fish, ${t.lb.toFixed(1)} lb${t.prized?`, ${t.prized} prized`:''}`:'No fish landed yet this session'}
-function buy(cost){if(SAVE.kdu<cost){VO.say('shop_broke',null,{cd:8,cut:true});toast('Not enough KDU','Land fish, then end the session to cash out');return false}SAVE.kdu-=cost;persist();updKdu();AU.burst(3000,'bandpass',.12,.15,4);return true}
+// Dinny runs the store. He doesn't talk (same as in the fighting game): he holds up sign cards.
+const DINNY={open:['ALOHA!','SHOP OPEN','WHAT YOU NEED?','FRESH GEAR'],sold:['SOLD!','MAHALO!','NICE PICK','GOOD CHOICE'],rigged:['RIGGED!','LOOKING SHARP','GO GET UM'],broke:['NEED MORE KDU','GO FISH FIRST','NO KDU, NO GEAR']};
+function dinnyCard(k){const e=$('dinnyCard');if(!e)return;const a=DINNY[k];e.textContent=a[Math.random()*a.length|0];e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+// product videos from Grok: art/store/<game>-<id>.mp4 (dots in ids become dashes); shown as soon as a file exists
+// one narrated video per store category from Grok: art/store/<game>-<category>.mp4 (fish-rods, spear-dive-gear, deep-boats...).
+// Nothing loads until a Watch button is tapped; one player, and the video is dropped on close.
+const storeBase=(game,id)=>`art/store/${game}-${id}`;
+function storePlay(base,title){const ov=$('sVid'),v=$('sVidV');if(!ov||!v)return;$('sVidT').textContent=title||'';v.onerror=()=>{storeStop();toast('Video coming soon','Dinny is still filming this one',2)};v.src=base+'.mp4';v.muted=false;v.currentTime=0;ov.classList.add('on');v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+function storeStop(){const ov=$('sVid'),v=$('sVidV');if(!v)return;v.pause();v.removeAttribute('src');v.load();ov.classList.remove('on')}
+function buy(cost){if(SAVE.kdu<cost){dinnyCard('broke');VO.say('shop_broke',null,{cd:8,cut:true});toast('Not enough KDU','Land fish, then end the session to cash out');return false}SAVE.kdu-=cost;persist();updKdu();dinnyCard('sold');AU.burst(3000,'bandpass',.12,.15,4);return true}
 function renderShop(){const el=$('shopBody');el.innerHTML='';updKdu();
   const row=(title,sub,label,on,dis)=>{const r=document.createElement('div');r.className='shopRow';const t=document.createElement('div');const b=document.createElement('b');b.textContent=title;const s=document.createElement('small');s.textContent=sub;t.append(b,s);const btn=document.createElement('button');btn.className=dis?'ghost':'big';btn.style.minHeight='46px';btn.style.fontSize='16px';btn.textContent=label;btn.disabled=!!dis&&label==='In use';btn.onclick=on;r.append(t,btn);el.append(r)};
-  const h=t=>{const e=document.createElement('h4');e.textContent=t;e.style.margin='14px 0 2px';e.style.color='var(--dim)';el.append(e)};
-  h('Rods');RODS.forEach(r=>{const own=SAVE.rods.includes(r.id),use=SAVE.rod===r.id;row(r.name,`${r.note} · breaks at ${r.line} kg`,use?'In use':own?'Use':`${r.price} KDU`,()=>{if(use)return;if(!own){if(!buy(r.price))return;SAVE.rods.push(r.id);const rl=()=>VO.say(r.id==='ulua'?'shop_rod_ulua':'shop_rod_biggame',null,{cut:true});CUT.play(r.id==='bigame'?'reel':'rod',rl)}SAVE.rod=r.id;persist();updDrag();renderShop();toast(`${r.name} rigged`,`${r.lb} lb line`)},use||own)});
-  h('Bait');PACKS.forEach(([k,q,price])=>{const B=BAITS.find(b=>b[0]===k);row(`${B[1]} × ${q}`,`${B[2]} · you have ${SAVE.bait[k]||0}`,`${price} KDU`,()=>{if(!buy(price))return;VO.say(k==='little'?'shop_little':k==='big'?'shop_big':'shop_bait',null,{cut:true});SAVE.bait[k]=(SAVE.bait[k]||0)+q;persist();updBait();renderShop()})});
+  const h=(t,vid)=>{const e=document.createElement('h4');e.className='shopH';e.style.margin='14px 0 2px';e.style.color='var(--dim)';const sp=document.createElement('span');sp.textContent=t;e.append(sp);if(vid){const b=document.createElement('button');b.className='ghost watch';b.textContent='▶ Watch';b.onclick=ev=>{ev.stopPropagation();storePlay(storeBase('fish',vid),t)};e.append(b)}el.append(e)};
+  const R=RIG();const sm=document.createElement('p');sm.className='stat';sm.style.margin='6px 0 2px';
+  sm.textContent=`Your rig snaps at ${R.lb} lb. Drag up to ${Math.round(R.maxDrag*2.2046)} lb, ${R.mpt.toFixed(1)} m of line per crank, ${R.cap} m on the spool.`;el.append(sm);
+  const tabs=document.createElement('div');tabs.className='seg';tabs.style.margin='8px 0 4px';[['fish','Shore fishing'],['spear','Spearfishing'],['deep','Deep sea'],['jump','Cliff jumping']].forEach(([g,t])=>{const b=document.createElement('button');b.textContent=g==='fish'?t:t+' · soon';if(g!=='fish'){b.disabled=true;b.style.opacity=.45}else b.className='on';tabs.append(b)});el.append(tabs);
+  const stat={rod:i=>`${i.note} · drag up to ${Math.round(i.maxDrag*2.2046)} lb · ${i.shock<1?'soaks up surges':'stiff on surges'}${i.cast>1?` · casts ${Math.round((i.cast-1)*100)}% farther`:''}`,
+    reel:i=>`${i.note} · ${i.mpt.toFixed(1)} m per crank · drag up to ${Math.round(i.maxDrag*2.2046)} lb · holds ${i.cap} m`,
+    line:i=>`${i.note} · snaps at ${i.lb} lb`};
+  [['rod','Rods','rods'],['reel','Reels','reels'],['line','Line','line']].forEach(([c,title,vid])=>{h(title,vid);CATALOG.filter(i=>i.game==='fish'&&i.cat===c).forEach(i=>{const own=!!SAVE.own[i.id],use=SAVE.eq[c]===i.id;
+    row(i.name,stat[c](i),use?'In use':own?'Use':`${i.price} KDU`,()=>{if(use)return;if(!own){if(!buy(i.price))return;SAVE.own[i.id]=1;if(c==='rod'){if(!SAVE.rods.includes(i.id))SAVE.rods.push(i.id);const rl=()=>VO.say(i.id==='ulua'?'shop_rod_ulua':'shop_rod_biggame',null,{cut:true});CUT.play('rod',rl)}else if(c==='reel'&&i.id==='conv')CUT.play('reel',()=>{})}
+      SAVE.eq[c]=i.id;if(c==='rod')SAVE.rod=i.id;persist();updDrag(true);renderShop();if(own)dinnyCard('rigged');toast(`${i.name} rigged`,`Rig snaps at ${RIG().lb} lb`)},use||own)})});
+  h('Bait','bait');PACKS.forEach(([k,q,price])=>{const B=BAITS.find(b=>b[0]===k);row(`${B[1]} × ${q}`,`${B[2]} · you have ${SAVE.bait[k]||0}`,`${price} KDU`,()=>{if(!buy(price))return;VO.say(k==='little'?'shop_little':k==='big'?'shop_big':'shop_bait',null,{cut:true});SAVE.bait[k]=(SAVE.bait[k]||0)+q;persist();updBait();renderShop()})});
   const r=document.createElement('p');r.className='stat';r.textContent=`Live bait: ${SAVE.bait.live||0}. Keep a small fish as live bait from its catch card. Big predators like ulua and ʻōmilu go for it.`;el.append(r)}
-$('bShop').onclick=()=>{CUT.play('shop',()=>{renderShop();$('sShop').classList.add('on')},{once:true})};$('xShop').onclick=()=>$('sShop').classList.remove('on');$('sShop').addEventListener('click',e=>{if(e.target.id==='sShop')$('sShop').classList.remove('on')});
+$('bShop').onclick=()=>{CUT.play('shop',()=>{renderShop();dinnyCard('open');$('sShop').classList.add('on')},{once:true})};$('xShop').onclick=()=>{storeStop();$('sShop').classList.remove('on')};$('dinnyI').onclick=e=>{e.stopPropagation();storePlay(storeBase('dinny','welcome'),'Dinny')};$('xVid').onclick=e=>{e.stopPropagation();storeStop()};$('sVid').onclick=e=>{if(e.target.id==='sVid')storeStop()};$('sVidV').onended=()=>{};$('sShop').addEventListener('click',e=>{if(e.target.id==='sShop')$('sShop').classList.remove('on')});
 $('bEnd').onclick=()=>{const t=sessTotals();if(!t.n){VO.say('payout_skunk',null,{cd:20,cut:true});toast('No fish yet','Land a fish before you cash out');return}
   const wKdu=Math.round(t.lb),tK=t.trophies*25,pK=t.prized*500,total=wKdu+tK+pK;
   CUT.play('payout',()=>VO.say(total>=200?'payout_big':'payout',null,{cut:true,maxWait:4000}));
