@@ -9,8 +9,8 @@
 - Shared with the Fish Hawaii games: the Kudoken balance (`kdu` in localStorage `kalae-v1`). This game only adds to `kdu` when a session ends (1 per 100 points).
 - Own save: localStorage `fishhawaii-cliff`. Honors the shared `vib` setting.
 
-How it plays: hold to run, let go in the box to push off. In the air, chain moves (tuck, pike, starfish, knee grab, kick, back flip, front flip, twist). New moves raise the multiplier, repeats count half. Lock in before the water: feet first and straight is a rip, flat is a flop and costs one of three stings, head first costs one too. Swim back to the shelf against the current, walk the path up, go again.
+How it plays: tap to start running. The faster you tap, the faster you run, and run speed at the edge is jump power. Press and hold to bend your knees, let go to leap; the closer to the edge you let go, the better (never let go and you run off the edge, half points). In the air, chain moves (tuck, pike, starfish, knee grab, kick, back flip, front flip, twist). New moves raise the multiplier, repeats count half. Go in feet first (pencil) or head first (dive) within 10 degrees of vertical; a rip barely splashes. Cannonball is the safe bail out. Only a real belly flop or back slap stings (three stings ends the day). The phone shakes on entry by how hard you hit. Judges Ipo (entry and splash), Erv (difficulty) and Dinny (edge, power and show, holds up a sign) score every jump out of 10 each. Swim back to the shelf, walk the path up, go again.
 
-Keys on a computer: hold Space to run, 1 to 5 for poses, Q back flip, E front flip, R twist, L lock in.
+Keys on a computer: Space to tap, hold Space to crouch, 1 to 5 for poses, Q back flip, E front flip, R twist, F feet first, D head first, C cannonball.
 
-Placeholders: the 18 ft height and 15 ft pool depth. See `check` in `jumps.json`.
+Placeholders: the 48 ft height and 22 ft pool depth. See `check` in `jumps.json`.

@@ -145,7 +145,7 @@ const faceNear = buildFace(edgeNear, topNear, -70, 70, 1);
 const faceFar = buildFace(edgeFar, topFar, -70, 70, -1);
 
 // path the jumpers wore into the top: from the shelf downstream, up and along to the run-up
-const PATH = [[13.9, .1], [12.2, 1.5], [9, 2.8], [5, 3.2], [1.5, 3.1], [JX, 2.6], [JX, .3]];
+const PATH = [[13.9, .1], [12.2, 1.5], [9, 2.8], [5, 3.2], [1.5, 3.1], [JX, 2.6], [JX, .3], [JX, 12]];
 function pathDist(x, dz) { let best = 1e9; for (let k = 0; k < PATH.length - 1; k++) { const [ax, az] = PATH[k], [bx, bz] = PATH[k + 1], vx = bx - ax, vz = bz - az, t = clamp(((x - ax) * vx + (dz - az) * vz) / (vx * vx + vz * vz), 0, 1); best = Math.min(best, Math.hypot(x - ax - vx * t, dz - az - vz * t)) } return best }
 function landNear(x, dz) {
   const t = topNear(x);
@@ -429,6 +429,8 @@ const POSES = {
   open: [-.05, .1, -.05, .1, .12, .12, [1, .1, .15], [-1, .1, .15]],
   lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0]],
   tuck: [-2.1, 2.3, -2.1, 2.3, .1, .1, [.3, -.3, 1], [-.3, -.3, 1]],
+  crouch: [-1.05, 1.8, -1.05, 1.8, .05, .05, [.35, -.45, -.8], [-.35, -.45, -.8]],
+  dive: [0, 0, 0, 0, 0, 0, [.08, 1, 0], [-.08, 1, 0]],
   pike: [-1.6, 0, -1.6, 0, .08, .08, [.15, -.55, 1], [-.15, -.55, 1]],
   spread: [-.1, 0, -.1, 0, .75, .75, [1, .7, 0], [-1, .7, 0]],
   grab: [-1.7, 2, .15, .1, .05, .05, [.15, -.35, 1], [-1, .5, 0]],
@@ -459,6 +461,7 @@ const AU = {
   burst(f, q, dur, vol, type = 'bandpass', sweep = 0) { if (!this.ctx) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t + dur); s.connect(fl); fl.connect(g); g.connect(this.lp); s.start(t, Math.random() * 2); s.stop(t + dur + .05) },
   splash(p) { this.burst(900, .4, .9 + p * .5, .8 * p, 'lowpass', 200); this.burst(3000, .6, .5, .35 * p, 'bandpass', 900); this.thump(70, .35 * p) },
   thump(f, v) { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + .25); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .35) },
+  sting() { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'square'; o.frequency.setValueAtTime(140, t); o.frequency.linearRampToValueAtTime(110, t + .6); g.gain.setValueAtTime(.18, t); g.gain.setValueAtTime(.18, t + .55); g.gain.exponentialRampToValueAtTime(.001, t + .7); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .75) },
   whoosh() { this.burst(500, 1.2, .35, .25, 'bandpass', 1600) },
   ding(f = 880) { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .3) },
   bird() { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, n = 2 + Math.floor(Math.random() * 3), f = 2600 + Math.random() * 1500; for (let k = 0; k < n; k++) { const o = c.createOscillator(), g = c.createGain(), s = t + k * .13; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f * 1.35, s + .08); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(.025, s + .02); g.gain.exponentialRampToValueAtTime(.001, s + .1); o.connect(g); g.connect(this.lp); o.start(s); o.stop(s + .12) } },
@@ -470,7 +473,7 @@ const LINES = {
   clean: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
   cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
   flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
-  head: [['rich', "Never head first in a river. You don't know what the last flood moved down there."], ['gavin', 'Feet first in a river. That is an order.']],
+  short: [['jason', 'Too early! Run it to the lip.'], ['gavin', 'Commit, soldier. All the way to the edge.']],
   clip: [['jason', 'Whoa! Push off the rock!'], ['rich', 'You gotta clear that ledge. Run it out.']],
   big: [['ipo', 'Five moves and still clean? Who are you?'], ['jessie', 'Somebody film that!']],
   cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Mauna Kea water wakes you up. Woo!']],
@@ -491,7 +494,8 @@ let sayT = 0; function sayShow(n, t, d) { $('sayN').textContent = n; $('sayT').t
 const who = () => S.who;
 const G = { phase: 'title', t: 0, hearts: 3, points: 0, jumps: [], camMode: S.cam, slow: 1, me: null, crew: [], first: true };
 const EDGE = (() => { const z = edgeNear(JX, topNear(JX)); return { x: JX, z, y: topNear(JX) } })();
-const START = v3(JX, 0, EDGE.z + 2.8); START.y = groundY(START.x, START.z);
+const RUNUP = 12;                       // a long run-up along the worn path to the lip
+const START = v3(JX, 0, EDGE.z + RUNUP); START.y = groundY(START.x, START.z);
 const LAUNCH = v3(JX, EDGE.y, EDGE.z + .15);
 let J = null;   // the current jump
 
@@ -535,80 +539,124 @@ $('bGo').onclick = async () => {
 /* =================== THE JUMP =================== */
 function toReady() {
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
-  J = { st: 'stand', t: 0, power: 0, dir: 1, holding: false };
-  $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('readyTxt').textContent = G.hearts > 0 ? 'Hold to run. Let go inside the box to push off clean.' : '';
-  $('bReplay').style.display = 'none'; AU.under(false); $('under').style.opacity = 0; shafts.visible = false;
+  J = { st: 'stand', t: 0, v: 0, crouch: 0 };
+  $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = 'Tap to run';
+  $('readyTxt').textContent = G.hearts > 0 ? 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.' : '';
+  $('bReplay').style.display = 'none'; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
 }
 const bRun = $('bRun');
-function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || J.st !== 'stand' || G.hearts <= 0) return; J.holding = true; J.st = 'charge'; J.power = 0; J.dir = 1; bRun.classList.add('hot'); G.me.setPose('ready', 6) }
-function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J || J.st !== 'charge') return; J.holding = false; J.st = 'run'; J.t = 0; J.from = G.me.g.position.clone(); G.me.setPose('run', 12); JREC.start(); buzz(20) }
+// tap to start running, hold to bend the knees, let go to leap
+// while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
+const TAP = .18, VMAX = 7.5;
+function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return;
+  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; JREC.start(); buzz(15); return }
+  if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
+function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return;
+  if (J.st === 'crouch') return leap();
+  if (J.st === 'run' && J.press) { J.press = 0; const now = performance.now(), inst = Math.min(12, 1000 / Math.max(60, now - J.last)); J.last = now; J.rate = J.rate * .45 + inst * .55; buzz(8); AU.thump(140, .12) } }
 bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bRun.addEventListener(ev, runUp));
 
-// air moves: each pose move scores once it is held through; flips and twists score per half turn
-const MOVES = { tuck: { pts: 100, dur: .42, name: 'Tuck' }, pike: { pts: 150, dur: .42, name: 'Pike' }, spread: { pts: 120, dur: .38, name: 'Starfish' }, grab: { pts: 130, dur: .42, name: 'Knee grab' }, kick: { pts: 110, dur: .5, name: 'Bicycle kick' } };
-const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, spread: 1.45, ready: 1 };
-const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, spread: 2.2, ready: 1 };
-function launch() {
-  const p = J.power, me = G.me; J.st = 'air'; J.t = 0; J.flight = 0;
-  J.vel = v3(0, 2.2 + 1.6 * p, -(.4 + 3.4 * p)); J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.halfP = 0; J.halfT = 0; J.lastP = 0; J.lastT = 0; J.hit = false; J.bonked = false;
-  if (p > .9) { J.L = (Math.random() - .5) * 2.4; pop('Stumbled the take-off', null, '#ffd27a') }
-  me.setPose('open', 14); panel('pAir'); $('combo').style.display = 'block'; comboShow(); AU.whoosh();
+// air moves: each pose scores once you hit it; flips and twists score per half turn
+const MOVES = { tuck: { pts: 100, dur: .42, name: 'Tuck', diff: .3 }, pike: { pts: 150, dur: .42, name: 'Pike', diff: .5 }, spread: { pts: 120, dur: .38, name: 'Starfish', diff: .4 }, grab: { pts: 130, dur: .42, name: 'Knee grab', diff: .4 }, kick: { pts: 110, dur: .5, name: 'Bicycle kick', diff: .3 } };
+const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
+const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
+const TEN = 10 * Math.PI / 180;           // within 10 degrees of straight up and down is a clean head or feet entry
+function airInit(vel, how) {
+  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
+  G.phase = 'air'; panel('pAir'); $('combo').style.display = 'block'; comboShow(); AU.whoosh();
 }
-function comboShow() { const k = J.kinds.size, mult = 1 + .25 * Math.max(0, k - 1); $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = J.raw ? `${Math.round(J.raw)} × ${mult.toFixed(2)}` : 'Chain moves!'; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : 'Then lock in feet first'; $('combo').append(b, s) }
-function addMove(name, pts, kind) { const rep = J.moves.filter(m => m === name).length; const got = Math.round(pts * (rep ? .5 : 1)); J.raw += got; J.kinds.add(kind); J.moves.push(name); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
+function leap() {
+  const me = G.me, P = me.g.position, spring = clamp(J.crouch / .3, .15, 1), d = Math.max(0, P.z - LAUNCH.z);
+  J.edgeD = d; J.edge = clamp(1 - d / 2, 0, 1);
+  const vr = J.vRun || J.v; J.power = vr / VMAX; airInit(v3(0, 1.4 + 1.6 * spring + 1.2 * J.power, -(vr * .75 + .3 + 1 * spring)), 'leap');
+  me.setPose('open', 14); buzz(20);
+  pop(d < .3 ? 'Right off the lip!' : d < 1 ? 'Good edge' : 'Jumped early', `${(d * 3.281).toFixed(1)} ft from the edge`, d < .3 ? '#7fe0b4' : d < 1 ? '#ffd27a' : '#c9d3cf');
+}
+function runOff() {   // never let go: over the lip at a stumble
+  const me = G.me; J.edgeD = 0; J.edge = 0; airInit(v3(0, .2, -(J.v * .35)), 'stumble'); J.L = (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2); me.setPose('flop', 10);
+  pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
+}
+function comboShow() { const k = J.kinds.size, mult = 1 + .25 * Math.max(0, k - 1); $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = J.raw ? `${Math.round(J.raw)} × ${mult.toFixed(2)}` : 'Chain moves!'; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : 'Then go in feet first, head first or cannonball'; $('combo').append(b, s) }
+function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length; const got = Math.round(pts * (rep ? .5 : 1)); J.raw += got; J.diff += diff * (rep ? .5 : 1); J.kinds.add(kind); J.moves.push(name); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
 function move(m) {
-  if (G.phase !== 'air' || !J || J.st !== 'air') return;
+  if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon) return;
   const b = document.querySelector(`#pad [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
-  buzz(12); AU.whoosh();
-  if (m === 'back') { J.L -= 3.0; J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; G.me.setPose('tuck', 16) }
-  else if (m === 'front') { J.L += 3.3; J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; G.me.setPose('tuck', 16) }
-  else if (m === 'twist') { J.Lt += 5.5; J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; G.me.setPose('lock', 18) }
-  else if (m === 'lock') { J.L *= .35; J.Lt *= .3; J.pose = 'lock'; J.poseT = 0; J.poseName = null; G.me.setPose('lock', 20) }
-  else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; G.me.setPose(m, 15) }
+  buzz(12); AU.whoosh(); const me = G.me;
+  if (m === 'back') { J.L -= 3.0; J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'front') { J.L += 3.3; J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'twist') { J.Lt += 5.5; J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; me.setPose('lock', 18) }
+  else if (m === 'feet' || m === 'dive') { J.L *= .35; J.Lt *= .3; J.pose = m === 'feet' ? 'lock' : 'dive'; J.poseT = 0; J.poseName = null; me.setPose(J.pose, 20) }
+  else if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; J.poseName = null; me.setPose('tuck', 20); pop('Cannonball!', 'Safe way in', '#ffd27a') }
+  else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
 }
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
-addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'l': 'lock', 'f': 'lock' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
+addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'f': 'feet', 'd': 'dive', 'c': 'cannon' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
 addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } });
 
 function airStep(dt) {
   const me = G.me, P = me.g.position;
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
-  // pose timers: a pose move scores when held through, then the body opens back up
-  if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .55) { J.poseScored = true; addMove(M.name, M.pts, J.poseName) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock') { J.pose = 'open'; me.setPose('open', 12) } } }
+  // let go too far back and you come down on the rock
+  if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }
+  if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .55) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
   const I = INERTIA[J.pose] || 1, Ti = TW_I[J.pose] || 1;
   me.pitch += (J.L / I) * dt; me.twist += (J.Lt / Ti) * dt;
-  const halves = Math.floor(Math.abs(me.pitch) / Math.PI); if (halves > J.halfP) { J.halfP = halves; const back = me.pitch < 0; addMove(back ? 'Back flip ½' : 'Front flip ½', back ? 250 : 300, back ? 'back' : 'front'); if (halves % 2 === 0) pop(back ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') }
-  const th = Math.floor(Math.abs(me.twist) / Math.PI); if (th > J.halfT) { J.halfT = th; addMove('Twist ½', 200, 'twist') }
-  // clipped the rock: the face is right there if you did not push off
-  if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); flashRed(); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
+  const halves = Math.floor(Math.abs(me.pitch) / Math.PI); if (halves > J.halfP && J.how === 'leap') { J.halfP = halves; const back = me.pitch < 0; addMove(back ? 'Back flip ½' : 'Front flip ½', back ? 250 : 300, back ? 'back' : 'front', back ? 1 : 1.1); if (halves % 2 === 0) pop(back ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') }
+  const th = Math.floor(Math.abs(me.twist) / Math.PI); if (th > J.halfT) { J.halfT = th; addMove('Twist ½', 200, 'twist', .8) }
+  if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
   AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.5, Math.abs(J.vel.y) * .06), AU.ctx.currentTime, .05);
   if (P.y <= .55) entry();
 }
+function cameShort() { G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
+// how it went in: within 10 degrees of vertical is clean, tucked is always a cannonball, flat is a flop
 function entry() {
-  const me = G.me, P = me.g.position, a = wrapA(me.pitch), aa = Math.abs(a), pose = J.pose, inMove = J.poseT > 0 && J.poseName && !J.poseScored;
-  let mult = 1, verdict = '', kind = 'clean', bonus = 0, sting = false;
-  if (J.bonked) { verdict = 'Bounced off the rock'; kind = 'flop'; mult = 0; sting = true }
-  else if (aa > 2.35) { verdict = 'Head first'; kind = 'head'; mult = 0; sting = true }
-  else if (aa > .95) { verdict = a > 0 ? 'Belly flop!' : 'Back slap!'; kind = 'flop'; mult = 0; sting = true }
-  else if (pose === 'spread' || pose === 'kick' || pose === 'grab' || inMove) { verdict = 'Slapped the water'; kind = 'slap'; mult = aa < .5 ? .5 : .3 }
-  else if (pose === 'tuck') { verdict = 'Cannonball'; kind = 'cannon'; mult = 1; bonus = 150 }
-  else if (pose === 'pike') { verdict = 'Pike entry'; mult = .9 }
-  else if (aa < .3 && pose === 'lock') { verdict = 'Rip entry!'; mult = 1.5; bonus = 100 }
-  else if (aa < .35) { verdict = 'Clean'; mult = 1.15 }
-  else { verdict = 'Sloppy entry'; mult = .7 }
-  if (J.bonked) J.raw = 0;
-  if (!sting) bonus += 50; const k = J.kinds.size, vm = 1 + .25 * Math.max(0, k - 1), pts = Math.round((J.raw * vm + bonus) * mult);
-  J.result = { verdict, kind, pts, moves: J.moves.slice(), mult, vm };
-  G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) { S.best = pts } persist();
+  const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, pose = J.pose, messy = J.poseT > 0 && J.poseName && !J.poseScored;
+  let kind, verdict, landMult, land;
+  if (pose === 'tuck') { kind = 'cannon'; verdict = 'Cannonball'; landMult = .6; land = .35 }
+  else if (err <= TEN) { kind = headDown ? 'dive' : 'pencil'; verdict = headDown ? (err < TEN * .4 && pose === 'dive' ? 'Rip dive!' : 'Clean dive') : (err < TEN * .4 && pose === 'lock' ? 'Rip! Pencil' : 'Clean pencil'); landMult = headDown ? 1.3 : 1.15; land = headDown ? 1 : .85; if (err < TEN * .4 && (pose === 'lock' || pose === 'dive')) landMult *= 1.3; if (messy || pose === 'spread' || pose === 'kick' || pose === 'grab') { landMult *= .6; land *= .7; verdict += ', arms slapped' } }
+  else if (err <= 50 * Math.PI / 180) { kind = 'sloppy'; verdict = headDown ? 'Crooked dive' : 'Crooked entry'; landMult = .5; land = .25 }
+  else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; landMult = 0; land = 0 }
+  const acc = kind === 'flop' ? 0 : kind === 'cannon' ? .5 : clamp(1 - err / (50 * Math.PI / 180), 0, 1);
+  const vm = 1 + .25 * Math.max(0, J.kinds.size - 1), tricks = Math.round(J.raw * vm * landMult);
   J.st = 'splash'; J.t = 0; G.phase = 'splash'; panel(null); $('combo').style.display = 'none';
-  const pw = kind === 'cannon' ? 2.6 : kind === 'flop' || kind === 'slap' ? 2.2 : kind === 'head' ? 1 : .9;
-  P.y = .5; spray(P, Math.round(40 + pw * 50), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .6 + pw * .35)); buzz(kind === 'flop' ? [160, 60, 160] : [60]);
-  if (sting) { G.hearts--; hearts(); flashRed() }
-  pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' || kind === 'head' ? '#ff6b5e' : kind === 'slap' ? '#ffd27a' : '#7fe0b4');
+  // the hit: how fast and how flat decides the splash, the sound and the shake
+  const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
+  const rip = (kind === 'dive' || kind === 'pencil') && err < TEN * .4 && (pose === 'lock' || pose === 'dive') && !messy;
+  const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
+  const cards = judge({ kind, acc, err, land, tricks, diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble' });
+  const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 40) * (J.how === 'stumble' ? .5 : 1));
+  J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
+  G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
+  P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
+  const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(kind === 'flop' ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
+  if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
+  pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  VO.say(kind === 'cannon' ? 'cannon' : kind === 'flop' || kind === 'slap' ? 'flop' : kind === 'head' ? 'head' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
-  me.setPose(kind === 'flop' ? 'flop' : 'lock', 8);
+  VO.say(kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
+  me.setPose(kind === 'flop' ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
+  setTimeout(() => showCards(J.result), 1400);
+}
+// three judges hold up cards: Ipo scores the entry, Erv the difficulty, Dinny the show (Dinny never talks, he holds up signs)
+function judge(r) {
+  const jit = () => (Math.random() - .5) * .5, c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
+  const trickN = clamp(r.tricks / 1500, 0, 1), diffN = clamp(r.diff / 5, 0, 1), varN = clamp((r.variety - 1) / 4, 0, 1), movN = clamp(r.n / 5, 0, 1);
+  const clean = r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best, except a cannonball
+  const ipo = flop ? 1 + Math.random() : 10 * (.35 * r.land + .25 * r.acc + .25 * (r.kind === 'cannon' ? .3 : clean) + .15 * trickN) + jit();
+  const erv = flop ? .5 + Math.random() : 10 * (.55 * diffN + .25 * r.land + .2 * varN) + jit();
+  const din = flop ? 1 + Math.random() * 2 : r.ranOff ? 1 + Math.random() : 10 * (.3 * r.edge + .15 * (r.power || 0) + .25 * r.land + .15 * (r.kind === 'cannon' ? 1 : clean) + .15 * movN) + jit();
+  const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
+  return [
+    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.kind === 'cannon' ? 'Safe bail out.' : say(ipo, r.splash != null && r.splash < .2 ? 'No splash at all!' : 'Clean entry.', 'Watch your line.', 'Too crooked.') },
+    { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : say(erv, 'Hm. Acceptable.', 'Seen harder.', 'Do a trick.') },
+    { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
+  ];
+}
+function showCards(r) {
+  if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
+  r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; d.append(im, n, sc, t); el.append(d) });
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · judges ${r.total.toFixed(1)} / 30${r.tricks ? ` · tricks ${r.tricks}` : ''}`; el.append(tot);
+  el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
 
@@ -649,7 +697,7 @@ function walkStep(dt) {
   if (J.st === 'climb') { const end = J.swept ? v3(SHELF.x + 3, SHELF.y, SHELF.z + .6) : SHELF.clone(), k = clamp(J.t / 1.2, 0, 1); P.lerpVectors(J.from, end, k); P.y = lerp(J.from.y, end.y + me.rig.com, k); me.pitch = lerp(me.pitch, 0, dt * 5);
     if (k >= 1) { J.st = 'path'; J.seg = 0; J.u = 0; me.setPose('walk', 8) } }
   else if (J.st === 'path') { const a = PATHW[J.seg], b = PATHW[J.seg + 1]; if (!b) { toReady(); return }
-    const L = a.distanceTo(b); J.u += dt * 4.4 / L; if (J.u >= 1) { J.seg++; J.u = 0; if (J.seg >= PATHW.length - 2) { toReady(); return } return }
+    const L = a.distanceTo(b); J.u += dt * 4.4 / L; if (J.u >= 1) { J.seg++; J.u = 0; if (J.seg >= PATHW.length - 3) { toReady(); return } return }
     P.lerpVectors(a, b, J.u); P.y = groundY(P.x, P.z) + me.rig.com; me.yaw = Math.atan2(b.x - a.x, b.z - a.z) }
 }
 $('bSwim').addEventListener('pointerdown', e => { e.preventDefault(); G.swimHold = true; $('bSwim').classList.add('hot') });
@@ -690,18 +738,20 @@ function camStep(dt) {
   const me = G.me; if (!me) { const t = performance.now() * .00005; camPos.set(POOL.x + Math.sin(t) * 9, 5.5, -12.5 + Math.cos(t) * 1.5); camLook.set(JX, H * .6, EDGE.z); cam.position.lerp(camPos, .05); cam.lookAt(camLook); return }
   const P = me.g.position; let mode = G.camMode, pos, look = P.clone();
   if (mode === 'auto') mode = G.phase === 'ready' ? 'side' : G.phase === 'air' ? 'side' : G.phase === 'swim' ? 'swim' : G.phase === 'walk' ? 'side' : 'side';
+  if (G.phase === 'ready' && J && (J.st === 'run' || J.st === 'crouch') && mode !== 'pov') mode = 'feet';
   if (G.phase === 'splash' && P.y < 0) mode = 'under';
   if (G.phase === 'swim' && mode === 'pov') mode = 'swim';
   if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 7.5, Math.max(1.6, P.y * .6 + 2.4), Math.min(P.z, EDGE.z) - 11); look.y = Math.max(P.y, .8) }
+  else if (mode === 'feet') { const gy = groundY(P.x, P.z); pos = v3(P.x + .55, gy + .2, P.z + 1.3); look = v3(P.x - .05, gy - .05, P.z - 3.5) }
   else if (mode === 'water') { pos = v3(P.x + 4, .45, EDGE.z - 8.5); look.y = Math.max(P.y, 1) }
   else if (mode === 'drone') { pos = v3(P.x - 9, Math.max(P.y, 0) + 11, P.z - 12) }
   else if (mode === 'swim') { pos = v3(P.x - 4.5, 2.6, P.z - 4.5); look = v3(SHELF.x, .5, SHELF.z) .lerp(P, .5) }
   else if (mode === 'under') { pos = v3(P.x + 1.4, Math.min(P.y + .2, -.5), P.z - 2.2); look = P.clone() }
   me.inner.visible = mode !== 'pov';
   if (mode === 'pov') { const eye = me.local(0, .74, .3), f = me.local(0, .45, 2.4); if (G.phase === 'ready') f.y -= .55; cam.position.copy(eye); cam.lookAt(f); return }
-  if (mode !== 'under' && mode !== 'pov') { const off = pos.clone().sub(look); off.applyAxisAngle(v3(0, 1, 0), dragYaw); off.y += dragPitch * off.length() * .6; pos = look.clone().add(off) }
+  if (mode !== 'under' && mode !== 'pov' && mode !== 'feet') { const off = pos.clone().sub(look); off.applyAxisAngle(v3(0, 1, 0), dragYaw); off.y += dragPitch * off.length() * .6; pos = look.clone().add(off) }
   if (mode !== 'under' && pos.y < .3) pos.y = .3;
-  const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 8 : 4)); snap = false;
+  const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' || mode === 'feet' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
 function underwaterLook(on) { if (on) { scene.fog.color.set('#0f3b37'); scene.fog.near = .5; scene.fog.far = 14; scene.background = new THREE.Color('#0f3b37') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
@@ -716,9 +766,14 @@ function loop() {
   if (G.me) {
     const me = G.me, P = me.g.position;
     if (G.phase === 'ready' && J) {
-      if (J.st === 'charge') { J.power += J.dir * rdt / 1.05; if (J.power >= 1) { J.power = 1; J.dir = -1 } if (J.power <= 0) { J.power = 0; J.dir = 1 } $('pmI').style.width = (J.power * 100).toFixed(0) + '%'; $('pmV').textContent = J.power < .62 ? (J.power < .3 ? 'too soft' : 'more') : J.power <= .88 ? 'push!' : 'too much';
-        if (Math.random() < rdt * .6) VO.say('heckle', { cd: 5 }); }
-      else if (J.st === 'run') { J.t += dt; const k = clamp(J.t / .55, 0, 1); P.lerpVectors(J.from, LAUNCH.clone().setY(LAUNCH.y + me.rig.com), k); P.y = groundY(P.x, P.z) + me.rig.com; if (k >= 1) { G.phase = 'air'; launch() } }
+      if (J.st === 'run' || J.st === 'crouch') { J.t += dt;
+        if (J.st === 'run' && J.press && performance.now() - J.press > TAP * 1000) { J.press = 0; J.st = 'crouch'; J.crouch = 0; J.vRun = J.v; me.setPose('crouch', 14) }   // held: bend the knees
+        if (J.st === 'run') { const gap = (performance.now() - J.last) / 1000; if (J.rate > 0 && gap > 1.6 / J.rate) J.rate *= 1 - 2 * dt; const tgt = clamp(1.2 + J.rate * .9, 1.2, VMAX); J.v += (tgt - J.v) * (tgt > J.v ? 2.5 : 1.2) * dt } else J.v = Math.max(J.v * (1 - 1.8 * dt), .6); if (J.st === 'crouch') J.crouch += dt;
+        P.z -= J.v * dt; P.x = JX; const ground = groundY(P.x, P.z); P.y = ground + me.rig.com - (J.st === 'crouch' ? .28 * clamp(J.crouch / .3, 0, 1) : 0);
+        const left = Math.max(0, P.z - LAUNCH.z); $('pmI').style.width = ((J.st === 'crouch' ? J.vRun : J.v) / VMAX * 100).toFixed(0) + '%'; $('pmV').textContent = J.st === 'crouch' ? 'knees bent · let go to leap' : 'speed = jump power';
+        $('readyTxt').textContent = `${(left * 3.281).toFixed(0)} ft to the edge`;
+        if (Math.random() < rdt * .5) VO.say('heckle', { cd: 5 });
+        if (P.z <= LAUNCH.z) runOff() }
       else { P.y = groundY(P.x, P.z) + me.rig.com }
     } else if (G.phase === 'air') airStep(dt);
     else if (G.phase === 'splash') underStep(dt);
