@@ -1,0 +1,52 @@
+{
+ "about": "One record per jump spot, read by /cliff-jumping. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
+ "spots": [
+  {
+   "id": "kegger",
+   "name": "Kegger Rock",
+   "district": "Molalla River, Oregon",
+   "lat": null,
+   "lon": null,
+   "coast": "columnar basalt ledge over a deep river pool, notch split in the top",
+   "modes": {
+    "jump": {
+     "from": "lip of the basalt ledge, left of the notch",
+     "heightFt": 18,
+     "poolDepthFt": 15,
+     "water": "river",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the dirt path back up",
+     "climbSide": "downstream",
+     "styles": ["pencil", "cannon", "flip"]
+    }
+   },
+   "cond": {
+    "flowNote": "high and pushy in spring snowmelt, slow and clear by late summer",
+    "current": [0.2, 1.4],
+    "waterTempF": [52, 70],
+    "vis": [2, 6]
+   },
+   "look": {
+    "rock": "#26231f",
+    "rockLight": "#5b554c",
+    "grass": "#c9a45c",
+    "path": "#a68c62",
+    "water": "#16454a",
+    "waterDeep": "#071c22",
+    "trees": "cottonwood",
+    "sky": "summer",
+    "riverWidthM": 22,
+    "falls": null
+   },
+   "crew": {
+    "guide": "rich"
+   },
+   "check": [
+    "Height: no public source gives it. 18 ft is read off Jessie's photo against the jumper.",
+    "Pool depth: not published. 15 ft is a placeholder.",
+    "Where on the Molalla it sits: not confirmed. icliffdive lists an unnamed Molalla jump near 45.1588, -122.5437; may or may not be this rock.",
+    "Climb-out route: assumed downstream shelf and the path on top seen in his photo.",
+    "Water 65 to 70 F at the warmest in summer (oregondiscovery.com); spring flows and winter floods move boulders and change depth each year."
+   ]
+  }
+ ]
+}
