@@ -15,6 +15,8 @@ Built from the four audits in this folder and the README (Muse playtest, Muse si
 9. **Akule** can reach their 2 lb trophy (top weight 1.0 kg). **Tutorial hints** are saved, so they don't come back after changing spots.
 10. **Page:** title and description, robots.txt, sitemap.xml, a 404 page, "KDU" next to the balance, "bank your KDU" instead of "cash out", and the first hint says pull back and flick.
 
+11. **Title screen and panels:** a line under the title says it's a free game with no download, long panels show a fade at the bottom when there's more to scroll, the Center button is solid instead of see-through, and undiscovered fish in the catch log are lighter.
+
 Not changed: the first unlock (100 lb ulua) and the testing switch wait on Jessie's call. No fish jumps: none of these shore species are real jumpers, so the jump code stays unused.
 
 ## Before and after, 1,000 fights each, seed 20261223
