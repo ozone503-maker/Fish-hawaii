@@ -1080,9 +1080,22 @@ const finM=(()=>{const s=new THREE.Shape();s.moveTo(0,0);s.quadraticCurveTo(.15,
 // small schooling fish under the ledge
 const school=(()=>{const g=new THREE.Group(),shared={},c=A.clone().addScaledVector(N0,9);c.y=0;const list=[];
   [['weke',8],['nenue',6],['toau',6],['kala',4],['mu',3],['humu',3],['uhu',2]].forEach(([id,n],si)=>{const f=FISH.find(x=>x.id===id);if(!f)return;const r0=4+rnd()*6,y0=-4-rnd()*9,ph0=rnd()*TAU,sp=(.18+rnd()*.12)*(si%2?1:-1);
-    for(let i=0;i<n;i++){const len=(f.cm[0]+(f.cm[1]-f.cm[0])*(.15+rnd()*.35))/100;const o=fishMesh(f,len,shared);o.traverse(m=>{if(m.isMesh)m.castShadow=false});g.add(o);
+    for(let i=0;i<n;i++){const len=(f.cm[0]+(f.cm[1]-f.cm[0])*(.15+rnd()*.35))/100;const o=fishMesh(f,len,shared);o.userData.fid=id;o.userData.len=len;o.traverse(m=>{if(m.isMesh)m.castShadow=false});g.add(o);
       list.push({o,r:r0+(rnd()-.5)*1.6,y:y0+(rnd()-.5)*1.4,ph:ph0+(rnd()-.5)*.5,sp,c})}});
   g.visible=false;scene.add(g);return{m:g,list,c}})();
+// shared underwater engine: the same fish now school, turn together, scatter from the hooked fish and a landing bait, and small ones pick at the bait (falls back to circling if it can't load)
+const UWS={on:false,s:null,map:new Map(),splash:null};
+(async()=>{try{const m=await import('./underwater/schools.js');const tv=new THREE.Vector3();
+  const ground=(x,z)=>{const d=(x-A.x)*N0.x+(z-A.z)*N0.z;return d<1?Math.min(-1.5,groundY(x,z)):seabed(Math.max(1,d))};
+  const sch=m.createSchools({ground,surfaceY:0,current:T0.clone().multiplyScalar(-.35),onNibble:()=>{if(G.phase==='wait'||G.phase==='sink')G.nibble=Math.max(G.nibble||0,.1)}});
+  const by={};school.list.forEach(e=>{const id=e.o.userData.fid;(by[id]=by[id]||[]).push(e)});
+  for(const id in by){const list=by[id];const ctr=A.clone().addScaledVector(N0,7+rnd()*20).addScaledVector(T0,(rnd()-.5)*24);ctr.y=Math.max(ground(ctr.x,ctr.z)+1.5,-11)+rnd()*2;ctr.y=Math.min(ctr.y,-2.5);
+    const grp=sch.addGroup(id,{count:list.length,center:ctr,radius:3+list.length*.4});grp.members.forEach((f,i)=>{const o=list[i].o;f.len=Math.max(.08,o.userData.len||f.len);UWS.map.set(f,o)})}
+  sch.addBait({getPosition:()=>((G.phase==='wait'||G.phase==='sink')&&G.hook.y<-.5)?G.hook:null,radius:9});
+  sch.addThreat({getPosition:()=>(G.F&&G.fishObj)?G.fishObj.position:null,radius:6,strength:1.4});
+  sch.addThreat({getPosition:()=>UWS.splash&&U.time.value<UWS.splash.t?UWS.splash.p:null,radius:7,strength:1.2});
+  UWS.s=sch;UWS.on=true}catch(e){console.warn('underwater schools off',e)}})();
+function uwStep(dt){const s=UWS.s;s.update(Math.min(dt,.05));const tv=v3();for(const[f,o]of UWS.map){if(f.state==='gone'){o.visible=false;continue}o.position.copy(f.pos);o.lookAt(tv.copy(f.pos).add(f.head));const sp=f.vel.length();o.userData.sw.uPh.value+=Math.min(.12,dt*(4+sp*9))}}
 function mergeAll(a){return W.mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g))}
 
 /* =================== UKULELE MUSIC (Karplus-Strong, adaptive) =================== */
@@ -1524,7 +1537,7 @@ function launch(){const p=G.power;G.flyT=0;G.ftT=0;G.phase='fly';
   G.hookDepth=0;G.flyFrom=tip.clone();G.flyTo=to;G.flyTo.y=0;AU.burst(1800,'bandpass',.5,.12,.6);pwEl.style.width='0'}
 function startDrop(){const c=G.canoe;G.hookDepth=0;G.hook.set(c.x+.5,0,c.z);G.bottom=bottomAt(c.distanceTo(A));G.phase='sink';setTarget();G.sinkRate=Math.max(2.5,G.target/7);AU.splash(.3);showPanel('pWait');hint('drop','Line going down','Watch the hand line for a bite')}
 function setTarget(){G.target=G.depth==='surface'?(G.bait==='lure'?.5:2.5):G.depth==='mid'?Math.min(G.spot==='waa'?60:22,G.bottom*.5):G.bottom-1}
-function landed(){splash(G.flyTo.x,G.flyTo.z,.8);AU.splash(.6);if(Math.abs(G.castErr||0)>.2)toast(G.castErr>0?'Hooked left':'Pushed right','Flick straight up fo one clean cast',1.8);else if((G.castDrift||0)>6)toast(`Wind wen push um ${Math.round(G.castDrift)} m`,'Aim little bit into da wind',1.8);G.hook.copy(G.flyTo);G.bottom=bottomAt(G.castDist);G.slack=G.slack0=G.spot==='waa'?1:2.5+G.castDist*.05;G.phase='sink';setTarget();G.sinkRate=Math.max(G.bait==='lure'?.8:1.3,G.target/7);showPanel('pWait');
+function landed(){UWS.splash={p:v3(G.flyTo.x,-1.5,G.flyTo.z),t:U.time.value+2.5};splash(G.flyTo.x,G.flyTo.z,.8);AU.splash(.6);if(Math.abs(G.castErr||0)>.2)toast(G.castErr>0?'Hooked left':'Pushed right','Flick straight up fo one clean cast',1.8);else if((G.castDrift||0)>6)toast(`Wind wen push um ${Math.round(G.castDrift)} m`,'Aim little bit into da wind',1.8);G.hook.copy(G.flyTo);G.bottom=bottomAt(G.castDist);G.slack=G.slack0=G.spot==='waa'?1:2.5+G.castDist*.05;G.phase='sink';setTarget();G.sinkRate=Math.max(G.bait==='lure'?.8:1.3,G.target/7);showPanel('pWait');
   if(G.bait==='lure'&&G.depth==='surface')hint('lure','Lure on top. Let it work','Strikes come fast on a popper')}
 function startWait(){G.phase='wait';G.jigGain=0;G.t0=U.time.value;schedule()}
 function weights(){const tod=SAVE.tod,d=G.hookDepth;return FISH.map(f=>{if(f.hand)return 0;let w=(LOC.stars[f.id]||0)*(f.bait[G.bait]||0)*(f.tod[tod]||1);const[a,b]=f.dep;w*=d<a?Math.exp(-(a-d)/10):d>b?Math.exp(-(d-b)/14):1;if(G.bait==='lure'&&d>40)w*=.2;return w})}
@@ -2146,7 +2159,7 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
   clouds.position.copy(camera.position);stars.position.copy(camera.position);if(moon.visible)moon.position.copy(camera.position).addScaledVector(lightDir,6000);
   sun.position.copy(A).addScaledVector(lightDir,140);sun.target.position.copy(A);
   if(under){rays.position.set(camera.position.x,0,camera.position.z);snow.position.copy(camera.position);
-    school.list.forEach(s=>{const a=s.ph+t*s.sp,o=s.o;o.position.set(s.c.x+Math.cos(a)*s.r,s.y+Math.sin(a*2.1)*.6,s.c.z+Math.sin(a)*s.r);const dir=Math.sign(s.sp);o.lookAt(o.position.x-Math.sin(a)*dir,o.position.y+Math.cos(a*2.1)*.06,o.position.z+Math.cos(a)*dir);o.userData.sw.uPh.value+=dt*7})}
+    if(UWS.on)uwStep(dt);else school.list.forEach(s=>{const a=s.ph+t*s.sp,o=s.o;o.position.set(s.c.x+Math.cos(a)*s.r,s.y+Math.sin(a*2.1)*.6,s.c.z+Math.sin(a)*s.r);const dir=Math.sign(s.sp);o.lookAt(o.position.x-Math.sin(a)*dir,o.position.y+Math.cos(a*2.1)*.06,o.position.z+Math.cos(a)*dir);o.userData.sw.uPh.value+=dt*7})}
   turb.list.forEach((r,i)=>{r.a+=dt*r.w;M4.makeRotationZ(r.a);tq.setFromAxisAngle(UP,turb.yaw);M4.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(tq));const fw=v3(Math.sin(turb.yaw),0,Math.cos(turb.yaw));M4.setPosition(r.p.clone().addScaledVector(fw,3.2));turb.rotor.setMatrixAt(i,M4)});if(turb.rotor)turb.rotor.instanceMatrix.needsUpdate=true;
   birds.forEach(b=>{const a=t*b.sp+b.ph;b.b.position.set(A.x+30+Math.cos(a)*b.r,b.h+Math.sin(a*1.7)*4,A.z+Math.sin(a)*b.r);b.b.rotation.set(0,-a,Math.sin(a*1.3)*.25)});
   if(SAVE.tod==='night')light.material.emissiveIntensity=Math.sin(t*1.2)>.6?4:.15;
@@ -2176,7 +2189,7 @@ function start(data){
   $('load').style.display='none';{const T=$('title'),go=$('tgo');T.style.display='flex';T.classList.remove('booting');go.disabled=false;go.textContent="Let's Go Fishing"}G.phase='title';showPanel(null);
   frame();
 }
-window.KL={startJump,endJump,JREC,JCOND,crocCatch,CUTV,CUTW,CUT,VO,MUS,MOT,onPull,lost,retrieve,wallet:WALLET,TK,startTako,G,setView,applyTime,SAVE,FISH,fishMesh,startGame,toReady,land,startFight,scene,camera,renderer};
+window.KL={UWS,startJump,endJump,JREC,JCOND,crocCatch,CUTV,CUTW,CUT,VO,MUS,MOT,onPull,lost,retrieve,wallet:WALLET,TK,startTako,G,setView,applyTime,SAVE,FISH,fishMesh,startGame,toReady,land,startFight,scene,camera,renderer};
 try{window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}catch(e){start({})}
 }
 </script>
