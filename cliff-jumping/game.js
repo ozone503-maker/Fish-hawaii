@@ -451,7 +451,7 @@ function hearts() { $('hearts').textContent = '❤'.repeat(Math.max(0, G.hearts)
 function points() { $('score').textContent = G.points.toLocaleString() }
 function panel(id) { ['pReady', 'pAir', 'pSwim'].forEach(p => $(p).classList.toggle('on', p === id)) }
 function pop(t, sub, col) { const d = document.createElement('div'); d.innerHTML = ''; d.textContent = t; if (col) d.style.color = col; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s) } $('pop').append(d); setTimeout(() => d.remove(), 1150) }
-function buzz(p) { try { navigator.vibrate && navigator.vibrate(p) } catch (e) { } }
+function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') || 'null'); if (sv && sv.vib === false) return; navigator.vibrate && navigator.vibrate(p) } catch (e) { } }   // shared vibration setting
 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}. Summer swimming season.`;
