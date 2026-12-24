@@ -1,1 +1,106 @@
-PLACEHOLDER
+{
+ "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
+ "spots": [
+  {
+   "id": "kegger",
+   "name": "Kegger Rock",
+   "district": "Molalla River, Oregon",
+   "lat": null,
+   "lon": null,
+   "coast": "columnar basalt ledge over a deep river pool, notch split in the top",
+   "modes": {
+    "jump": {
+     "from": "lip of the basalt ledge, left of the notch",
+     "heightFt": 18,
+     "poolDepthFt": 15,
+     "water": "river",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the dirt path back up",
+     "climbSide": "downstream",
+     "styles": ["pencil", "cannon", "flip"],
+     "game": "/cliff?spot=kegger"
+    }
+   },
+   "cond": {
+    "flowNote": "high and pushy in spring snowmelt, slow and clear by late summer",
+    "current": [0.2, 1.4],
+    "waterTempF": [52, 70],
+    "vis": [2, 6]
+   },
+   "look": {
+    "rock": "#3a3631",
+    "rockLight": "#7a746a",
+    "grass": "#c9a45c",
+    "path": "#a68c62",
+    "water": "#4f9c84",
+    "waterDeep": "#11484a",
+    "trees": "cottonwood",
+    "sky": "summer",
+    "riverWidthM": 22,
+    "falls": null
+   },
+   "crew": {
+    "cast": ["jessie", "gavin", "jason", "4waze", "rich", "ipo"],
+    "guide": "rich"
+   },
+   "check": [
+    "Height: no public source gives it. 18 ft is read off Jessie's photo against the jumper.",
+    "Pool depth: not published. 15 ft is a placeholder.",
+    "Where on the Molalla it sits: not confirmed. icliffdive lists an unnamed Molalla jump near 45.1588, -122.5437; may or may not be this rock.",
+    "Climb-out route: assumed downstream shelf and the path on top seen in his photo.",
+    "Water 65 to 70 F at the warmest in summer (oregondiscovery.com); spring flows and winter floods move boulders and change depth each year."
+   ]
+  },
+  {
+   "id": "wailuku",
+   "name": "Wailuku Falls",
+   "district": "Wailuku River, Hilo, Big Island",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "tall dark columnar basalt cliff over a deep turquoise plunge pool, tropical rainforest walls",
+   "modes": {
+    "jump": {
+     "from": "lip of the tall basalt ledge above the pool",
+     "heightFt": 48,
+     "poolDepthFt": 22,
+     "water": "plunge",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
+     "climbSide": "downstream",
+     "styles": ["pencil", "cannon", "flip"],
+     "game": "/cliff?spot=wailuku"
+    }
+   },
+   "cond": {
+    "flowNote": "strong after rain, clear and lower in dry spells; Boiling Pots style churn",
+    "current": [0.3, 1.6],
+    "waterTempF": [68, 76],
+    "vis": [3, 8]
+   },
+   "look": {
+    "rock": "#1e1c19",
+    "rockLight": "#4a453e",
+    "grass": "#2d4a28",
+    "path": "#5a4a32",
+    "water": "#2a9d8f",
+    "waterDeep": "#0a3d3a",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": {
+     "heightFt": 80,
+     "style": "rainbow",
+     "note": "Rainbow Falls style plunge into the pool \u2014 jump height is the playable ledge"
+    }
+   },
+   "crew": {
+    "cast": ["jessie", "gavin", "jason", "4waze", "rich", "ipo"],
+    "guide": "ipo"
+   },
+   "check": [
+    "Geometry kept identical to Kegger (same procedural basalt columns and pool shape) \u2014 only height scaled up.",
+    "Geology: real Wailuku is Mauna Kea/Mauna Loa basalt with columnar joints at Boiling Pots \u2014 matches the existing rock code.",
+    "Jump height set to 48 ft (tall cliff as requested). Actual Rainbow Falls is ~80 ft \u2014 noted in falls object.",
+    "Colors tuned for dark wet volcanic rock + lush tropical green + turquoise water."
+   ]
+  }
+ ]
+}
