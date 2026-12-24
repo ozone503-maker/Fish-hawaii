@@ -34,7 +34,7 @@ data/crew.json lists the crew (Ryan, Dave, Skippy, Ipo, Rich) and Dinny, the sho
 
 ## Water look
 - Salt: clear turquoise over reef, deep cobalt offshore, black lava. That's the north star photo look.
-- Fresh (Oregon rivers): green-clear cold water over basalt and gravel, fir trees, no waves, and a current you can see on the surface.
+- Fresh (Big Island rivers): clear stream water over basalt pools below the falls, rainforest banks, no waves, and a current you can see on the surface.
 
 ## Units
 Everything the player reads is in pounds: fish weight, line rating, drag and break strength, since Hawaii gear is rated in lb and Kudoken pay by the pound. Games can keep kg inside the code, but they show lb (1 kg = 2.2046 lb).
