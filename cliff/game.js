@@ -564,7 +564,7 @@ const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, 
 const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
 const TEN = 10 * Math.PI / 180;           // within 10 degrees of straight up and down is a clean head or feet entry
 function airInit(vel, how) {
-  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
+  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
   G.phase = 'air'; panel('pAir'); $('combo').style.display = 'block'; comboShow(); AU.whoosh();
 }
 function leap() {
@@ -579,14 +579,14 @@ function runOff() {   // never let go: over the lip at a stumble
   pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
 }
 function comboShow() { const k = J.kinds.size, mult = 1 + .25 * Math.max(0, k - 1); $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = J.raw ? `${Math.round(J.raw)} × ${mult.toFixed(2)}` : 'Chain moves!'; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : 'Then go in feet first, head first or cannonball'; $('combo').append(b, s) }
-function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length; const got = Math.round(pts * (rep ? .5 : 1)); J.raw += got; J.diff += diff * (rep ? .5 : 1); J.kinds.add(kind); J.moves.push(name); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
+function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length, f = Math.pow(name.endsWith('½') ? .75 : .5, rep); const got = Math.round(pts * f); J.raw += got; J.diff += diff * f; J.cnt = (J.cnt || 0) + f; J.kinds.add(kind); J.moves.push(name); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
 function move(m) {
   if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon) return;
   const b = document.querySelector(`#pad [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
   buzz(12); AU.whoosh(); const me = G.me;
-  if (m === 'back') { J.L -= 3.0; J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
-  else if (m === 'front') { J.L += 3.3; J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
-  else if (m === 'twist') { J.Lt += 5.5; J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; me.setPose('lock', 18) }
+  if (m === 'back') { J.L = Math.max(-3.5, J.L - 3.0); J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'front') { J.L = Math.min(3.8, J.L + 3.3); J.kinds.add('front'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
+  else if (m === 'twist') { J.Lt = Math.min(4, J.Lt + 3.2); J.kinds.add('twist'); J.pose = 'lock'; J.poseT = .3; J.poseName = null; me.setPose('lock', 18) }
   else if (m === 'feet' || m === 'dive') { J.L *= .35; J.Lt *= .3; J.pose = m === 'feet' ? 'lock' : 'dive'; J.poseT = 0; J.poseName = null; me.setPose(J.pose, 20) }
   else if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; J.poseName = null; me.setPose('tuck', 20); pop('Cannonball!', 'Safe way in', '#ffd27a') }
   else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
@@ -625,7 +625,7 @@ function entry() {
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
   const rip = (kind === 'dive' || kind === 'pencil') && err < TEN * .4 && (pose === 'lock' || pose === 'dive') && !messy;
   const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
-  const cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
+  const cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.cnt || 0, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
