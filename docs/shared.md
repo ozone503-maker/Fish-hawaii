@@ -4,7 +4,7 @@ Four games live on fishhawaii.space and share one player:
 - Cliff fishing: / (index.html)
 - Spearfishing and snorkeling: /spearfishing
 - Deep sea: /deep-sea
-- Cliff jumping: /cliff-jumping (starts freshwater at Kegger Rock on the Molalla River, Oregon)
+- Cliff jumping: /cliff, an unlisted page with its own crew (Jessie, Gavin, Jason, 4Waze, Rich, Ipo) and save key fishhawaii-cliff. It adds to kdu and honors vib. Nothing in the fishing games links to it.
 
 ## One save
 localStorage key `kalae-v1`, a JSON object every page reads and writes back. Change only your own keys and keep the rest.
@@ -14,10 +14,9 @@ localStorage key `kalae-v1`, a JSON object every page reads and writes back. Cha
 - `vib` (false = no vibration) and `motion` (false = no phone motion) are the player's settings. Honor them in every game.
 
 ## One store
-The store in index.html sells everything, grouped by game (Shore fishing, Spearfishing, Deep sea, Cliff jumping). Each game keeps its items in its own file, with id, name, price in KDU, a slot or kind, a short description and stats, and the store reads them:
+The store in index.html sells everything, grouped by game (Shore fishing, Spearfishing, Deep sea). Cliff jumping stays out of it while it's unlisted. Each game keeps its items in its own file, with id, name, price in KDU, a slot or kind, a short description and stats, and the store reads them:
 - spearfishing/gear.js exports SPEAR_GEAR
 - deep-sea/catalog.js exports CATALOG
-- cliff-jumping: add a file the same way if it sells anything (shoes, a camera, unlocked spots)
 Category videos from Grok go in art/store/<game>-<category>.mp4 and load only when tapped.
 
 ## One map

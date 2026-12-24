@@ -1,5 +1,5 @@
 {
- "about": "One record per Fish Hawaii location, read by every game on fishhawaii.space: cliff fishing (/), spearfishing and snorkeling (/spearfishing), deep sea (/deep-sea) and cliff jumping (/cliff-jumping). Each spot is built once and each mode plugs in only where it really fits. region and water ('salt' or 'fresh') say what kind of place it is. modes: shore (cliff or pier fishing), jump, dive (snorkel photos and/or spear), deep (boat launch and grounds), each with the game path that plays it. cond: day-to-day ranges (sea: surf m, vis m, current kt; river: flow, temp_c, vis m). fish.<mode>: 1-3 how common each species is for that mode. prized.<mode>: the spot's prized fish. terrain: the baked coast, depth and satellite data, reusable by any mode at that spot. Games add their keys here instead of keeping separate lists; send edits to the fish thread, which keeps the file.",
+ "about": "One record per Fish Hawaii location, read by every game on fishhawaii.space: cliff fishing (/), spearfishing and snorkeling (/spearfishing), deep sea (/deep-sea) and the unlisted cliff jumping page (/cliff). Each spot is built once and each mode plugs in only where it really fits. region and water ('salt' or 'fresh') say what kind of place it is. modes: shore (cliff or pier fishing), jump, dive (snorkel photos and/or spear), deep (boat launch and grounds), each with the game path that plays it. cond: day-to-day ranges (sea: surf m, vis m, current kt; river: flow, temp_c, vis m). fish.<mode>: 1-3 how common each species is for that mode. prized.<mode>: the spot's prized fish. terrain: the baked coast, depth and satellite data, reusable by any mode at that spot. Games add their keys here instead of keeping separate lists; send edits to the fish thread, which keeps the file.",
  "locations": [
   {
    "id": "kalae",
@@ -738,7 +738,7 @@
    "latlonNote": "approximate, from the map link on oregondiscovery.com/ivor-davies-wayside",
    "modes": {
     "jump": {
-     "game": "/cliff-jumping?spot=kegger",
+     "game": "/cliff?spot=kegger",
      "heightFt": 18,
      "poolDepthFt": 15,
      "from": "lip of the basalt dome beside the split",
