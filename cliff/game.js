@@ -311,16 +311,7 @@ function paint(g, hex, vary = 0) { const c = CL(hex), P = g.attributes.position,
   kinds.forEach(k => { if (!k.list.length) return; const m = new THREE.InstancedMesh(k.g, treeMat, k.list.length), o = new THREE.Object3D(); k.list.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.castShadow = true; m.receiveShadow = true; scene.add(m) });
   }
 }
-// dry summer grass tufts on top of the rock and along the banks
-{
-  const blade = (() => { const ps = []; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(.12, .45, 1, 2); const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > .2) P.setX(i, P.getX(i) * .1); g.translate(0, .22, 0); g.rotateY(k * Math.PI / 3); ps.push(g) } return mergeGeometries(ps) })();
-  const list = []; seed = 99;
-  for (let n = 0; n < 4200; n++) { const x = -40 + rnd() * 80, dz = .8 + rnd() * 22, e = edgeNear(x, topNear(x)); if (pathDist(x, dz) < .9) continue; if (dz < 4 && fbm(x * .3, 5) + dz * .15 < .7) continue; list.push([x, landNear(x, dz), e + dz]) }
-  for (let n = 0; n < 1800; n++) { const x = -40 + rnd() * 80, dz = 1 + rnd() * 10, e = edgeFar(x, topFar(x)); list.push([x, landFar(x, dz), e - dz]) }
-  const m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide }), list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.rotation.set((rnd() - .5) * .3, rnd() * TAU, 0); o.scale.setScalar(.45 + rnd() * .6); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const tc = LOOK.tufts || ['#8e9a4e', '#cdb27a', '#b99a5e']; m.setColorAt(i, c.set(rnd() < .3 ? tc[0] : rnd() < .5 ? tc[1] : tc[2]).multiplyScalar(.75 + rnd() * .35)) });
-  m.receiveShadow = true; scene.add(m);
-}
+// no grass blades (his call: they read as clutter)
 
 /* =================== FX: splash, ripples, bubbles, light under water =================== */
 const FX = { parts: [], rings: [] };
@@ -791,12 +782,12 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
 
 /* =================== CAMERA =================== */
 const camPos = v3(POOL.x, 5.5, -12.5), camLook = v3(0, 3, 0); cam.position.copy(camPos); let snap = true;
-// drag anywhere on the scene to swing the camera around, pinch or scroll to zoom; double tap to reset
+// drag to swing the camera within a front arc (about 35 degrees either way, never behind the rock), pinch or scroll to zoom; double tap to reset
 let dragYaw = 0, dragPitch = 0, zoom = 1; { const pts = new Map(); let pinch = 0, lastTap = 0;
   renderer.domElement.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) } const now = performance.now(); if (pts.size === 1 && now - lastTap < 300) { dragYaw = 0; dragPitch = 0; zoom = 1 } lastTap = now });
-  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .35, 2.6); pinch = dist; return } dragYaw += (e.clientX - d[0]) * .006; dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .004, -.5, .9); pts.set(e.pointerId, [e.clientX, e.clientY]) });
+  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .55, 1.6); pinch = dist; return } dragYaw = clamp(dragYaw + (e.clientX - d[0]) * .006, -.6, .6); dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .004, -.25, .55); pts.set(e.pointerId, [e.clientX, e.clientY]) });
   const up = e => { pts.delete(e.pointerId); pinch = 0 }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .35, 2.6) }, { passive: true }) }
+  renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .55, 1.6) }, { passive: true }) }
 function camStep(dt) {
   const me = G.me; if (!me) { const t = performance.now() * .00005; camPos.set(POOL.x + Math.sin(t) * 9, 5.5, -12.5 + Math.cos(t) * 1.5); camLook.set(JX, H * .6, EDGE.z); cam.position.lerp(camPos, .05); cam.lookAt(camLook); return }
   const P = me.g.position; let mode = G.camMode, pos, look = P.clone();
