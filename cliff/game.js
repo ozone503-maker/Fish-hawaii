@@ -1,7 +1,7 @@
 // Cliff jumping on fishhawaii.space/cliff, its own unlisted page beside the Fish Hawaii games.
 // One jump spot per record in /cliff/jumps.json. The scene, the drop, the pool and the way back up are built from it,
 // so Hawaii cliffs and waterfalls plug in as new records. Freshwater river pool: current, no swell, no salt.
-// Its own crew: Gavin, Jessie, Jason, 4Waze and Rich (portraits in /cliff/art, from the BroBots fighter art).
+// Its own crew: Gavin, Jessie, Jason, 4Waze, Rich and Ipo (portraits in /cliff/art, from the BroBots fighter art).
 // Shared with the Fish Hawaii games: Ipo's 3D model and Rich's voice clips, and the Kudoken balance (kalae-v1 .kdu).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -346,7 +346,7 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
   seed = 5; for (let k = 0; k < 26; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35 + rnd() * .6, 6), mat); m.position.set(POOL.x - 8 + rnd() * 14, -3, POOL.z - 5 + rnd() * 9); m.rotation.set(SUN.z * .3, rnd() * 3, -SUN.x * .3); shafts.add(m) } }
 
 /* =================== THE CREW: Ryan, Dave, Skippy, Ipo (3D) and Rich =================== */
-const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }];   // Ipo is a judge, not a jumper
+const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 // 3D models: Ipo's comes from the fishing game. The others are built figures until a model lands at /cliff/models/<id>.glb.
 const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb' };
@@ -490,7 +490,7 @@ const VO = { busy: 0, last: {}, cache: {},
     let dur = Math.max(2.2, l[1].split(' ').length * .38);
     if (l[2] && AU.ctx && S.vo === 'on' && AU.on) { try { if (!this.cache[l[2]]) this.cache[l[2]] = fetch(ROOT + 'voice/' + l[2] + '.mp3').then(r => r.arrayBuffer()).then(b => AU.ctx.decodeAudioData(b)); const buf = await this.cache[l[2]]; if (this.src) try { this.src.stop() } catch (e) { } const s = AU.ctx.createBufferSource(); s.buffer = buf; s.connect(AU.out); s.start(); this.src = s; dur = buf.duration + .3 } catch (e) { } }
     this.busy = now + dur * 1000; sayShow(NAME[l[0]], l[1], dur) } };
-const NAME = Object.assign(Object.fromEntries(CREW.map(c => [c.id, c.name])), { ipo: 'Ipo' });
+const NAME = Object.fromEntries(CREW.map(c => [c.id, c.name]));
 let sayT = 0; function sayShow(n, t, d) { $('sayN').textContent = n; $('sayT').textContent = t; $('say').style.display = 'flex'; clearTimeout(sayT); sayT = setTimeout(() => $('say').style.display = 'none', d * 1000); window.__say = { n, t, until: performance.now() + d * 1000 } }
 
 /* =================== GAME STATE =================== */
@@ -527,7 +527,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dat
 async function setJumper() {
   if (G.me) { scene.remove(G.me.g) } G.crew.forEach(p => scene.remove(p.g)); G.crew = [];
   const me = new Person(await loadCrew(S.who)); me.id = S.who; G.me = me;
-  const others = ['rich', 'gavin', 'jason', '4waze', 'jessie'].filter(i => i !== S.who).slice(0, 2);
+  const others = ['rich', 'ipo', 'gavin', 'jason', '4waze', 'jessie'].filter(i => i !== S.who).slice(0, 2);
   const spots = [v3(JX - 3.2, 0, EDGE.z + 3.4), v3(JX + 2.6, 0, EDGE.z + 3.9)];
   for (let k = 0; k < others.length; k++) { const p = new Person(await loadCrew(others[k])); p.id = others[k]; const s = spots[k]; s.y = groundY(s.x, s.z) + p.rig.com; p.g.position.copy(s); p.yaw = Math.atan2(LAUNCH.x - s.x, LAUNCH.z - 1 - s.z); G.crew.push(p) }
   toReady();
@@ -684,16 +684,15 @@ function entry() {
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
 }
-// six judges hold up cards: Ipo the entry, Erv hard tricks, Dinny the show (Dinny never talks, he holds up signs),
+// five judges hold up cards: Erv hard tricks, Dinny the show (Dinny never talks, he holds up signs),
 // Dia the difficulty, Buffbot Bro the creativity, ShockBot the hype
 function judge(r) {
-  // all six judge the whole jump on the same eight things; each has their own taste, so the cards differ
+  // all five judge the whole jump on the same eight things; each has their own taste, so the cards differ
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
   const clean = r.kind === 'cannon' ? .3 : r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
   const C = { tricks: clamp(r.tricks / 700, 0, 1), combo: clamp((r.variety - 1) / 3, 0, 1) * .6 + clamp(r.n / 4, 0, 1) * .4, diff: clamp(r.diff / 3, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
   const COUNT = clamp(r.n / 5, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
   const TASTE = {
-    ipo:   { tricks: .1, combo: .08, diff: .1, land: .2, entry: .22, splash: .2, edge: .05, power: .05 },   // loves a clean rip
     dia:     { tricks: .18, combo: .06, diff: .32, land: .12, entry: .08, splash: .06, edge: .08, power: .1 },  // rewards hard tricks, flips and twists, power
     erv:     { tricks: .2, combo: .12, diff: .26, land: .15, entry: .1, splash: .07, edge: .05, power: .05 },  // rewards hard tricks
     dinny:   { tricks: .12, combo: .16, diff: .08, land: .14, entry: .08, splash: .08, edge: .2, power: .14 }, // loves the edge and the show
@@ -701,13 +700,12 @@ function judge(r) {
     shockbot:{ tricks: .14, combo: .24, diff: .1, land: .08, entry: .04, splash: .06, edge: .16, power: .18 },  // hype and showmanship: big combos, power, edge, big air
   };
   const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT * (.55 + .45 * r.land) + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
-  const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny'), dia = mark('dia'), buf = mark('buffbot'), sho = mark('shockbot');
+  const erv = mark('erv'), din = mark('dinny'), dia = mark('dia'), buf = mark('buffbot'), sho = mark('shockbot');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
   const dif = 10 * (.6 * COUNT + .25 * C.diff + .15 * clamp(r.halves / 4, 0, 1)) * (r.ranOff ? .5 : 1);
   const exe = flop ? Math.random() : 10 * (.3 * C.entry + .2 * C.splash + .25 * C.land + .1 * C.edge + .15 * (r.messy ? 0 : 1)) * (r.ranOff ? .5 : 1);
   return [
-    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : r.kind === 'sloppy' ? 'Watch your line.' : r.splash != null && r.splash < .2 ? 'No splash at all!' : !r.n ? 'Clean. Now add tricks.' : 'Beautiful.' },
     { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : !r.n ? 'Do a trick.' : say(erv, 'Now THAT is hard.', 'Respectable.', 'Harder next time.') },
     { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
     { id: 'dia', name: 'Dia', score: c10(dia), note: flop ? 'No.' : !r.n ? 'Do a harder trick.' : say(dia, 'Now THAT is hard.', 'Good difficulty.', 'Harder next time.') },
@@ -720,7 +718,7 @@ function judge(r) {
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
   r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = c.auto ? 'jc auto' : 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
-  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'} · ${r.total.toFixed(1)} / 80`; el.append(tot);
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'} · ${r.total.toFixed(1)} / 70`; el.append(tot);
   el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
