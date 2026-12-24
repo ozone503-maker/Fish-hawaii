@@ -684,7 +684,7 @@ function entry() {
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
 }
-// three judges hold up cards: Ipo scores the entry, Erv the difficulty, Dinny the show (Dinny never talks, he holds up signs)
+// three judges hold up cards: Ipo scores the entry, Dia the difficulty, Buffbot Bro the creativity
 function judge(r) {
   // all three judge the whole jump on the same eight things; each has their own taste, so the cards differ
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
@@ -693,19 +693,19 @@ function judge(r) {
   const COUNT = clamp(r.n / 5, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
   const TASTE = {
     ipo:   { tricks: .1, combo: .08, diff: .1, land: .2, entry: .22, splash: .2, edge: .05, power: .05 },   // loves a clean rip
-    erv:   { tricks: .2, combo: .12, diff: .26, land: .15, entry: .1, splash: .07, edge: .05, power: .05 },  // rewards hard tricks
-    dinny: { tricks: .12, combo: .16, diff: .08, land: .14, entry: .08, splash: .08, edge: .2, power: .14 }, // loves the edge and the show
+    dia:     { tricks: .18, combo: .06, diff: .32, land: .12, entry: .08, splash: .06, edge: .08, power: .1 },  // rewards hard tricks, flips and twists, power
+    buffbot: { tricks: .1, combo: .32, diff: .08, land: .12, entry: .06, splash: .1, edge: .12, power: .1 },  // loves variety, combos and the show
   };
   const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT * (.55 + .45 * r.land) + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
-  const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny');
+  const ipo = mark('ipo'), dia = mark('dia'), buf = mark('buffbot');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
   const dif = 10 * (.6 * COUNT + .25 * C.diff + .15 * clamp(r.halves / 4, 0, 1)) * (r.ranOff ? .5 : 1);
   const exe = flop ? Math.random() : 10 * (.3 * C.entry + .2 * C.splash + .25 * C.land + .1 * C.edge + .15 * (r.messy ? 0 : 1)) * (r.ranOff ? .5 : 1);
   return [
     { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : r.kind === 'sloppy' ? 'Watch your line.' : r.splash != null && r.splash < .2 ? 'No splash at all!' : !r.n ? 'Clean. Now add tricks.' : 'Beautiful.' },
-    { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : !r.n ? 'Do a trick.' : say(erv, 'Now THAT is hard.', 'Respectable.', 'Harder next time.') },
-    { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
+    { id: 'dia', name: 'Dia', score: c10(dia), note: flop ? 'No.' : !r.n ? 'Do a harder trick.' : say(dia, 'Now THAT is hard.', 'Good difficulty.', 'Harder next time.') },
+    { id: 'buffbot', name: 'Buffbot Bro', score: c10(buf), note: flop ? 'Ouch.' : r.ranOff ? 'You ran off!' : say(buf, r.variety >= 3 ? 'Love the variety!' : 'Great style!', r.variety >= 2 ? 'Nice combo.' : 'Good style.', 'Mix it up!') },
     { id: 'diff', name: 'Difficulty', score: c10(dif), note: 'auto score', auto: true },
     { id: 'exec', name: 'Execution', score: c10(exe), note: 'auto score', auto: true },
   ];
