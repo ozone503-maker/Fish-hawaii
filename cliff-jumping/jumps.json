@@ -16,22 +16,35 @@
      "water": "river",
      "climbOut": "swim across the current to the low rock shelf downstream, then walk the dirt path back up",
      "climbSide": "downstream",
-     "styles": ["pencil", "cannon", "flip"]
+     "styles": [
+      "pencil",
+      "cannon",
+      "flip"
+     ]
     }
    },
    "cond": {
     "flowNote": "high and pushy in spring snowmelt, slow and clear by late summer",
-    "current": [0.2, 1.4],
-    "waterTempF": [52, 70],
-    "vis": [2, 6]
+    "current": [
+     0.2,
+     1.4
+    ],
+    "waterTempF": [
+     52,
+     70
+    ],
+    "vis": [
+     2,
+     6
+    ]
    },
    "look": {
-    "rock": "#26231f",
-    "rockLight": "#5b554c",
+    "rock": "#3a3631",
+    "rockLight": "#7a746a",
     "grass": "#c9a45c",
     "path": "#a68c62",
-    "water": "#16454a",
-    "waterDeep": "#071c22",
+    "water": "#4f9c84",
+    "waterDeep": "#11484a",
     "trees": "cottonwood",
     "sky": "summer",
     "riverWidthM": 22,
