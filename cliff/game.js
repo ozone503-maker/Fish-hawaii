@@ -668,9 +668,11 @@ function entry() {
   let cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.cnt || 0, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
   // landed on river traffic: a cannonball flips them, anything else just bounces off the tube
   const fl = FLOAT.hit(P), capsize = !!fl && kind === 'cannon', bonus = !fl ? 0 : capsize ? (fl.type === 'raft' ? 800 : 500) : 150;
-  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; cards[2].score = Math.min(10, cards[2].score + 2.5); cards[2].note = 'CAPSIZED!' } else { FLOAT.bonk(fl); verdict += fl.type === 'raft' ? ' · bounced off a raft' : ' · tube tag' } }
+  // capsizes pay Kudoken by how much damage: a raft beats a tube, every rider dumped counts, and a harder hit pays more (a 30 lb ulua pays about 30)
+  let kduCap = 0; if (capsize) { const imp = clamp(J.vel.length() / 18, .5, 1.2); kduCap = Math.round(((fl.type === 'raft' ? 25 : 10) + 6 * fl.riders.length) * imp); addKdu(kduCap) }
+  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; cards[2].score = Math.min(10, cards[2].score + 2.5); cards[2].note = 'CAPSIZED!'; setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'raft' ? ' · bounced off a raft' : ' · tube tag' } }
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + bonus + total * 24) * (J.how === 'stumble' ? .5 : 1));
-  J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
+  J.result = { kduCap, verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(kind === 'flop' ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
