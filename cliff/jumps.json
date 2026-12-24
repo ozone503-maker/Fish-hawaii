@@ -1,22 +1,20 @@
 {
- "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. More cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
+ "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
  "spots": [
   {
    "id": "wailuku",
-   "name": "Wailuku River",
-   "district": "Hilo, Hawaiʻi Island",
-   "region": "Hawaii",
-   "water": "fresh",
-   "lat": null,
-   "lon": null,
-   "coast": "basalt ledges over a deep, cold river pool in the Hilo rainforest",
+   "name": "Wailuku Falls",
+   "district": "Wailuku River, Hilo, Big Island",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "tall dark columnar basalt cliff over a deep turquoise plunge pool, tropical rainforest walls",
    "modes": {
     "jump": {
-     "from": "lip of the basalt ledge",
-     "heightFt": 18,
-     "poolDepthFt": 15,
-     "water": "river",
-     "climbOut": "swim with the current to the low rock shelf downstream, then the path back up",
+     "from": "lip of the tall basalt ledge above the pool",
+     "heightFt": 48,
+     "poolDepthFt": 22,
+     "water": "plunge",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
      "climbSide": "downstream",
      "styles": [
       "pencil",
@@ -27,36 +25,40 @@
     }
    },
    "cond": {
-    "flowNote": "runs fast and brown after heavy rain upslope; clearer and calmer between storms",
+    "flowNote": "strong after rain, clear and lower in dry spells; Boiling Pots style churn",
     "current": [
      0.3,
-     1.0
+     1.6
     ],
     "waterTempF": [
-     64,
-     70
+     68,
+     76
     ],
     "vis": [
-     1,
-     5
+     3,
+     8
     ]
    },
    "look": {
-    "rock": "#2e2c29",
-    "rockLight": "#6f6a62",
-    "grass": "#5f7f34",
+    "rock": "#1e1c19",
+    "rockLight": "#4a453e",
+    "grass": "#2d4a28",
+    "path": "#5a4a32",
+    "water": "#2a9d8f",
+    "waterDeep": "#0a3d3a",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": {
+     "heightFt": 80,
+     "style": "rainbow",
+     "note": "Rainbow Falls style plunge into the pool — jump height is the playable ledge"
+    },
     "tufts": [
      "#5f8a34",
      "#7ea047",
      "#9aab5a"
     ],
-    "path": "#7d6a52",
-    "water": "#4a8f7a",
-    "waterDeep": "#0f3f3c",
-    "trees": "tropical",
-    "sky": "summer",
-    "riverWidthM": 22,
-    "falls": null,
     "titleImage": "cliff/art/spots/wailuku/title.jpg",
     "foliageImage": null
    },
@@ -69,12 +71,14 @@
      "rich",
      "ipo"
     ],
-    "guide": "rich"
+    "guide": "ipo"
    },
    "check": [
-    "No specific jump spot named yet; the rock, pool and climb-out are a generic Wailuku-style river pool.",
-    "Height 18 ft and pool 15 ft are placeholders.",
-    "Water temperature range and current are estimates, not measured.",
+    "Geometry kept identical to Kegger (same procedural basalt columns and pool shape) — only height scaled up.",
+    "Geology: real Wailuku is Mauna Kea/Mauna Loa basalt with columnar joints at Boiling Pots — matches the existing rock code.",
+    "Jump height set to 48 ft (tall cliff as requested). Actual Rainbow Falls is ~80 ft — noted in falls object.",
+    "Colors tuned for dark wet volcanic rock + lush tropical green + turquoise water.",
+    "The falls object is not drawn by the game yet; the pool is fed by the whitewater pour upstream.",
     "Art slots: cliff/art/spots/wailuku/ (see README there)."
    ]
   }
