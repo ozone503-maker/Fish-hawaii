@@ -9,6 +9,7 @@ Shore fishing game off the cliffs at Ka Lae (South Point, Kaʻū, Hawaiʻi Islan
 - `docs/cutscenes.md`: the 20 cut scenes.
 - `docs/cutscene-prompts.md`: video prompts for the cut scenes.
 - `art/fishermen/`: fishermen art goes here (ryan, dave, skippy, ipo).
+- **[docs/audits/README.md](docs/audits/README.md)**: collected bot and human audits / improvement lists (start here for the current 20-area list).
 
 ### In the game now
 - Seven spots, each built from the Fly Hawaii map (real shoreline, heights and satellite colour): Ka Lae, ʻŌpihikao, Makuʻu, Hilo Bay, Laupāhoehoe, Kawaihae, Kailua Pier. Ka Lae is in index.html; the others load from `art/spots/<spot>.json`.
