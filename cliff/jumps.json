@@ -1,5 +1,5 @@
 {
- "about": "One record per jump spot, read by /cliff-jumping. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
+ "about": "One record per jump spot, read by /cliff. Same shape as the Fish Hawaii locations file (id, name, district, lat, lon, modes, cond) so a spot can live in both. modes.jump holds what the jump game builds from: the launch, the drop, the water and the way back up. cond holds day-to-day ranges the game rolls each visit. look tells the scene builder what to draw. Hawaii cliffs and waterfalls plug in as new records: set water to 'river', 'plunge' (waterfall pool) or 'ocean', and add falls for a waterfall. check lists what still needs a local's pass.",
  "spots": [
   {
    "id": "kegger",
@@ -20,7 +20,8 @@
       "pencil",
       "cannon",
       "flip"
-     ]
+     ],
+     "game": "/cliff?spot=kegger"
     }
    },
    "cond": {
@@ -51,6 +52,14 @@
     "falls": null
    },
    "crew": {
+    "cast": [
+     "jessie",
+     "gavin",
+     "jason",
+     "4waze",
+     "rich",
+     "ipo"
+    ],
     "guide": "rich"
    },
    "check": [

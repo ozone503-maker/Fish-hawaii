@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Kegger Rock · Cliff Jumping · Fish Hawaii</title>
+<title>Kegger Rock · Cliff Jumping</title>
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d2a2c">
 <style>
 :root{--ink:#f6f3ea;--dim:#c9d3cf;--gold:#ffd27a;--green:#7fe0b4;--red:#ff6b5e;--panel:rgba(6,24,26,.78);--line:rgba(255,255,255,.14)}
@@ -56,7 +57,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #title .sub{color:var(--gold);font-weight:700;margin:6px 0 2px}
 #title p{color:var(--dim);margin:6px 0 14px;max-width:520px}
 #today{font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:12px;max-width:520px}
-#who{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px;max-width:560px}
+#who{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px;max-width:560px}
 #who button{border-radius:14px;overflow:hidden;background:#123;border:2px solid transparent;padding:0;aspect-ratio:3/4;position:relative}
 #who button.sel{border-color:var(--gold)}
 #who img{width:100%;height:100%;object-fit:cover;display:block}
@@ -136,13 +137,13 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 
 <div id="title">
   <h1>Kegger Rock</h1>
-  <div class="sub">Molalla River, Oregon · Fish Hawaii cliff jumping</div>
+  <div class="sub">Molalla River, Oregon · Cliff jumping</div>
   <p>Fresh, cold river water off a basalt dome. Chain as many moves as you can in the air and still go in clean.</p>
   <div id="today"></div>
   <div id="who"></div>
   <button class="big" id="bGo">Go jump</button>
 </div>
 
-<script type="module" src="/cliff-jumping/game.js"></script>
+<script type="module" src="/cliff/game.js"></script>
 </body>
 </html>

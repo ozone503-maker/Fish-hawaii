@@ -1,13 +1,14 @@
-// Kegger Rock cliff jumping, part of Fish Hawaii (fishhawaii.space/cliff-jumping).
-// One jump spot per record in /cliff-jumping/jumps.json. The scene, the drop, the pool and the way back up are built from it,
+// Kegger Rock cliff jumping on fishhawaii.space/cliff, its own unlisted page beside the Fish Hawaii games.
+// One jump spot per record in /cliff/jumps.json. The scene, the drop, the pool and the way back up are built from it,
 // so Hawaii cliffs and waterfalls plug in as new records. Freshwater river pool: current, no swell, no salt.
-// Shared with the other Fish Hawaii games: the crew art (/art), Rich's voice clips (/voice) and the Kudoken balance (kalae-v1 .kdu).
+// Its own crew: Gavin, Jessie, Jason, 4Waze, Rich and Ipo (portraits in /cliff/art, from the BroBots fighter art).
+// Shared with the Fish Hawaii games: Ipo's 3D model and Rich's voice clips, and the Kudoken balance (kalae-v1 .kdu).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = id => document.getElementById(id);
-const ROOT = location.pathname.replace(/cliff-jumping.*$/, '') || '/';
+const ROOT = location.pathname.replace(/\/cliff(\/.*)?$/, '/') || '/';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) };
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -20,7 +21,7 @@ let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (se
 /* =================== DATA =================== */
 const FALLBACK = { spots: [{ id: 'kegger', name: 'Kegger Rock', district: 'Molalla River, Oregon', modes: { jump: { heightFt: 18, poolDepthFt: 15, water: 'river' } }, cond: { current: [.2, .8], waterTempF: [62, 70] }, look: {} }] };
 let DATA = FALLBACK;
-try { const r = await fetch(ROOT + 'cliff-jumping/jumps.json', { cache: 'no-cache' }); if (r.ok) DATA = await r.json() } catch (e) { }
+try { const r = await fetch(ROOT + 'cliff/jumps.json', { cache: 'no-cache' }); if (r.ok) DATA = await r.json() } catch (e) { }
 const qs = new URLSearchParams(location.search);
 const SPOT = DATA.spots.find(s => s.id === qs.get('spot')) || DATA.spots[0];
 const JM = SPOT.modes.jump, LOOK = SPOT.look || {};
@@ -37,8 +38,8 @@ TODAY.flow = TODAY.cur < .45 ? 'slow and clear' : TODAY.cur < .8 ? 'moving' : 'p
 seed = (Date.now() % 100000) + 7;
 
 /* =================== SAVE (shared Kudoken balance lives in kalae-v1) =================== */
-const SK = 'fishhawaii-jump';
-const S = Object.assign({ who: 'ryan', snd: true, vo: 'on', slow: 'normal', cam: 'auto', best: 0, bestSession: 0, jumps: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}') } catch (e) { return {} } })());
+const SK = 'fishhawaii-cliff';
+const S = Object.assign({ who: 'jessie', snd: true, vo: 'on', slow: 'normal', cam: 'auto', best: 0, bestSession: 0, jumps: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}') } catch (e) { return {} } })());
 const persist = () => { try { localStorage.setItem(SK, JSON.stringify(S)) } catch (e) { } };
 function addKdu(n) { if (!n) return; try { const s = JSON.parse(localStorage.getItem('kalae-v1') || 'null') || {}; s.kdu = (s.kdu || 0) + n; localStorage.setItem('kalae-v1', JSON.stringify(s)) } catch (e) { } }
 
@@ -313,8 +314,18 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
   seed = 5; for (let k = 0; k < 26; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35 + rnd() * .6, 6), mat); m.position.set(POOL.x - 8 + rnd() * 14, -3, POOL.z - 5 + rnd() * 9); m.rotation.set(SUN.z * .3, rnd() * 3, -SUN.x * .3); shafts.add(m) } }
 
 /* =================== THE CREW: Ryan, Dave, Skippy, Ipo (3D) and Rich =================== */
-const CREW = [{ id: 'ryan', name: 'Ryan' }, { id: 'dave', name: 'Dave' }, { id: 'skippy', name: 'Skippy' }, { id: 'ipo', name: 'Ipo' }, { id: 'rich', name: 'Rich' }];
-const GLB = { ryan: 1, dave: 1, skippy: 1, ipo: 1 };
+const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }];
+if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
+// 3D models: Ipo's comes from the fishing game. The others are built figures until a model lands at /cliff/models/<id>.glb.
+const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb' };
+// colors and build taken from each person's BroBots fighter art
+const LOOKS = {
+  jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: null, head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
+  gavin: { skin: '#c08a66', top: '#4a5430', sleeve: '#4a5430', fore: '#4a5430', pants: '#4c5733', feet: '#1f1d1b', head: 'cap', hair: '#4f524e', beard: '#9a958c', h: 1.83, bulk: 1.05 },
+  jason: { skin: '#dcaa88', top: '#e9e6df', jacket: '#2b4b58', sleeve: '#2b4b58', fore: '#2b4b58', pants: '#2f3a4b', feet: '#5a3d26', head: 'short', hair: '#6b4a30', h: 1.8, bulk: 1 },
+  '4waze': { skin: '#9b6644', top: null, sleeve: null, pants: '#1c1c1e', feet: '#151515', head: 'bandana', hair: '#1c1c1c', beard: '#141414', h: 1.82, bulk: 1.14 },
+  rich: { skin: '#5a3a26', top: '#1a1a1c', sleeve: null, pants: '#4d6a92', feet: '#6a4a2c', head: 'bandana', hair: '#121212', h: 1.9, bulk: 1.15 },
+  ipo: { skin: '#e88aa8', top: '#f2efe8', sleeve: '#f2efe8', pants: '#f2efe8', feet: '#ff7fb0', head: 'cap', hair: '#f5f3ee', h: 1.88, bulk: 1 } };
 // Same rig as the shore game: a still T-pose TRELLIS mesh gets hips, knees and shoulders.
 function rigCrew(gltf) {
   let src = null; gltf.scene.updateWorldMatrix(true, true); gltf.scene.traverse(m => { if (m.isMesh && !src) src = m }); if (!src) return null;
@@ -336,23 +347,29 @@ function rigCrew(gltf) {
   return { mesh, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: hipY + .05, height: HT };
 }
 // Rich has no 3D model yet: a built figure in his bucket hat, blue tee, khaki vest and pants
-function richFigure() {
-  const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), skin = M('#5a3a26'), tee = M('#47648f'), vest = M('#8b7f5a'), pants = M('#9a8a63'), hat = M('#a2946b');
+function builtFigure(id) {
+  const L = LOOKS[id] || LOOKS.jessie, k = L.h / 1.9, bw = L.bulk || 1, g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85 });
+  const skin = M(L.skin), top = M(L.top || L.skin), sleeve = M(L.sleeve || L.skin), fore = M(L.fore || L.skin), pants = M(L.pants), shin = L.shorts ? skin : pants, feet = M(L.feet || L.skin), hair = M(L.hair || '#222');
   const add = (geo, mat, x, y, z, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m };
-  add(new THREE.CapsuleGeometry(.24, .42, 4, 10), tee, 0, 1.28, 0).scale.set(1.15, 1, .8);
-  add(new THREE.CapsuleGeometry(.25, .34, 4, 10), vest, 0, 1.24, .02).scale.set(1.18, 1, .82);
-  add(new THREE.SphereGeometry(.15, 16, 12), skin, 0, 1.78, 0).scale.set(.95, 1.08, 1);
-  add(new THREE.CylinderGeometry(.14, .16, .1, 16), hat, 0, 1.9, 0); add(new THREE.CylinderGeometry(.27, .27, .02, 20), hat, 0, 1.85, 0);
-  add(new THREE.CapsuleGeometry(.17, .12, 4, 8), pants, 0, .98, 0).scale.set(1.3, 1, .9);
+  add(new THREE.CapsuleGeometry(.24, .42, 4, 10), top, 0, 1.28 * k, 0).scale.set(1.1 * bw, k, .78 * bw);
+  if (L.jacket) add(new THREE.CapsuleGeometry(.25, .36, 4, 10), M(L.jacket), 0, 1.27 * k, -.02).scale.set(1.16 * bw, k, .8 * bw);
+  add(new THREE.CylinderGeometry(.07, .08, .12, 10), skin, 0, 1.6 * k, 0);
+  const head = add(new THREE.SphereGeometry(.15, 18, 14), skin, 0, 1.76 * k, 0); head.scale.set(.95, 1.1, 1);
+  if (L.beard) add(new THREE.SphereGeometry(.12, 12, 10), M(L.beard), 0, 1.69 * k, .06).scale.set(1, .8, .7);
+  if (L.head === 'cap') { add(new THREE.SphereGeometry(.158, 16, 10, 0, TAU, 0, Math.PI / 2), hair, 0, 1.8 * k, 0); add(new THREE.BoxGeometry(.2, .02, .16), hair, 0, 1.81 * k, .15) }
+  else if (L.head === 'bandana') add(new THREE.SphereGeometry(.157, 16, 10, 0, TAU, 0, Math.PI / 2.2), hair, 0, 1.79 * k, -.005);
+  else if (L.head === 'topknot') { add(new THREE.SphereGeometry(.157, 16, 10, 0, TAU, 0, Math.PI / 2), hair, 0, 1.79 * k, -.01); add(new THREE.SphereGeometry(.065, 10, 8), hair, 0, 1.97 * k, -.04); add(new THREE.CapsuleGeometry(.11, .34, 4, 8), hair, 0, 1.58 * k, -.11).scale.set(1.3, 1, .5) }
+  else add(new THREE.SphereGeometry(.155, 16, 10, 0, TAU, 0, Math.PI / 2.6), hair, 0, 1.79 * k, -.01);
+  add(new THREE.CapsuleGeometry(.17, .12, 4, 8), pants, 0, .98 * k, 0).scale.set(1.3 * bw, 1, .9 * bw);
   const B = () => new THREE.Object3D(), hipP = B(), hipN = B(), kneeP = B(), kneeN = B(), armP = B(), armN = B();
-  hipP.position.set(.12, .95, 0); hipN.position.set(-.12, .95, 0); kneeP.position.set(0, -.46, 0); kneeN.position.set(0, -.46, 0); g.add(hipP, hipN); hipP.add(kneeP); hipN.add(kneeN);
-  [[hipP, kneeP], [hipN, kneeN]].forEach(([h, k]) => { add(new THREE.CapsuleGeometry(.09, .3, 4, 8), pants, 0, -.23, 0, h); add(new THREE.CapsuleGeometry(.08, .3, 4, 8), pants, 0, -.22, 0, k); add(new THREE.BoxGeometry(.14, .08, .26), M('#3b2f25'), 0, -.47, .05, k) });
-  armP.position.set(.3, 1.46, 0); armN.position.set(-.3, 1.46, 0); g.add(armP, armN);
-  [[armP, 1], [armN, -1]].forEach(([a, s]) => { add(new THREE.CapsuleGeometry(.075, .22, 4, 8), tee, s * .17, 0, 0, a).rotation.z = Math.PI / 2; add(new THREE.CapsuleGeometry(.065, .32, 4, 8), skin, s * .5, 0, 0, a).rotation.z = Math.PI / 2 });
-  return { mesh: g, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: 1.0, height: 1.9 };
+  hipP.position.set(.12 * bw, .95 * k, 0); hipN.position.set(-.12 * bw, .95 * k, 0); kneeP.position.set(0, -.46 * k, 0); kneeN.position.set(0, -.46 * k, 0); g.add(hipP, hipN); hipP.add(kneeP); hipN.add(kneeN);
+  [[hipP, kneeP], [hipN, kneeN]].forEach(([h, kn]) => { add(new THREE.CapsuleGeometry(.09 * bw, .3 * k, 4, 8), pants, 0, -.23 * k, 0, h); add(new THREE.CapsuleGeometry(.075 * bw, .3 * k, 4, 8), shin, 0, -.22 * k, 0, kn); add(new THREE.BoxGeometry(.12, .07, .25), feet, 0, -.47 * k, .05, kn) });
+  armP.position.set(.3 * bw, 1.46 * k, 0); armN.position.set(-.3 * bw, 1.46 * k, 0); g.add(armP, armN);
+  [[armP, 1], [armN, -1]].forEach(([a, sg]) => { add(new THREE.CapsuleGeometry(.075 * bw, .22, 4, 8), sleeve, sg * .17, 0, 0, a).rotation.z = Math.PI / 2; add(new THREE.CapsuleGeometry(.065 * bw, .32, 4, 8), fore, sg * .5, 0, 0, a).rotation.z = Math.PI / 2; add(new THREE.SphereGeometry(.06, 8, 6), M(id === 'ipo' ? '#ff8fb8' : '#f1ede4'), sg * .72, 0, 0, a) });
+  return { mesh: g, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: 1.0 * k, height: L.h };
 }
 const loader = new GLTFLoader(), MODELS = {};
-function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { if (!GLB[id]) return res(richFigure()); loader.load(ROOT + 'art/models/' + id + '.glb', g => { try { res(rigCrew(g) || richFigure()) } catch (e) { res(richFigure()) } }, undefined, () => res(richFigure())) }); return MODELS[id] }
+function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { const fb = () => builtFigure(id); if (!GLB[id]) return res(fb()); loader.load(ROOT + GLB[id], g => { try { res(rigCrew(g) || fb()) } catch (e) { res(fb()) } }, undefined, () => res(fb())) }); return MODELS[id] }
 
 // A person: outer group sits at the body's middle so flips and twists spin around it
 class Person {
@@ -368,7 +385,6 @@ class Person {
     const b = this.rig.b; b.hipP.rotation.set(hP, 0, sP); b.hipN.rotation.set(hN, 0, -sN); b.kneeP.rotation.x = kP; b.kneeN.rotation.x = kN;
     let aP = p.aP, aN = p.aN; if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() }
     b.armP.quaternion.setFromUnitVectors(v3(1, 0, 0), aP); b.armN.quaternion.setFromUnitVectors(v3(-1, 0, 0), aN);
-    if (!GLB[this.id]) { b.armP.quaternion.setFromUnitVectors(v3(1, 0, 0), aP); }
     const qy = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.yaw), qx = new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), this.pitch), qt = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.twist);
     this.g.quaternion.copy(qy).multiply(qx).multiply(qt);
   }
@@ -417,17 +433,17 @@ const AU = {
 };
 // Crew lines. Rich's four jump lines are voiced (voice/rich_jump_*.mp3); the rest show as captions until they are voiced.
 const LINES = {
-  arrive: [['rich', "Kegger Rock. This is my river. Water's cold, so take a breath before you go."], ['skippy', 'Ho, where da ocean? Dis water stay fresh, brah!'], ['dave', 'Cold water, boys. Dis not Hilo Bay.'], ['ryan', 'Look dat rock. Basalt columns, same kine like home.'], ['ipo', "I'm keeping score. Clean entries only count."]],
-  heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['skippy', 'Wassamatta, scared? Da river no bite!'], ['ryan', 'Push off hard, clear da rock!'], ['dave', 'No look down, brah.'], ['ipo', 'Count three. One, two…']],
-  clean: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['dave', 'Clean! Da judges give um ten!'], ['ipo', 'Ho, beautiful! Dat one going viral.']],
-  cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['skippy', 'Cannonball! Everybody wet now!']],
-  flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['dave', 'Ho, I felt dat from up hea.'], ['skippy', 'Ooh, dat one going sting!']],
-  head: [['rich', "Never head first in a river. You don't know what the winter moved down there."]],
-  clip: [['ryan', 'Ho! Push off da rock, brah!'], ['rich', 'You gotta clear that ledge. Run it out.']],
-  big: [['ipo', 'Five moves and still clean? Who are you?'], ['skippy', 'Somebody film dat!']],
-  cold: [['skippy', 'Cold! Ho, my body stay shaking!'], ['ryan', 'Ho, fresh water! No salt, so you sink little bit more.']],
+  arrive: [['rich', "Kegger Rock. This is my river. Water's cold, so take a breath before you go.", ''], ['jessie', 'Fresh water, basalt, sunshine. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
+  heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…']],
+  clean: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
+  cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
+  flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
+  head: [['rich', "Never head first in a river. You don't know what the winter moved down there."], ['gavin', 'Feet first in a river. That is an order.']],
+  clip: [['jason', 'Whoa! Push off the rock!'], ['rich', 'You gotta clear that ledge. Run it out.']],
+  big: [['ipo', 'Five moves and still clean? Who are you?'], ['jessie', 'Somebody film that!']],
+  cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Snowmelt wakes you up. Woo!']],
   swim: [['rich', 'Swim for the flat rock downstream. Let the current help you.']],
-  swept: [['dave', 'Da current wen take you. Walk um back.']],
+  swept: [['gavin', 'Current took you. Walk it back, soldier.']],
   done: [['rich', "That's enough for today. Ice your back, champ."]],
 };
 const VO = { busy: 0, last: {}, cache: {},
@@ -455,7 +471,7 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}. Summer swimming season.`;
-function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'art/fishermen/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
+function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
 seg($('segSnd'), [['on', 'On'], ['off', 'Off']], () => S.snd ? 'on' : 'off', k => { S.snd = k === 'on'; AU.set(S.snd) });
@@ -471,7 +487,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dat
 async function setJumper() {
   if (G.me) { scene.remove(G.me.g) } G.crew.forEach(p => scene.remove(p.g)); G.crew = [];
   const me = new Person(await loadCrew(S.who)); me.id = S.who; G.me = me;
-  const others = ['rich', 'ipo', 'skippy', 'dave', 'ryan'].filter(i => i !== S.who).slice(0, 2);
+  const others = ['rich', 'ipo', 'gavin', 'jason', '4waze', 'jessie'].filter(i => i !== S.who).slice(0, 2);
   const spots = [v3(JX - 3.2, 0, EDGE.z + 3.4), v3(JX + 2.6, 0, EDGE.z + 3.9)];
   for (let k = 0; k < others.length; k++) { const p = new Person(await loadCrew(others[k])); p.id = others[k]; const s = spots[k]; s.y = groundY(s.x, s.z) + p.rig.com; p.g.position.copy(s); p.yaw = Math.atan2(LAUNCH.x - s.x, LAUNCH.z - 1 - s.z); G.crew.push(p) }
   toReady();
@@ -630,7 +646,7 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
     this.rec.start(250) } catch (e) { this.rec = null } },
   stop() { try { if (this.rec && this.rec.state === 'recording') this.rec.stop() } catch (e) { } try { this.dest && AU.out.disconnect(this.dest) } catch (e) { } this.dest = null },
   frame() { if (!this.rec || this.rec.state !== 'recording') return; const c = this.cx, W0 = 540, H0 = 960, src = renderer.domElement, sw = src.width, sh = src.height; let cw = sw, ch = sw * 16 / 9; if (ch > sh) { ch = sh; cw = sh * 9 / 16 } c.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W0, H0);
-    c.font = 'italic 600 30px Georgia,serif'; c.fillStyle = 'rgba(255,255,255,.92)'; c.textAlign = 'left'; c.fillText(`Fish Hawaii · ${SPOT.name}`, 22, 52);
+    c.font = 'italic 600 30px Georgia,serif'; c.fillStyle = 'rgba(255,255,255,.92)'; c.textAlign = 'left'; c.fillText(`${SPOT.name} · ${SPOT.district.split(',')[0]}`, 22, 52);
     if (J && J.moves && J.moves.length) { c.font = '700 24px system-ui,sans-serif'; c.fillStyle = '#fff'; c.fillText(J.moves.slice(-3).join(' · '), 22, 90) }
     if (this.banner) { c.font = '800 44px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 8; c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(this.banner, W0 / 2, 180); c.fillStyle = '#ffd27a'; c.fillText(this.banner, W0 / 2, 180) } } };
 
