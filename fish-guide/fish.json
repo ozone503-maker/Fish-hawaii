@@ -1,0 +1,2381 @@
+{
+ "name": "Fish Hawaiʻi species guide",
+ "updated": "2026-12-23",
+ "howTo": "One entry per species. Each game reads its own entry by its game id under games.<game>.id. status: in (in a game now), missing (a real species a player could meet that no game has yet), odd (fun finds). Rules from the DLNR Division of Aquatic Resources, read Dec 23, 2026.",
+ "games": {
+  "shore": {
+   "name": "Shore fishing",
+   "path": "/"
+  },
+  "spear": {
+   "name": "Spearfishing",
+   "path": "/spearfishing/"
+  },
+  "snorkel": {
+   "name": "Snorkel photo mode",
+   "path": null,
+   "planned": true
+  },
+  "deep": {
+   "name": "Deep sea",
+   "path": "/deep-sea/"
+  }
+ },
+ "spots": {
+  "kalae": {
+   "name": "Ka Lae",
+   "district": "Kaʻū",
+   "shore": "Lava sea cliffs at South Point, the southernmost land in the 50 states. No beach: the swell rises and drops against the cliff.",
+   "prized": "ulua"
+  },
+  "opihikao": {
+   "name": "ʻŌpihikao",
+   "district": "Puna",
+   "shore": "Pāhoehoe shelf and reef off the Red Road.",
+   "prized": "uhu"
+  },
+  "makuu": {
+   "name": "Makuʻu",
+   "district": "Puna",
+   "shore": "Low lava cliffs and whitewater below Hawaiian Paradise Park.",
+   "prized": "omilu"
+  },
+  "hilo": {
+   "name": "Hilo Bay",
+   "district": "Hilo",
+   "shore": "Bayfront, Moku Ola and the breakwall, Mauna Kea behind.",
+   "prized": "moi",
+   "rule": "Hilo Bay, Wailoa River and Wailuku River: no more than 20 fish of mullet, moi and ulua (including pāpio and ʻōmilu) together. No thrownets or spears in the Wailoa River."
+  },
+  "laupahoehoe": {
+   "name": "Laupāhoehoe",
+   "district": "Hāmākua",
+   "shore": "The point under the Hāmākua cliffs.",
+   "prized": "ulua"
+  },
+  "kawaihae": {
+   "name": "Kawaihae",
+   "district": "South Kohala",
+   "shore": "Harbor wall under the dry Kohala hills.",
+   "prized": "kala",
+   "rule": "Kawaihae Harbor: hook and line with two lines or two poles. No nets except hand nets, no snagging, no fish feeding."
+  },
+  "kailua": {
+   "name": "Kailua Pier",
+   "district": "North Kona",
+   "shore": "The pier at Kailua-Kona, Ahuʻena heiau next door, Hualālai behind.",
+   "prized": "omilu",
+   "rule": "Kailua Bay FMA: hook and line within legal limits. Spears and thrownets only in Zone B. No snagging, no fish feeding."
+  }
+ },
+ "spotOrder": [
+  "kalae",
+  "opihikao",
+  "makuu",
+  "hilo",
+  "laupahoehoe",
+  "kawaihae",
+  "kailua"
+ ],
+ "diveSpots": {
+  "kalae": {
+   "name": "Ka Lae",
+   "area": "South Point, Kaʻū",
+   "modes": [
+    "spear",
+    "snorkel"
+   ],
+   "visibilityFt": 98
+  },
+  "kealakekua": {
+   "name": "Kealakekua Bay",
+   "area": "Kaʻawaloa, South Kona",
+   "modes": [
+    "snorkel"
+   ],
+   "noTake": "Marine Life Conservation District",
+   "visibilityFt": 82
+  },
+  "twostep": {
+   "name": "Two Step",
+   "area": "Hōnaunau Bay, South Kona",
+   "modes": [
+    "snorkel"
+   ],
+   "visibilityFt": 136
+  },
+  "richardson": {
+   "name": "Richardson's",
+   "area": "Leleiwi, Hilo",
+   "modes": [
+    "snorkel"
+   ],
+   "visibilityFt": 49
+  }
+ },
+ "species": [
+  {
+   "id": "ulua",
+   "haw": "Ulua",
+   "eng": "Giant trevally",
+   "sci": "Caranx ignobilis",
+   "alt": "Pāpio when small, under about 10 lb. White ulua, ulua aukea.",
+   "photo": {
+    "src": "photos/ulua.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Common at 10 to 40 lb from shore. Grows to about 170 cm and 80 kg (175 lb).",
+   "record": "IGFA all-tackle record 72.8 kg (160 lb 7 oz).",
+   "about": "The biggest jack in the sea and the king of Hawaiian shore fishing. A steep blunt head, silver body that darkens with age, and a row of hard scutes along the tail. Big ones are smart and run straight for the lava to cut the line.",
+   "where": "Every rocky coast on the island, from the Ka Lae ledges to the Hilo breakwall. Hunts along drop-offs, surge zones and channels in the reef.",
+   "behavior": "Alone or in pairs as adults, in small schools as pāpio. Ambushes fish, heʻe and crabs. Feeds hardest at night and at first and last light.",
+   "rule": "Ulua and pāpio: 10 in minimum (16 in to sell). 20 a day for all ulua and pāpio together, non-commercial.",
+   "note": "Big reef jacks can carry ciguatera.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "ulua",
+     "trophyLb": 100,
+     "lb": [
+      5.5,
+      112.4
+     ],
+     "depthFt": [
+      0,
+      295
+     ],
+     "hand": false,
+     "baits": [
+      "Live bait",
+      "Heʻe",
+      "Big Buggas"
+     ],
+     "best": [
+      "night",
+      "dusk",
+      "dawn"
+     ],
+     "stars": {
+      "kalae": 3,
+      "opihikao": 2,
+      "makuu": 3,
+      "hilo": 3,
+      "laupahoehoe": 3,
+      "kawaihae": 3,
+      "kailua": 2
+     },
+     "prizedAt": [
+      "kalae",
+      "laupahoehoe"
+     ]
+    },
+    "spear": {
+     "id": "ulua",
+     "depthFt": [
+      10,
+      197
+     ],
+     "group": [
+      1,
+      3
+     ],
+     "active": [
+      "dawn",
+      "dusk",
+      "night"
+     ],
+     "behavior": "patrol",
+     "minIn": 10,
+     "diveSpots": [
+      "kalae"
+     ]
+    }
+   }
+  },
+  {
+   "id": "akule",
+   "haw": "Akule",
+   "eng": "Bigeye scad",
+   "sci": "Selar crumenophthalmus",
+   "alt": "Halalū when young, under about 8½ in.",
+   "photo": {
+    "src": "photos/akule.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 20 to 25 cm (8 to 10 in).",
+   "about": "A small silver jack with huge eyes for feeding at night. Fresh akule is the classic live bait for ʻōmilu and ulua, and a favorite fried or dried.",
+   "where": "Sand-bottom bays and harbors: Kailua Bay, Kawaihae, Hilo Bay.",
+   "behavior": "Tight schools of thousands that hang still by day and spread out to feed on plankton and tiny shrimp at night. Halalū pour into harbors in summer.",
+   "rule": "Hook and line: no size or bag limit. Netting halalū under 8½ in is restricted July through October.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "akule",
+     "trophyLb": 2,
+     "lb": [
+      0.3,
+      2
+     ],
+     "depthFt": [
+      0,
+      98
+     ],
+     "hand": false,
+     "baits": [
+      "ʻŌpae",
+      "Little Buggahs"
+     ],
+     "best": [
+      "night",
+      "dusk",
+      "dawn"
+     ],
+     "stars": {
+      "kalae": 0,
+      "opihikao": 0,
+      "makuu": 0,
+      "hilo": 0,
+      "laupahoehoe": 0,
+      "kawaihae": 0,
+      "kailua": 3
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "akule",
+     "depthFt": [
+      3,
+      197
+     ],
+     "group": [
+      70,
+      160
+     ],
+     "active": [
+      "night"
+     ],
+     "behavior": "school",
+     "minIn": 0,
+     "diveSpots": [
+      "richardson"
+     ]
+    }
+   }
+  },
+  {
+   "id": "omilu",
+   "haw": "ʻŌmilu",
+   "eng": "Bluefin trevally",
+   "sci": "Caranx melampygus",
+   "alt": "Pāpio when small.",
+   "photo": {
+    "src": "photos/omilu.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Common at 2 to 10 lb. Grows to over 1 m.",
+   "about": "Electric blue fins and a bronze back peppered with small dark spots. Fast and showy, it hits lures worked high in the water.",
+   "where": "Reef flats, ledges, harbor mouths and piers all around the island.",
+   "behavior": "Hunts by day, often in small packs, and shadows eels and goatfish to grab what they flush out.",
+   "rule": "Counts as ulua and pāpio: 10 in minimum, 20 a day for all ulua and pāpio together.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "omilu",
+     "trophyLb": 25,
+     "lb": [
+      1.8,
+      28.7
+     ],
+     "depthFt": [
+      0,
+      197
+     ],
+     "hand": false,
+     "baits": [
+      "Lure",
+      "Live bait",
+      "Big Buggas"
+     ],
+     "best": [
+      "dawn",
+      "dusk",
+      "day"
+     ],
+     "stars": {
+      "kalae": 3,
+      "opihikao": 2,
+      "makuu": 3,
+      "hilo": 3,
+      "laupahoehoe": 2,
+      "kawaihae": 3,
+      "kailua": 3
+     },
+     "prizedAt": [
+      "makuu",
+      "kailua"
+     ]
+    },
+    "spear": {
+     "id": "omilu",
+     "depthFt": [
+      7,
+      98
+     ],
+     "group": [
+      2,
+      5
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "patrol",
+     "minIn": 10,
+     "diveSpots": [
+      "kalae",
+      "kealakekua"
+     ]
+    }
+   }
+  },
+  {
+   "id": "mu",
+   "haw": "Mū",
+   "eng": "Bigeye emperor",
+   "sci": "Monotaxis grandoculis",
+   "alt": "Also called humpnose bigeye bream.",
+   "photo": {
+    "src": "photos/mu.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 25 to 45 cm. Grows to about 60 cm.",
+   "about": "Big eyes, thick lips and molar-like teeth for crushing crabs, urchins and shells. Famous for cleaning a hook without getting caught.",
+   "where": "Ledges, holes and boulder slopes, often near sand channels.",
+   "behavior": "Hangs in loose groups beside the ledge by day, then spreads out to feed at dusk and night.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "mu",
+     "trophyLb": 15,
+     "lb": [
+      1.1,
+      17.2
+     ],
+     "depthFt": [
+      10,
+      262
+     ],
+     "hand": false,
+     "baits": [
+      "Heʻe",
+      "ʻŌpae",
+      "Ika"
+     ],
+     "best": [
+      "dusk",
+      "night",
+      "dawn"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 2,
+      "makuu": 3,
+      "hilo": 2,
+      "laupahoehoe": 3,
+      "kawaihae": 3,
+      "kailua": 1
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "mu",
+     "depthFt": [
+      16,
+      115
+     ],
+     "group": [
+      3,
+      8
+     ],
+     "active": [
+      "night"
+     ],
+     "behavior": "loose",
+     "minIn": 0,
+     "diveSpots": []
+    }
+   }
+  },
+  {
+   "id": "kala",
+   "haw": "Kala",
+   "eng": "Bluespine unicornfish",
+   "sci": "Naso unicornis",
+   "alt": "Kala is also the general Hawaiian name for unicornfishes.",
+   "photo": {
+    "src": "photos/kala.webp",
+    "credit": "Brian Gratwicke, CC BY 3.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 30 to 50 cm. Grows to about 70 cm.",
+   "about": "A horn grows on the forehead of older fish, and two sharp blue blades sit at the base of the tail. Prized for its strong flavor, cooked with the skin on.",
+   "where": "Shallow lava and reef with limu, surge zones, harbor walls.",
+   "behavior": "Grazes limu in groups by day and sleeps in the reef at night. Hooked kala swing the tail blades, so handle with care.",
+   "rule": "Kala: 14 in minimum, 4 a day.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "kala",
+     "trophyLb": 15,
+     "lb": [
+      1.3,
+      17.2
+     ],
+     "depthFt": [
+      3,
+      131
+     ],
+     "hand": false,
+     "baits": [
+      "Little Buggahs"
+     ],
+     "best": [
+      "day"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 3,
+      "makuu": 3,
+      "hilo": 2,
+      "laupahoehoe": 3,
+      "kawaihae": 3,
+      "kailua": 1
+     },
+     "prizedAt": [
+      "kawaihae"
+     ]
+    },
+    "spear": {
+     "id": "kala",
+     "depthFt": [
+      7,
+      66
+     ],
+     "group": [
+      6,
+      18
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "school",
+     "minIn": 14,
+     "diveSpots": [
+      "kalae",
+      "kealakekua",
+      "twostep",
+      "richardson"
+     ]
+    }
+   }
+  },
+  {
+   "id": "uhu",
+   "haw": "Uhu",
+   "eng": "Redlip parrotfish",
+   "sci": "Scarus rubroviolaceus",
+   "alt": "Uhu pālukaluka (reddish females), uhu ʻeleʻele (dark green males).",
+   "photo": {
+    "src": "photos/uhu.webp",
+    "credit": "U.S. Food and Drug Administration, public domain, cut out",
+    "cut": true
+   },
+   "size": "Usually 30 to 50 cm. Grows to about 70 cm.",
+   "about": "A beak of fused teeth scrapes algae off the rock, and the grit comes out as sand. Uhu start life female and some turn into big green males.",
+   "where": "Shallow reef and lava benches all around the island, especially Puna and Kohala.",
+   "behavior": "Grazes in small groups by day. At night it sleeps in a crevice, sometimes inside a mucus bubble.",
+   "rule": "Uhu: 2 a day for all kinds together. Uhu pālukaluka and uhu ʻeleʻele 14 in minimum, most other uhu 10 in. Night spearing of uhu is banned at Miloliʻi.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "uhu",
+     "trophyLb": 12,
+     "lb": [
+      1.3,
+      13.9
+     ],
+     "depthFt": [
+      3,
+      98
+     ],
+     "hand": false,
+     "baits": [
+      "Little Buggahs",
+      "ʻŌpae"
+     ],
+     "best": [
+      "day"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 3,
+      "makuu": 3,
+      "hilo": 1,
+      "laupahoehoe": 3,
+      "kawaihae": 3,
+      "kailua": 1
+     },
+     "prizedAt": [
+      "opihikao"
+     ]
+    },
+    "spear": {
+     "id": "uhu",
+     "depthFt": [
+      7,
+      66
+     ],
+     "group": [
+      3,
+      7
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "graze",
+     "minIn": 14,
+     "diveSpots": [
+      "kalae",
+      "kealakekua",
+      "twostep"
+     ]
+    }
+   }
+  },
+  {
+   "id": "moi",
+   "haw": "Moi",
+   "eng": "Pacific threadfin",
+   "sci": "Polydactylus sexfilis",
+   "alt": "Moi-liʻi when small.",
+   "photo": {
+    "src": "photos/moi.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true,
+    "standIn": "The photo shows Polydactylus oligodon, a close relative standing in for the Hawaiian moi."
+   },
+   "size": "Usually 25 to 40 cm. Grows to about 60 cm.",
+   "about": "Long feelers under the pectoral fin taste the sand for food in the whitewater. Once kapu and kept for the aliʻi.",
+   "where": "Sandy pockets and whitewater along beaches and lava shores, Hilo Bay and Kawaihae.",
+   "behavior": "Schools close to shore in the foam, feeding on shrimp, crabs and worms. Best at first and last light.",
+   "rule": "Moi: 11 in minimum, 15 a day, closed June through August.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "moi",
+     "trophyLb": 10,
+     "lb": [
+      0.9,
+      11.5
+     ],
+     "depthFt": [
+      0,
+      82
+     ],
+     "hand": false,
+     "baits": [
+      "ʻŌpae",
+      "Little Buggahs",
+      "Ika"
+     ],
+     "best": [
+      "dawn",
+      "dusk",
+      "night"
+     ],
+     "stars": {
+      "kalae": 1,
+      "opihikao": 1,
+      "makuu": 2,
+      "hilo": 3,
+      "laupahoehoe": 1,
+      "kawaihae": 3,
+      "kailua": 1
+     },
+     "prizedAt": [
+      "hilo"
+     ]
+    },
+    "spear": {
+     "id": "moi",
+     "depthFt": [
+      3,
+      26
+     ],
+     "group": [
+      10,
+      28
+     ],
+     "active": [
+      "dawn",
+      "dusk"
+     ],
+     "behavior": "school",
+     "minIn": 11,
+     "diveSpots": [
+      "kalae"
+     ]
+    }
+   }
+  },
+  {
+   "id": "nenue",
+   "haw": "Nenue",
+   "eng": "Sea chubs",
+   "sci": "Kyphosus spp.",
+   "alt": "Also called rudderfish. Several Kyphosus species share the name.",
+   "photo": {
+    "src": "photos/nenue.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 25 to 45 cm. The biggest kinds grow to about 70 cm.",
+   "about": "A plain gray grazer that pulls harder than almost anything its size. The meat carries a strong limu smell, so most people clean it fast.",
+   "where": "The surge zone right against lava shores and reef edges.",
+   "behavior": "Big schools grazing limu in the whitewater by day.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "nenue",
+     "trophyLb": 8,
+     "lb": [
+      1.1,
+      9.3
+     ],
+     "depthFt": [
+      0,
+      66
+     ],
+     "hand": false,
+     "baits": [
+      "Little Buggahs"
+     ],
+     "best": [
+      "day",
+      "dawn"
+     ],
+     "stars": {
+      "kalae": 1,
+      "opihikao": 3,
+      "makuu": 3,
+      "hilo": 2,
+      "laupahoehoe": 3,
+      "kawaihae": 2,
+      "kailua": 2
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "nenue",
+     "depthFt": [
+      3,
+      26
+     ],
+     "group": [
+      14,
+      36
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "school",
+     "minIn": 0,
+     "diveSpots": [
+      "kalae",
+      "twostep",
+      "richardson"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rock",
+   "haw": "Nohu",
+   "eng": "Titan scorpionfish",
+   "sci": "Scorpaenopsis cacopsis",
+   "alt": "\"Rockfish\" in local fishing talk.",
+   "photo": {
+    "src": "photos/rock.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true,
+    "standIn": "The photo shows Scorpaena isthmensis, a close relative standing in for the nohu."
+   },
+   "size": "Usually 20 to 35 cm. Grows to about 50 cm, the largest scorpionfish in Hawaiʻi.",
+   "about": "Found only in Hawaiʻi. Lumpy, mottled and colored exactly like the rock, with venomous spines along the back. A sting is very painful, so handle with a towel or pliers.",
+   "where": "Lava rubble, ledges and holes from the shallows to deep water.",
+   "behavior": "Sits still and ambushes small fish and crustaceans that swim past, mostly at night.",
+   "rule": "No size or bag limit. The spines are venomous.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "rock",
+     "trophyLb": 5,
+     "lb": [
+      0.4,
+      6
+     ],
+     "depthFt": [
+      7,
+      197
+     ],
+     "hand": false,
+     "baits": [
+      "ʻŌpae",
+      "Little Buggahs",
+      "Ika"
+     ],
+     "best": [
+      "night",
+      "dusk"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 3,
+      "makuu": 2,
+      "hilo": 1,
+      "laupahoehoe": 3,
+      "kawaihae": 2,
+      "kailua": 1
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "rock",
+     "depthFt": [
+      10,
+      131
+     ],
+     "group": [
+      1,
+      1
+     ],
+     "active": [
+      "night"
+     ],
+     "behavior": "rest",
+     "minIn": 0,
+     "diveSpots": []
+    }
+   }
+  },
+  {
+   "id": "weke",
+   "haw": "Weke",
+   "eng": "Yellowstripe goatfish",
+   "sci": "Mulloidichthys flavolineatus",
+   "alt": "Weke ʻā. ʻOama when small.",
+   "photo": {
+    "src": "photos/weke.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 20 to 30 cm. Grows to about 43 cm.",
+   "about": "A yellow stripe runs nose to tail, and two barbels under the chin probe the sand for food. ʻOama runs in late summer are a favorite for kids and for bait.",
+   "where": "Sand patches and channels next to reef, bays and harbors.",
+   "behavior": "Rests in schools over the sand by day, then spreads out to feed at night.",
+   "rule": "ʻOama (weke under 7 in): 50 a day. Weke 7 in minimum to sell.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "weke",
+     "trophyLb": 5,
+     "lb": [
+      0.4,
+      6
+     ],
+     "depthFt": [
+      7,
+      197
+     ],
+     "hand": false,
+     "baits": [
+      "ʻŌpae",
+      "Little Buggahs"
+     ],
+     "best": [
+      "night",
+      "dusk",
+      "dawn"
+     ],
+     "stars": {
+      "kalae": 3,
+      "opihikao": 2,
+      "makuu": 3,
+      "hilo": 3,
+      "laupahoehoe": 2,
+      "kawaihae": 3,
+      "kailua": 3
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "weke",
+     "depthFt": [
+      13,
+      82
+     ],
+     "group": [
+      20,
+      50
+     ],
+     "active": [
+      "night"
+     ],
+     "behavior": "school",
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua"
+     ]
+    }
+   }
+  },
+  {
+   "id": "toau",
+   "haw": "Toʻau",
+   "eng": "Blacktail snapper",
+   "sci": "Lutjanus fulvus",
+   "photo": {
+    "src": "photos/toau.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 20 to 30 cm. Grows to about 40 cm.",
+   "about": "Brought to Hawaiʻi from French Polynesia in the 1950s and now common everywhere. Yellow fins and a dark tail edged in white.",
+   "where": "Ledges, holes and harbor rocks, from the shallows to deep water.",
+   "behavior": "Hovers in schools under ledges by day and hunts small fish and crustaceans at dusk and night. A quick bait thief.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "toau",
+     "trophyLb": 4,
+     "lb": [
+      0.4,
+      4.9
+     ],
+     "depthFt": [
+      10,
+      262
+     ],
+     "hand": false,
+     "baits": [
+      "ʻŌpae",
+      "Little Buggahs",
+      "Ika"
+     ],
+     "best": [
+      "dusk",
+      "night"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 2,
+      "makuu": 3,
+      "hilo": 3,
+      "laupahoehoe": 2,
+      "kawaihae": 3,
+      "kailua": 2
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "toau",
+     "depthFt": [
+      16,
+      131
+     ],
+     "group": [
+      8,
+      22
+     ],
+     "active": [
+      "dusk",
+      "night"
+     ],
+     "behavior": "school",
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua"
+     ]
+    }
+   }
+  },
+  {
+   "id": "humu",
+   "haw": "Humuhumu ʻeleʻele",
+   "eng": "Black triggerfish",
+   "sci": "Melichthys niger",
+   "alt": "Humu for short. Also called black durgon.",
+   "photo": {
+    "src": "photos/humu.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 20 to 30 cm. Grows to about 50 cm.",
+   "about": "Jet black with fine pale lines along the base of the fins. It locks itself into a crack with its trigger spine.",
+   "where": "Clear water above reef drop-offs all around the island.",
+   "behavior": "Hangs in groups above the drop-off picking plankton and drifting algae by day, then dives for a crack when chased.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "humu",
+     "trophyLb": 3,
+     "lb": [
+      0.4,
+      3.5
+     ],
+     "depthFt": [
+      7,
+      131
+     ],
+     "hand": false,
+     "baits": [
+      "Little Buggahs",
+      "ʻŌpae"
+     ],
+     "best": [
+      "day"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 3,
+      "makuu": 2,
+      "hilo": 1,
+      "laupahoehoe": 3,
+      "kawaihae": 3,
+      "kailua": 2
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "humu",
+     "depthFt": [
+      10,
+      82
+     ],
+     "group": [
+      5,
+      14
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "hover",
+     "minIn": 0,
+     "diveSpots": [
+      "kealakekua",
+      "twostep"
+     ]
+    }
+   }
+  },
+  {
+   "id": "tako",
+   "haw": "Heʻe",
+   "eng": "Day octopus",
+   "sci": "Octopus cyanea",
+   "alt": "Heʻe mauli. Tako is the Japanese name used across Hawaiʻi.",
+   "photo": {
+    "src": "photos/tako.webp",
+    "credit": "Ifremer Océanothèque (H. Evano, J. Huet, J. Baudrier; M. Léopold, IRD), CC BY 4.0, cut out",
+    "cut": true
+   },
+   "size": "Usually 1 to 3 lb. Arms reach about 1 m across, and big ones top 10 lb.",
+   "about": "Changes color and skin texture in a blink to match the rock. Hunters read the reef for its den, often marked by broken shells at the door.",
+   "where": "Shallow reef flats and lava benches, less than about 10 m deep.",
+   "behavior": "Hunts crabs and shrimp by day, unusual for an octopus. Squeezes into any hole bigger than its beak.",
+   "rule": "Heʻe: 1 lb minimum.",
+   "status": "in",
+   "games": {
+    "shore": {
+     "id": "tako",
+     "trophyLb": 8,
+     "lb": [
+      0.7,
+      10.1
+     ],
+     "depthFt": [
+      0,
+      33
+     ],
+     "hand": true,
+     "baits": [],
+     "best": [
+      "day"
+     ],
+     "stars": {
+      "kalae": 2,
+      "opihikao": 3,
+      "makuu": 3,
+      "hilo": 2,
+      "laupahoehoe": 3,
+      "kawaihae": 2,
+      "kailua": 1
+     },
+     "prizedAt": []
+    },
+    "spear": {
+     "id": "tako",
+     "depthFt": [
+      3,
+      49
+     ],
+     "group": [
+      1,
+      1
+     ],
+     "active": [
+      "day"
+     ],
+     "behavior": "rest",
+     "minIn": 0,
+     "diveSpots": [
+      "kalae",
+      "richardson"
+     ]
+    }
+   }
+  },
+  {
+   "id": "kajiki",
+   "haw": "Aʻu (kajiki)",
+   "eng": "Pacific blue marlin",
+   "sci": "Makaira nigricans",
+   "alt": "Aʻu is the Hawaiian name for every marlin. Hawaiʻi fish markets call this one kajiki.",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Atlantic_blue_marlin.jpg/640px-Atlantic_blue_marlin.jpg",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Atlantic_blue_marlin.jpg",
+    "credit": "NOAA, public domain",
+    "href": "https://commons.wikimedia.org/wiki/File:Atlantic_blue_marlin.jpg",
+    "cut": false
+   },
+   "size": "Most fish caught off Kona are 150 to 400 lb. Fish over 300 lb are nearly all females.",
+   "record": "The IGFA all-tackle Pacific blue marlin record, 1,376 lb, was caught off Kona in 1982.",
+   "about": "The fish that made Kona famous. Cobalt back, silver sides with pale blue bars that light up when it hunts, and a long round bill.",
+   "where": "Blue water off the Kona and Kohala coasts, especially the ledge and the grounds off Keāhole Point.",
+   "behavior": "Hunts aku, ʻahi, mahimahi and squid near the surface. Jumps again and again when hooked.",
+   "rule": "No state bag limit. Under the federal Billfish Conservation Act, billfish can be sold in the U.S. only when landed in Hawaiʻi or the Pacific Island territories.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "kajiki",
+     "lb": [
+      110,
+      260,
+      1000
+     ],
+     "trophyLb": 500,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 2
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 4
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 26
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 40
+      }
+     ],
+     "lures": [
+      "Kona head",
+      "Live aku"
+     ],
+     "prizedAt": [
+      {
+       "ground": "1,000-fathom curve",
+       "lb": 500
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "nairagi",
+   "haw": "Aʻu (nairagi)",
+   "eng": "Striped marlin",
+   "sci": "Kajikia audax",
+   "alt": "Aʻu is the Hawaiian name for every marlin. Hawaiʻi fish markets call this one nairagi.",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Stripe_marlin_right_off_the_coast_of_Carrillo.jpg/640px-Stripe_marlin_right_off_the_coast_of_Carrillo.jpg",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Stripe_marlin_right_off_the_coast_of_Carrillo.jpg",
+    "credit": "Wikimedia Commons, see file page",
+    "href": "https://commons.wikimedia.org/wiki/File:Stripe_marlin_right_off_the_coast_of_Carrillo.jpg",
+    "cut": false
+   },
+   "size": "Usually 40 to 100 lb off Hawaiʻi.",
+   "about": "Smaller and slimmer than the blue marlin, with a tall pointed first dorsal fin and bold pale blue stripes that stay on after death.",
+   "where": "Offshore off Kona, more often in the cooler months.",
+   "behavior": "Spends the day deeper and comes up near the surface at night. A big jumper when hooked.",
+   "rule": "No state bag limit.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "nairagi",
+     "lb": [
+      35,
+      70,
+      160
+     ],
+     "trophyLb": 110,
+     "grounds": [
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 8
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 10
+      }
+     ],
+     "lures": [
+      "Kona head"
+     ],
+     "prizedAt": []
+    }
+   }
+  },
+  {
+   "id": "ahi",
+   "haw": "ʻAhi",
+   "eng": "Yellowfin tuna",
+   "sci": "Thunnus albacares",
+   "alt": "Shibi when small.",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Yellowfin_tuna_nurp.jpg/640px-Yellowfin_tuna_nurp.jpg",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Yellowfin_tuna_nurp.jpg",
+    "credit": "NOAA, public domain",
+    "href": "https://commons.wikimedia.org/wiki/File:Yellowfin_tuna_nurp.jpg",
+    "cut": false
+   },
+   "size": "Common at 20 to 100 lb. Big Kona fish pass 200 lb.",
+   "record": "The IGFA all-tackle record is over 400 lb.",
+   "about": "Long yellow second dorsal and anal fins and a gold stripe along the side. Big ones dive deep and swim tight circles under the boat at the end of the fight.",
+   "where": "Offshore, around FAD buoys and the Kona grounds, often under porpoise schools and birds.",
+   "behavior": "Travels in schools by size, often mixed with aku. Feeds on fish, squid and crustaceans.",
+   "rule": "ʻAhi: 3 lb minimum to sell.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "ahi",
+     "lb": [
+      12,
+      45,
+      240
+     ],
+     "trophyLb": 150,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 12
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 24
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 26
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 24
+      }
+     ],
+     "lures": [
+      "Live aku"
+     ],
+     "prizedAt": [
+      {
+       "ground": "The Grounds, Keāhole",
+       "lb": 100
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "aku",
+   "haw": "Aku",
+   "eng": "Skipjack tuna",
+   "sci": "Katsuwonus pelamis",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Katsuwonus_pelamis.png/640px-Katsuwonus_pelamis.png",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Katsuwonus_pelamis.png",
+    "credit": "Wikimedia Commons, see file page",
+    "href": "https://commons.wikimedia.org/wiki/File:Katsuwonus_pelamis.png",
+    "cut": false
+   },
+   "size": "Usually 5 to 20 lb. Grows to about 108 cm and 34 kg.",
+   "about": "Dark stripes run along the silver belly. The fish of the old Hawaiʻi aku boats, eaten as poke and sashimi, and the favorite live bait for kajiki.",
+   "where": "Offshore all around the island, often in the top 50 m.",
+   "behavior": "Big fast schools that boil the surface chasing small fish, with birds diving above them.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "aku",
+     "lb": [
+      4,
+      12,
+      32
+     ],
+     "trophyLb": 22,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 22
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 24
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 14
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 6
+      }
+     ],
+     "lures": [
+      "Feather jig"
+     ],
+     "prizedAt": []
+    }
+   }
+  },
+  {
+   "id": "kawakawa",
+   "haw": "Kawakawa",
+   "eng": "Mackerel tuna",
+   "sci": "Euthynnus affinis",
+   "alt": "Also called little tuna.",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Euthynnus_affinis_Maldives.JPG/640px-Euthynnus_affinis_Maldives.JPG",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Euthynnus_affinis_Maldives.JPG",
+    "credit": "Wikimedia Commons, see file page",
+    "href": "https://commons.wikimedia.org/wiki/File:Euthynnus_affinis_Maldives.JPG",
+    "cut": false
+   },
+   "size": "Usually 5 to 15 lb. Grows to about 1 m.",
+   "about": "Wavy dark lines on the back and a few dark spots below the pectoral fin. Dark, rich meat.",
+   "where": "Closer to shore than other tunas: reef edges, bays and the drop-off.",
+   "behavior": "Schools near the surface, sometimes mixed with ʻahi and aku, feeding on small fish and squid.",
+   "rule": "No size or bag limit.",
+   "note": "Because it feeds near reefs, it can carry ciguatera.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "kawakawa",
+     "lb": [
+      3,
+      8,
+      20
+     ],
+     "trophyLb": 14,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 30
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 8
+      }
+     ],
+     "lures": [
+      "Feather jig"
+     ],
+     "prizedAt": []
+    }
+   }
+  },
+  {
+   "id": "mahimahi",
+   "haw": "Mahimahi",
+   "eng": "Dolphinfish",
+   "sci": "Coryphaena hippurus",
+   "alt": "Big males are called bulls.",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Common_Dolphinfish_Monterey_Bay.jpg/640px-Common_Dolphinfish_Monterey_Bay.jpg",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/0/07/Common_Dolphinfish_Monterey_Bay.jpg",
+    "credit": "Wikimedia Commons, see file page",
+    "href": "https://commons.wikimedia.org/wiki/File:Common_Dolphinfish_Monterey_Bay.jpg",
+    "cut": false
+   },
+   "size": "Usually 15 to 30 lb. Fish over 40 lb are exceptional.",
+   "about": "Gold, green and blue, with a fin running the whole back. Bulls grow a tall square forehead. The colors fade fast once it is out of the water.",
+   "where": "Offshore near anything floating: FAD buoys, logs, nets, weed lines.",
+   "behavior": "One of the fastest-growing fish, living about four years. Schools under floating things and jumps hard when hooked.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "mahimahi",
+     "lb": [
+      6,
+      18,
+      60
+     ],
+     "trophyLb": 40,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 12
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 34
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 10
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 8
+      }
+     ],
+     "lures": [],
+     "prizedAt": [
+      {
+       "ground": "FAD buoy",
+       "lb": 30
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ono",
+   "haw": "Ono",
+   "eng": "Wahoo",
+   "sci": "Acanthocybium solandri",
+   "photo": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Acanthocybium_solandri_733521835.jpg/640px-Acanthocybium_solandri_733521835.jpg",
+    "full": "https://upload.wikimedia.org/wikipedia/commons/f/f4/Acanthocybium_solandri_733521835.jpg",
+    "credit": "Wikimedia Commons, see file page",
+    "href": "https://commons.wikimedia.org/wiki/File:Acanthocybium_solandri_733521835.jpg",
+    "cut": false
+   },
+   "size": "Usually 20 to 50 lb. Grows to about 2.5 m and 83 kg (183 lb).",
+   "about": "Long, slim and striped in tiger bars of blue, with razor teeth that cut mono leader. Ono means good to eat in Hawaiian.",
+   "where": "Offshore along the ledge and around FADs, often near the drop-off.",
+   "behavior": "Alone or in small groups. One of the fastest fish in the sea, it hits high-speed lures.",
+   "rule": "No size or bag limit.",
+   "status": "in",
+   "games": {
+    "deep": {
+     "id": "ono",
+     "lb": [
+      14,
+      32,
+      90
+     ],
+     "trophyLb": 60,
+     "grounds": [
+      {
+       "id": "reef",
+       "name": "Kona reef edge",
+       "needs": "kayak",
+       "odds": 22
+      },
+      {
+       "id": "fad",
+       "name": "FAD buoy",
+       "needs": "skiff",
+       "odds": 6
+      },
+      {
+       "id": "grounds",
+       "name": "The Grounds, Keāhole",
+       "needs": "console",
+       "odds": 16
+      },
+      {
+       "id": "ledge",
+       "name": "1,000-fathom curve",
+       "needs": "sport",
+       "odds": 12
+      }
+     ],
+     "lures": [
+      "Bullet head"
+     ],
+     "prizedAt": [
+      {
+       "ground": "Kona reef edge",
+       "lb": 40
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "opelu",
+   "haw": "ʻŌpelu",
+   "eng": "Mackerel scad",
+   "sci": "Decapterus macarellus",
+   "about": "In the shore game only as bait. Kona fishermen still catch it with the old ʻōpelu nets and handlines.",
+   "rule": "No minimum size. Special ʻōpelu rules apply around Miloliʻi in South Kona.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "deep"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "aweoweo",
+   "haw": "ʻĀweoweo",
+   "eng": "Hawaiian bigeye",
+   "sci": "Priacanthus meeki",
+   "about": "Bright red with huge eyes. Comes out at night, and big runs in a year were once read as omens.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "kalae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "uu",
+   "haw": "ʻŪʻū",
+   "eng": "Bigscale soldierfish, menpachi",
+   "sci": "Myripristis berndti",
+   "about": "Red night fish of the ledges. Night pole fishing for menpachi is a Big Island tradition.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "opihikao",
+    "makuu",
+    "laupahoehoe",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "aholehole",
+   "haw": "ʻĀholehole",
+   "eng": "Hawaiian flagtail",
+   "sci": "Kuhlia sandvicensis",
+   "about": "Found only in Hawaiʻi. Silver schools in tidepools, surge and stream mouths.",
+   "rule": "5 in minimum.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "snorkel"
+   ],
+   "spots": [
+    "hilo",
+    "makuu",
+    "opihikao",
+    "laupahoehoe"
+   ],
+   "dive": []
+  },
+  {
+   "id": "kumu",
+   "haw": "Kūmū",
+   "eng": "Whitesaddle goatfish",
+   "sci": "Parupeneus porphyreus",
+   "about": "Found only in Hawaiʻi. A red goatfish with a white saddle by the tail, once an offering fish.",
+   "rule": "10 in minimum.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "opihikao",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "moano",
+   "haw": "Moano",
+   "eng": "Manybar goatfish",
+   "sci": "Parupeneus multifasciatus",
+   "about": "Common reef goatfish with dark bars. Digs in sand and rubble by day.",
+   "rule": "7 in minimum.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "opihikao",
+    "makuu",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "oio",
+   "haw": "ʻŌʻio",
+   "eng": "Bonefish",
+   "sci": "Albula glossodonta, A. virgata",
+   "about": "Ghost-silver sand feeder and one of the hardest runs from shore. A Hilo Bay classic.",
+   "rule": "14 in minimum.",
+   "status": "missing",
+   "fits": [
+    "shore"
+   ],
+   "spots": [
+    "hilo",
+    "kawaihae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "amaama",
+   "haw": "ʻAmaʻama",
+   "eng": "Striped mullet",
+   "sci": "Mugil cephalus",
+   "about": "The fishpond fish of old Hawaiʻi. Schools in Hilo Bay and the river mouths.",
+   "rule": "11 in minimum, closed December through March. Counts toward the Hilo Bay 20-fish limit.",
+   "status": "missing",
+   "fits": [
+    "shore"
+   ],
+   "spots": [
+    "hilo"
+   ],
+   "dive": []
+  },
+  {
+   "id": "awa",
+   "haw": "Awa",
+   "eng": "Milkfish",
+   "sci": "Chanos chanos",
+   "about": "Big silver fishpond fish that jumps when hooked. Enters bays and river mouths.",
+   "rule": "9 in minimum.",
+   "status": "missing",
+   "fits": [
+    "shore"
+   ],
+   "spots": [
+    "hilo"
+   ],
+   "dive": []
+  },
+  {
+   "id": "kaku",
+   "haw": "Kākū",
+   "eng": "Great barracuda",
+   "sci": "Sphyraena barracuda",
+   "about": "Long silver hunter with fangs. Often hangs still near harbor mouths and drop-offs.",
+   "rule": "No state size or bag limit listed.",
+   "note": "High ciguatera risk.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "hilo",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "lai",
+   "haw": "Lai",
+   "eng": "Leatherback, queenfish",
+   "sci": "Scomberoides lysan",
+   "about": "Slim jack that hits whipped lures in the surf and jumps hard.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "shore"
+   ],
+   "spots": [
+    "kailua",
+    "hilo",
+    "kawaihae",
+    "makuu"
+   ],
+   "dive": []
+  },
+  {
+   "id": "roi",
+   "haw": "Roi",
+   "eng": "Peacock grouper",
+   "sci": "Cephalopholis argus",
+   "about": "Brought from French Polynesia in 1956. Eats reef fish and is often speared to protect the reef.",
+   "rule": "No limit.",
+   "note": "High ciguatera risk, so most people do not eat it.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "kalae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "taape",
+   "haw": "Taʻape",
+   "eng": "Bluestripe snapper",
+   "sci": "Lutjanus kasmira",
+   "about": "Yellow with blue stripes. Brought from the Marquesas in 1958 and now in big schools on Kona reefs.",
+   "rule": "No limit.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "puhi",
+   "haw": "Puhi paka",
+   "eng": "Yellowmargin moray",
+   "sci": "Gymnothorax flavimarginatus",
+   "about": "The eel every ledge fisherman hooks sooner or later. Strong bite, so handle with care.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "opihikao",
+    "makuu",
+    "laupahoehoe",
+    "kawaihae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "uhuuliuli",
+   "haw": "Uhu uliuli",
+   "eng": "Spectacled parrotfish",
+   "sci": "Chlorurus perspicillatus",
+   "about": "Found only in Hawaiʻi. Big blue-green males with a dark band over the snout. Females are uhu ʻahuʻula.",
+   "rule": "14 in minimum. 2 uhu a day for all kinds together.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "opihikao",
+    "makuu",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "manini",
+   "haw": "Manini",
+   "eng": "Convict tang",
+   "sci": "Acanthurus triostegus",
+   "about": "Pale with black bars. Big schools graze shallow reef and tidepools.",
+   "rule": "6 in minimum.",
+   "status": "missing",
+   "fits": [
+    "spear",
+    "snorkel",
+    "shore"
+   ],
+   "spots": [
+    "opihikao",
+    "makuu",
+    "kawaihae",
+    "kailua",
+    "kalae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "palani",
+   "haw": "Palani",
+   "eng": "Eyestripe surgeonfish",
+   "sci": "Acanthurus dussumieri",
+   "about": "A big surgeonfish with a yellow bar by the eye. Strong-smelling meat, loved grilled.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "kalae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "kole",
+   "haw": "Kole",
+   "eng": "Goldring surgeonfish",
+   "sci": "Ctenochaetus strigosus",
+   "about": "Found mainly in Hawaiʻi. Brown with a gold ring around the eye.",
+   "rule": "5 in minimum.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "opihikao"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep"
+   ]
+  },
+  {
+   "id": "laupala",
+   "haw": "Lauʻīpala",
+   "eng": "Yellow tang",
+   "sci": "Zebrasoma flavescens",
+   "about": "Bright yellow schools over Kona reefs, the signature fish of West Hawaiʻi snorkeling.",
+   "rule": "West Hawaiʻi: no more than 5 over 4½ in, and aquarium collecting needs a permit.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep",
+    "richardson"
+   ]
+  },
+  {
+   "id": "humuhumu",
+   "haw": "Humuhumunukunukuāpuaʻa",
+   "eng": "Reef triggerfish",
+   "sci": "Rhinecanthus rectangulus",
+   "about": "The state fish of Hawaiʻi. Grunts when it is caught or chased.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "opihikao"
+   ],
+   "dive": []
+  },
+  {
+   "id": "kihikihi",
+   "haw": "Kihikihi",
+   "eng": "Moorish idol",
+   "sci": "Zanclus cornutus",
+   "about": "Black, white and yellow bands with a long trailing fin on the back.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "opihikao"
+   ],
+   "dive": []
+  },
+  {
+   "id": "lauwiliwili",
+   "haw": "Lauwiliwili nukunuku ʻoiʻoi",
+   "eng": "Forcepsfish",
+   "sci": "Forcipiger flavissimus",
+   "about": "A yellow butterflyfish with a long snout for picking food out of cracks.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "nunu",
+   "haw": "Nūnū",
+   "eng": "Trumpetfish",
+   "sci": "Aulostomus chinensis",
+   "about": "Long and thin. Hides behind other fish to sneak up on prey.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "kalae"
+   ],
+   "dive": []
+  },
+  {
+   "id": "hinalea_lauwili",
+   "haw": "Hīnālea lauwili",
+   "eng": "Saddle wrasse",
+   "sci": "Thalassoma duperrey",
+   "about": "Found only in Hawaiʻi and one of the most common reef fish in the shallows.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua",
+    "kawaihae",
+    "opihikao",
+    "makuu",
+    "kalae"
+   ],
+   "dive": [
+    "kealakekua",
+    "twostep",
+    "richardson"
+   ]
+  },
+  {
+   "id": "honu",
+   "haw": "Honu",
+   "eng": "Green sea turtle",
+   "sci": "Chelonia mydas",
+   "about": "Grazes limu on shallow reef and rests on lava and beaches. A photo-only animal.",
+   "rule": "Protected by state and federal law. Do not touch or chase.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "opihikao",
+    "kawaihae",
+    "kailua",
+    "hilo"
+   ],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "naia",
+   "haw": "Naiʻa",
+   "eng": "Spinner dolphin",
+   "sci": "Stenella longirostris",
+   "about": "Rests in Kona bays by day and hunts offshore at night.",
+   "rule": "Federal rule: stay at least 50 yards away, swimming or by boat.",
+   "status": "missing",
+   "fits": [
+    "snorkel",
+    "deep"
+   ],
+   "spots": [
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "hahalua",
+   "haw": "Hāhālua",
+   "eng": "Reef manta ray",
+   "sci": "Mobula alfredi",
+   "about": "Kona is famous for night dives where mantas feed on plankton under lights.",
+   "rule": "Rays may not be caught or killed in state waters.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "lalakea",
+   "haw": "Manō lālākea",
+   "eng": "Whitetip reef shark",
+   "sci": "Triaenodon obesus",
+   "about": "Rests in lava caves by day and hunts at night. Shy around people.",
+   "rule": "Sharks may not be caught or killed in state waters.",
+   "status": "missing",
+   "fits": [
+    "spear",
+    "snorkel"
+   ],
+   "spots": [
+    "kalae",
+    "kawaihae",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "niuhi",
+   "haw": "Niuhi",
+   "eng": "Tiger shark",
+   "sci": "Galeocerdo cuvier",
+   "about": "The big shark of Hawaiian waters. Sometimes takes a hooked fish from an angler or spearo.",
+   "rule": "Sharks may not be caught or killed in state waters.",
+   "status": "missing",
+   "fits": [
+    "shore",
+    "spear",
+    "deep"
+   ],
+   "spots": [
+    "kalae",
+    "hilo",
+    "kailua"
+   ],
+   "dive": []
+  },
+  {
+   "id": "ahipoonui",
+   "haw": "ʻAhi poʻonui",
+   "eng": "Bigeye tuna",
+   "sci": "Thunnus obesus",
+   "about": "Bigger eyes and head than yellowfin and lives deeper. The main catch of the Hawaiʻi longline fleet.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "ahipalaha",
+   "haw": "ʻAhi pālaha",
+   "eng": "Albacore",
+   "sci": "Thunnus alalunga",
+   "about": "Long pectoral fins reaching past the second dorsal. Cooler, deeper water.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "hebi",
+   "haw": "Hebi",
+   "eng": "Shortbill spearfish",
+   "sci": "Tetrapturus angustirostris",
+   "about": "The smallest billfish off Kona, with a short bill.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "aulepe",
+   "haw": "Aʻu lepe",
+   "eng": "Sailfish",
+   "sci": "Istiophorus platypterus",
+   "about": "Huge sail-like dorsal fin. Uncommon off Kona.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "shutome",
+   "haw": "Aʻu kū",
+   "eng": "Swordfish, shutome",
+   "sci": "Xiphias gladius",
+   "about": "Flat broad sword. Hunts deep by day and comes up at night.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "opah",
+   "haw": "Opah",
+   "eng": "Moonfish",
+   "sci": "Lampris spp.",
+   "about": "Round, red-finned and silver-spotted, and the only fish known to warm its whole body.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "kahala",
+   "haw": "Kāhala",
+   "eng": "Amberjack",
+   "sci": "Seriola rivoliana, S. dumerili",
+   "about": "Big powerful jack of the deep ledges and pinnacles.",
+   "rule": "No state size or bag limit listed.",
+   "note": "Large kāhala can carry ciguatera.",
+   "status": "missing",
+   "fits": [
+    "deep",
+    "spear"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "uku",
+   "haw": "Uku",
+   "eng": "Green jobfish",
+   "sci": "Aprion virescens",
+   "about": "Gray-green snapper of the ledges, a top bottomfish and spearfishing target.",
+   "rule": "1 lb minimum for spearing and sale.",
+   "status": "missing",
+   "fits": [
+    "deep",
+    "spear"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "onaga",
+   "haw": "ʻUlaʻula koaʻe",
+   "eng": "Longtail red snapper, onaga",
+   "sci": "Etelis coruscans",
+   "about": "Bright red deep-water snapper, one of the Deep 7 bottomfish.",
+   "rule": "Deep 7: 5 a day for all seven together, non-commercial.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "paka",
+   "haw": "ʻŌpakapaka",
+   "eng": "Crimson jobfish, pink snapper",
+   "sci": "Pristipomoides filamentosus",
+   "about": "Pink snapper of the deep slopes, the best known of the Deep 7.",
+   "rule": "Deep 7: 5 a day for all seven together, non-commercial.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "ehu",
+   "haw": "ʻUlaʻula",
+   "eng": "Squirrelfish snapper, ehu",
+   "sci": "Etelis carbunculus",
+   "about": "Small red snapper of deep slopes. Deep 7.",
+   "rule": "Deep 7: 5 a day for all seven together, non-commercial.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "hapuu",
+   "haw": "Hāpuʻupuʻu",
+   "eng": "Hawaiian grouper",
+   "sci": "Hyporthodus quernus",
+   "about": "Found only in Hawaiʻi. A dark spotted grouper of deep ledges. Deep 7.",
+   "rule": "Deep 7: 5 a day for all seven together, non-commercial.",
+   "status": "missing",
+   "fits": [
+    "deep"
+   ],
+   "spots": [],
+   "dive": []
+  },
+  {
+   "id": "chromis",
+   "haw": "Chromis damselfish",
+   "noHaw": true,
+   "eng": "Chromis damselfish",
+   "sci": "Chromis spp.",
+   "about": "Small blue-green and gray damselfish that hover in clouds above the coral picking plankton.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "kealakekua"
+   ]
+  },
+  {
+   "id": "hinalea_akilolo",
+   "haw": "Hīnālea ʻakilolo",
+   "eng": "Yellowtail coris",
+   "sci": "Coris gaimard",
+   "about": "Orange-red wrasse with blue spots and a yellow tail. Flips rocks to find food.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "bluestripe_butterfly",
+   "haw": "Bluestripe butterflyfish",
+   "noHaw": true,
+   "eng": "Bluestripe butterflyfish",
+   "sci": "Chaetodon fremblii",
+   "about": "Found only in Hawaiʻi. Yellow with slanted blue stripes.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "fourspot_butterfly",
+   "haw": "Lauhau",
+   "eng": "Fourspot butterflyfish",
+   "sci": "Chaetodon quadrimaculatus",
+   "about": "Dark brown above and yellow below, with two white spots on each side.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "rockmover",
+   "haw": "Rockmover wrasse",
+   "noHaw": true,
+   "eng": "Rockmover wrasse",
+   "sci": "Novaculichthys taeniourus",
+   "about": "Turns over rocks and rubble to find food. Young ones drift like a piece of seaweed.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "guineafowl_puffer",
+   "haw": "ʻOʻopu hue",
+   "eng": "Guineafowl puffer",
+   "sci": "Arothron meleagris",
+   "about": "Black with white spots, sometimes bright yellow. Puffs up when scared and its flesh is poisonous.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "spotted_moray",
+   "haw": "Puhi",
+   "eng": "Spotted moray",
+   "sci": "Gymnothorax moringa",
+   "about": "Pale with dark speckles. Looks out from holes in the reef by day.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel",
+    "spear"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "zebra_moray",
+   "haw": "Puhi",
+   "eng": "Zebra moray",
+   "sci": "Gymnomuraena zebra",
+   "about": "Dark bands on a brown body and blunt teeth for crushing crabs and shells. Shy.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "bigfin_squid",
+   "haw": "Bigfin reef squid",
+   "noHaw": true,
+   "eng": "Bigfin reef squid",
+   "sci": "Sepioteuthis lessoniana",
+   "about": "Hovers in small groups in calm coves, flashing colors at each other.",
+   "rule": "No state size or bag limit listed.",
+   "status": "missing",
+   "fits": [
+    "snorkel"
+   ],
+   "spots": [],
+   "dive": [
+    "richardson"
+   ]
+  },
+  {
+   "id": "croc",
+   "haw": "Red croc",
+   "eng": "One lost slipper",
+   "sci": "",
+   "about": "Not a fish. Somebody lost one red croc at the Ka Lae jump spot, and it floats there until you swim to it.",
+   "status": "odd",
+   "games": {
+    "shore": {
+     "id": "croc",
+     "jump": true
+    }
+   }
+  }
+ ]
+}
