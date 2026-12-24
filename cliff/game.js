@@ -46,7 +46,7 @@ function addKdu(n) { if (!n) return; try { const s = JSON.parse(localStorage.get
 /* =================== RENDERER / SCENE =================== */
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -57,8 +57,8 @@ function resize() { renderer.setSize(innerWidth, innerHeight); cam.aspect = inne
 addEventListener('resize', resize); resize();
 
 const SUN = v3(22, 48, -40).normalize();
-scene.add(new THREE.HemisphereLight('#cfe3f2', '#5a4a30', .75));
-const sun = new THREE.DirectionalLight('#fff0d6', 2.6); sun.position.copy(SUN).multiplyScalar(80); sun.castShadow = true;
+scene.add(new THREE.HemisphereLight('#e3f0fb', '#7a6a48', 1.25));   // bright Hawaiian daylight
+const sun = new THREE.DirectionalLight('#fff3de', 3.2); sun.position.copy(SUN).multiplyScalar(80); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 200 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 scene.add(sun, sun.target);
 
@@ -154,7 +154,7 @@ function landNear(x, dz) {
 const groundY = (x, z) => landNear(x, z - edgeNear(x, topNear(x)));
 {
   const xs = [], rows = [0, .04, .12, .25, .45, .7, 1, 1.4, 1.9, 2.5, 3.2, 4, 5, 6.3, 8, 10, 13, 17, 22, 28, 36, 46, 60, 80];
-  for (let x = -70; x <= 70.001; x += .14) xs.push(x);
+  for (let x = -260; x <= 260.001; x += Math.abs(x) < 70 ? .14 : .9) xs.push(x);   // carries on into the fog so the river never ends in empty space
   const pos = [], idx = [], nr = rows.length;
   xs.forEach(x => { const e = edgeNear(x, topNear(x)); rows.forEach(dz => pos.push(x, landNear(x, dz), e + dz)) });
   for (let i = 0; i < xs.length - 1; i++)for (let j = 0; j < nr - 1; j++) { const a = i * nr + j, b = a + nr; idx.push(a, a + 1, b, b, a + 1, b + 1) }
@@ -173,7 +173,7 @@ const groundY = (x, z) => landNear(x, z - edgeNear(x, topNear(x)));
 function landFar(x, dz) { return topFar(x) + .15 * (fbm(x * .4, dz * .4) - .5) + sstep(6, 50, dz) * (16 + 10 * fbm(x * .02, dz * .02)) }
 {
   const rows = [0, .1, .3, .6, 1, 1.6, 2.4, 3.4, 4.8, 6.5, 9, 12, 16, 22, 30, 42, 60, 85, 120], pos = [], idx = [], xs = [], nr = rows.length;
-  for (let x = -70; x <= 70.001; x += .5) xs.push(x);
+  for (let x = -260; x <= 260.001; x += Math.abs(x) < 70 ? .5 : 1.5) xs.push(x);
   xs.forEach(x => { const e = edgeFar(x, topFar(x)); rows.forEach(dz => pos.push(x, landFar(x, dz), e - dz)) });
   for (let i = 0; i < xs.length - 1; i++)for (let j = 0; j < nr - 1; j++) { const a = i * nr + j, b = a + nr; idx.push(a, b, a + 1, b, b + 1, a + 1) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -182,7 +182,7 @@ function landFar(x, dz) { return topFar(x) + .15 * (fbm(x * .4, dz * .4) - .5) +
 }
 // riverbed: rounded cobbles, darker in the deep pool
 {
-  const g = new THREE.PlaneGeometry(150, 34, 300, 90); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8);
+  const g = new THREE.PlaneGeometry(520, 34, 640, 90); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8);
   const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, bedH(P.getX(i), P.getZ(i)) + .12 * (vn(P.getX(i) * 3, P.getZ(i) * 3) - .5));
   g.computeVertexNormals();
   vcol(g, (x, y, z, col) => { col.copy(GRAVEL).lerp(CL('#6d6a4e'), fbm(x * .5, z * .5)).lerp(CL('#3c4436'), sstep(-1, -4, y) * .7); col.multiplyScalar(.75 + .5 * vn(x * 4, z * 4)) });
@@ -249,7 +249,8 @@ function waterPlane(x0, x1, z0, z1, y, nx, nz, rifFn) {
 }
 const rifPool = (x, z) => Math.max(sstep(13, 19, x), Math.exp(-(((x + 11.5) / 3.5) ** 2 + ((z + 6.5) / 2.6) ** 2)) * 1.2, sstep(-11, -15, x));
 waterPlane(-15, 75, -26, 2, 0, 270, 84, rifPool);
-waterPlane(-80, -14.6, -12, 0, WATER_UP, 90, 20, (x, z) => .35 + .6 * sstep(-22, -15, x));
+waterPlane(74.9, 262, -26, 2, 0, 140, 20, () => .55);   // the river runs on downstream
+waterPlane(-262, -14.6, -12, 0, WATER_UP, 240, 20, (x, z) => .35 + .6 * sstep(-22, -15, x));
 // the pour through the notch: a short steep sheet of whitewater into the pool
 {
   const g = new THREE.PlaneGeometry(1, 1, 20, 12), P = g.attributes.position, d = new Float32Array(P.count), r = new Float32Array(P.count);
@@ -311,7 +312,16 @@ function paint(g, hex, vary = 0) { const c = CL(hex), P = g.attributes.position,
   kinds.forEach(k => { if (!k.list.length) return; const m = new THREE.InstancedMesh(k.g, treeMat, k.list.length), o = new THREE.Object3D(); k.list.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) }); m.castShadow = true; m.receiveShadow = true; scene.add(m) });
   }
 }
-// no grass blades (his call: they read as clutter)
+// short grass tufts on top of the rock and along the banks, kept small and clear of where the camera sits so none fill the screen
+{
+  const blade = (() => { const ps = []; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(.12, .45, 1, 2); const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > .2) P.setX(i, P.getX(i) * .1); g.translate(0, .22, 0); g.rotateY(k * Math.PI / 3); ps.push(g) } return mergeGeometries(ps) })();
+  const list = []; seed = 99;
+  for (let n = 0; n < 4200; n++) { const x = -40 + rnd() * 80, dz = .8 + rnd() * 22, e = edgeNear(x, topNear(x)); if (pathDist(x, dz) < 3.5 || (Math.abs(x - JX) < 5 && dz < 17)) continue; if (dz < 4 && fbm(x * .3, 5) + dz * .15 < .7) continue; list.push([x, landNear(x, dz), e + dz]) }
+  for (let n = 0; n < 1800; n++) { const x = -40 + rnd() * 80, dz = 1 + rnd() * 10, e = edgeFar(x, topFar(x)); if (dz < 7 && x > -10 && x < 24) continue; list.push([x, landFar(x, dz), e - dz]) }
+  const m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide }), list.length), o = new THREE.Object3D(), c = new THREE.Color();
+  list.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.rotation.set((rnd() - .5) * .3, rnd() * TAU, 0); o.scale.setScalar(.3 + rnd() * .4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const tc = LOOK.tufts || ['#8e9a4e', '#cdb27a', '#b99a5e']; m.setColorAt(i, c.set(rnd() < .3 ? tc[0] : rnd() < .5 ? tc[1] : tc[2]).multiplyScalar(.75 + rnd() * .35)) });
+  m.receiveShadow = true; scene.add(m);
+}
 
 /* =================== FX: splash, ripples, bubbles, light under water =================== */
 const FX = { parts: [], rings: [] };
@@ -462,7 +472,7 @@ const LINES = {
   arrive: [['rich', "Mountain water, straight off Mauna Kea. It's colder than you think, so breathe before you go.", ''], ['jessie', 'Fresh water, lava rock, rainforest. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
   heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…']],
   ten: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27']],
-  sloppy: [['jason', 'Little crooked, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.']],
+  sloppy: [['jason', 'Too crooked to count, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.']],
   clean: [['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
   capsize: [['jason', 'You flipped their whole ride!'], ['jessie', 'Sorry folks! Aloha!'], ['4waze', 'Cannonball delivery.'], ['gavin', 'Direct hit. Outstanding.'], ['ipo', 'Bruddah, they wen go swimming!']],
   cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
@@ -643,13 +653,15 @@ const FLOAT = (() => {
 })();
 
 function entry() {
-  const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, pose = J.pose, messy = J.poseT > 0 && J.poseName && !J.poseScored;
+  const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI),   // body axis against straight up and down, after flips: 355 is 5 off, head first at 180 is straight
+    pose = J.pose, messy = J.poseT > 0 && J.poseName && !J.poseScored;
   let kind, verdict, landMult, land;
   if (pose === 'tuck') { kind = 'cannon'; verdict = 'Cannonball'; landMult = .6; land = .35 }
-  else if (err <= TEN) { kind = headDown ? 'dive' : 'pencil'; verdict = headDown ? (err < TEN * .4 && pose === 'dive' ? 'Rip dive!' : 'Clean dive') : (err < TEN * .4 && pose === 'lock' ? 'Rip! Pencil' : 'Clean pencil'); landMult = headDown ? 1.3 : 1.15; land = 1; if (err < TEN * .4 && (pose === 'lock' || pose === 'dive')) landMult *= 1.3; if (messy || pose === 'spread' || pose === 'kick' || pose === 'grab') { landMult *= .6; land *= .7; verdict += ', arms slapped' } }
-  else if (err <= 50 * Math.PI / 180) { kind = 'sloppy'; verdict = headDown ? 'Crooked dive' : 'Crooked entry'; landMult = .7; land = .55 }
+  else if (errD <= 15) { kind = headDown ? 'dive' : 'pencil'; verdict = headDown ? (err < TEN * .4 && pose === 'dive' ? 'Rip dive!' : 'Clean dive') : (err < TEN * .4 && pose === 'lock' ? 'Rip! Pencil' : 'Clean pencil'); landMult = headDown ? 1.3 : 1.15; land = 1; if (err < TEN * .4 && (pose === 'lock' || pose === 'dive')) landMult *= 1.3; if (messy || pose === 'spread' || pose === 'kick' || pose === 'grab') { landMult *= .6; land *= .7; verdict += ', arms slapped' } }
+  else if (errD <= 35) { kind = 'sloppy'; verdict = headDown ? 'Not landed: crooked dive' : 'Not landed: crooked'; landMult = .3; land = .2 }   // his rule: only within 15 degrees head to feet counts as landed
+  else if (errD <= 55) { kind = 'flat'; verdict = wrapA(me.pitch) > 0 ? 'Almost a belly flop' : 'Almost a back slap'; landMult = .12; land = .05 }   // nearly flat is worse, it just doesn't sting
   else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; landMult = 0; land = 0 }
-  const acc = kind === 'flop' ? 0 : kind === 'cannon' ? .6 : err <= TEN ? 1 : clamp(1 - (err - TEN) / (35 * Math.PI / 180), 0, 1) * .8;
+  const acc = kind === 'flop' ? 0 : kind === 'cannon' ? .6 : errD <= 15 ? 1 : clamp(1 - (errD - 15) / 45, 0, 1);
   const vm = 1 + .25 * Math.max(0, J.kinds.size - 1), tricks = Math.round(J.raw * vm * landMult);
   J.st = 'splash'; J.t = 0; G.phase = 'splash'; panel(null); $('combo').style.display = 'none';
   // the hit: how fast and how flat decides the splash, the sound and the shake
@@ -668,9 +680,9 @@ function entry() {
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(kind === 'flop' ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
   if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
-  pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : '#7fe0b4');
+  pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : kind === 'flat' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : kind === 'sloppy' ? 'sloppy' : cards.some(c => !c.auto && c.score >= 10) ? 'ten' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
+  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : kind === 'sloppy' || kind === 'flat' ? 'sloppy' : cards.some(c => !c.auto && c.score >= 10) ? 'ten' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
   me.setPose(kind === 'flop' ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
@@ -690,13 +702,14 @@ function judge(r) {
     buffbot: { tricks: .1, combo: .32, diff: .08, land: .12, entry: .06, splash: .1, edge: .12, power: .1 },  // loves variety, combos and the show
     shockbot:{ tricks: .14, combo: .24, diff: .1, land: .08, entry: .04, splash: .06, edge: .16, power: .18 },  // hype and showmanship: big combos, power, edge, big air
   };
-  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT * (.55 + .45 * r.land) + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
+  // not landed (past 15 degrees): the judges mark it down hard, worse toward flat
+  const mark = id => { if (flop) return .5 + Math.random() * 1.5; const LF = r.kind === 'sloppy' ? .45 : r.kind === 'flat' ? .25 : 1; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT + .5 * Math.pow(v, .75)) * LF * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
   const erv = mark('erv'), din = mark('dinny'), dia = mark('dia'), buf = mark('buffbot'), sho = mark('shockbot');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
-  const dif = 10 * (.6 * COUNT + .25 * C.diff + .15 * clamp(r.halves / 4, 0, 1)) * (r.ranOff ? .5 : 1);
+  const dif = 10 * (.6 * COUNT + .25 * C.diff + .15 * clamp(r.halves / 4, 0, 1)) * (r.ranOff ? .5 : 1) * (flop ? .15 : r.kind === 'flat' ? .4 : r.kind === 'sloppy' ? .6 : 1);   // tricks that weren't landed count for less
   const exe = flop ? Math.random() : 10 * (.3 * C.entry + .2 * C.splash + .25 * C.land + .1 * C.edge + .15 * (r.messy ? 0 : 1)) * (r.ranOff ? .5 : 1);
-  return [
+  const out = [
     { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : !r.n ? 'Do a trick.' : say(erv, 'Now THAT is hard.', 'Respectable.', 'Harder next time.') },
     { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
     { id: 'dia', name: 'Dia', score: c10(dia), note: flop ? 'No.' : !r.n ? 'Do a harder trick.' : say(dia, 'Now THAT is hard.', 'Good difficulty.', 'Harder next time.') },
@@ -705,6 +718,8 @@ function judge(r) {
     { id: 'diff', name: 'Difficulty', score: c10(dif), note: 'auto score', auto: true },
     { id: 'exec', name: 'Execution', score: c10(exe), note: 'auto score', auto: true },
   ];
+  if (r.kind === 'flat' || r.kind === 'sloppy') { const N = r.kind === 'flat' ? { erv: 'Too flat.', dinny: 'CLOSE CALL', dia: 'Almost flat.', buffbot: 'Watch the angle.', shockbot: 'That almost stung!' } : { erv: 'Not landed.', dinny: 'STRAIGHTEN UP', dia: 'Past 15 degrees.', buffbot: 'So close. Line it up.', shockbot: 'Stick the landing!' }; out.forEach(c => { if (N[c.id]) c.note = N[c.id] }) }
+  return out;
 }
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
@@ -808,6 +823,9 @@ function camStep(dt) {
   if (mode === 'pov') { const eye = me.local(0, .74, .3), f = me.local(0, .45, 2.4); if (G.phase === 'ready') f.y -= .55; cam.position.copy(eye); cam.lookAt(f); return }
   if (mode !== 'under' && mode !== 'pov') { const off = pos.clone().sub(look); off.applyAxisAngle(v3(0, 1, 0), dragYaw); off.y += dragPitch * off.length() * .6; off.multiplyScalar(zoom); pos = look.clone().add(off) }
   if (mode !== 'under' && pos.y < .3) pos.y = .3;
+  // keep the camera out of the rock and the hillsides: slide it in toward the jumper until it has clear air
+  if (mode !== 'under' && mode !== 'pov') { const solid = q => (q.z > edgeNear(q.x, q.y) - .6 && q.y < groundY(q.x, q.z) + .8) || (q.z < edgeFar(q.x, Math.max(q.y, 0)) + .6 && q.y < landFar(q.x, edgeFar(q.x, topFar(q.x)) - q.z) + .8);
+    for (let k = 0; k < 14 && solid(pos); k++) { pos.lerp(look, .18); pos.y += .35 } }
   const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
@@ -849,4 +867,4 @@ function loop() {
 hearts(); points();
 $('load').remove();
 loop();
-window.__KR = { FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
+window.__KR = { camDrag: (y, p, z) => { dragYaw = y; dragPitch = p; zoom = z }, FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
