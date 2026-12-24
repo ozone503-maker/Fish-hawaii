@@ -470,7 +470,9 @@ const AU = {
 const LINES = {
   arrive: [['rich', "Mountain water, straight off Mauna Kea. It's colder than you think, so breathe before you go.", ''], ['jessie', 'Fresh water, lava rock, rainforest. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
   heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…']],
-  clean: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
+  ten: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27']],
+  sloppy: [['jason', 'Little crooked, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.']],
+  clean: [['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
   cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
   flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
   short: [['jason', 'Too early! Run it to the lip.'], ['gavin', 'Commit, soldier. All the way to the edge.']],
@@ -598,7 +600,7 @@ function airStep(dt) {
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
   // let go too far back and you come down on the rock
   if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }
-  if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .55) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
+  if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .3) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
   const I = INERTIA[J.pose] || 1, Ti = TW_I[J.pose] || 1;
   me.pitch += (J.L / I) * dt; me.twist += (J.Lt / Ti) * dt;
   const halves = Math.floor(Math.abs(me.pitch) / Math.PI); if (halves > J.halfP && J.how === 'leap') { J.halfP = halves; const back = me.pitch < 0; addMove(back ? 'Back flip ½' : 'Front flip ½', back ? 250 : 300, back ? 'back' : 'front', back ? 1 : 1.1); if (halves % 2 === 0) pop(back ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') }
@@ -623,7 +625,7 @@ function entry() {
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
   const rip = (kind === 'dive' || kind === 'pencil') && err < TEN * .4 && (pose === 'lock' || pose === 'dive') && !messy;
   const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
-  const cards = judge({ kind, acc, err, land, tricks, diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
+  const cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.moves.length, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
@@ -632,7 +634,7 @@ function entry() {
   if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  VO.say(kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
+  VO.say(kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : kind === 'sloppy' ? 'sloppy' : cards.slice(0, 3).some(c => c.score >= 10) ? 'ten' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
   me.setPose(kind === 'flop' ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
@@ -642,21 +644,22 @@ function judge(r) {
   // all three judge the whole jump on the same eight things; each has their own taste, so the cards differ
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, flop = r.kind === 'flop';
   const clean = r.kind === 'cannon' ? .3 : r.splash == null ? r.acc : clamp(1 - (r.splash - .12) / 1.6, 0, 1);   // little or no splash is best
-  const C = { tricks: clamp(r.tricks / 1500, 0, 1), combo: clamp((r.variety - 1) / 4, 0, 1) * .6 + clamp(r.n / 5, 0, 1) * .4, diff: clamp(r.diff / 5, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
+  const C = { tricks: clamp(r.tricks / 700, 0, 1), combo: clamp((r.variety - 1) / 3, 0, 1) * .6 + clamp(r.n / 4, 0, 1) * .4, diff: clamp(r.diff / 3, 0, 1), land: r.land, entry: r.acc, splash: clean, edge: r.edge, power: r.power || 0 };
+  const COUNT = clamp(r.n / 8, 0, 1);   // the main thing: how many tricks you pulled off before you hit the water
   const TASTE = {
     ipo:   { tricks: .1, combo: .08, diff: .1, land: .2, entry: .22, splash: .2, edge: .05, power: .05 },   // loves a clean rip
     erv:   { tricks: .2, combo: .12, diff: .26, land: .15, entry: .1, splash: .07, edge: .05, power: .05 },  // rewards hard tricks
     dinny: { tricks: .12, combo: .16, diff: .08, land: .14, entry: .08, splash: .08, edge: .2, power: .14 }, // loves the edge and the show
   };
-  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * v * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
+  const mark = id => { if (flop) return .5 + Math.random() * 1.5; let v = 0; for (const k in C) v += TASTE[id][k] * C[k]; return 10 * (.5 * COUNT + .5 * Math.pow(v, .75)) * (r.ranOff ? .5 : 1) + (Math.random() - .5) * .5 };
   const ipo = mark('ipo'), erv = mark('erv'), din = mark('dinny');
   const say = (v, hi, mid, lo) => v >= 7.5 ? hi : v >= 4.5 ? mid : lo;
   // two automatic scores on every jump: difficulty (what you tried) and technical execution (how well you did it)
-  const dif = 10 * (.45 * C.diff + .25 * clamp(r.halves / 6, 0, 1) + .15 * clamp((r.variety - 1) / 4, 0, 1) + .15 * clamp(r.n / 6, 0, 1)) * (r.ranOff ? .5 : 1);
+  const dif = 10 * (.6 * COUNT + .25 * C.diff + .15 * clamp(r.halves / 4, 0, 1)) * (r.ranOff ? .5 : 1);
   const exe = flop ? Math.random() : 10 * (.3 * C.entry + .2 * C.splash + .25 * C.land + .1 * C.edge + .15 * (r.messy ? 0 : 1)) * (r.ranOff ? .5 : 1);
   return [
-    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : say(ipo, r.splash != null && r.splash < .2 ? 'No splash at all!' : 'Beautiful.', 'Watch your line.', 'Too crooked.') },
-    { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : say(erv, 'Hm. Acceptable.', 'Seen harder.', 'Do a trick.') },
+    { id: 'ipo', name: 'Ipo', score: c10(ipo), note: flop ? 'Ouch. That was flat.' : r.ranOff ? 'You never jumped!' : r.kind === 'cannon' ? 'Safe bail out.' : r.kind === 'sloppy' ? 'Watch your line.' : r.splash != null && r.splash < .2 ? 'No splash at all!' : !r.n ? 'Clean. Now add tricks.' : 'Beautiful.' },
+    { id: 'erv', name: 'Erv', score: c10(erv), note: flop ? 'No.' : !r.n ? 'Do a trick.' : say(erv, 'Now THAT is hard.', 'Respectable.', 'Harder next time.') },
     { id: 'dinny', name: 'Dinny', score: c10(din), note: flop ? 'OOF' : r.ranOff ? 'RAN OFF' : say(din, r.kind === 'cannon' ? 'SPLASH!' : 'WOW', r.edge > .8 ? 'NICE EDGE' : 'OK', r.edge < .3 ? 'CLOSER!' : 'MEH'), sign: true },
     { id: 'diff', name: 'Difficulty', score: c10(dif), note: 'auto score', auto: true },
     { id: 'exec', name: 'Execution', score: c10(exe), note: 'auto score', auto: true },
@@ -665,7 +668,7 @@ function judge(r) {
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
   r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = c.auto ? 'jc auto' : 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
-  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.total.toFixed(1)} / 50${r.tricks ? ` · tricks ${r.tricks}` : ''}`; el.append(tot);
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'} · ${r.total.toFixed(1)} / 50`; el.append(tot);
   el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
@@ -743,25 +746,28 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
 
 /* =================== CAMERA =================== */
 const camPos = v3(POOL.x, 5.5, -12.5), camLook = v3(0, 3, 0); cam.position.copy(camPos); let snap = true;
-let dragYaw = 0, dragPitch = 0; { let d = null; renderer.domElement.addEventListener('pointerdown', e => d = [e.clientX, e.clientY]); addEventListener('pointermove', e => { if (!d) return; dragYaw += (e.clientX - d[0]) * .006; dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .004, -.5, .8); d = [e.clientX, e.clientY] }); addEventListener('pointerup', () => d = null) }
+// drag anywhere on the scene to swing the camera around, pinch or scroll to zoom; double tap to reset
+let dragYaw = 0, dragPitch = 0, zoom = 1; { const pts = new Map(); let pinch = 0, lastTap = 0;
+  renderer.domElement.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) } const now = performance.now(); if (pts.size === 1 && now - lastTap < 300) { dragYaw = 0; dragPitch = 0; zoom = 1 } lastTap = now });
+  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .35, 2.6); pinch = dist; return } dragYaw += (e.clientX - d[0]) * .006; dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .004, -.5, .9); pts.set(e.pointerId, [e.clientX, e.clientY]) });
+  const up = e => { pts.delete(e.pointerId); pinch = 0 }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .35, 2.6) }, { passive: true }) }
 function camStep(dt) {
   const me = G.me; if (!me) { const t = performance.now() * .00005; camPos.set(POOL.x + Math.sin(t) * 9, 5.5, -12.5 + Math.cos(t) * 1.5); camLook.set(JX, H * .6, EDGE.z); cam.position.lerp(camPos, .05); cam.lookAt(camLook); return }
   const P = me.g.position; let mode = G.camMode, pos, look = P.clone();
   if (mode === 'auto') mode = G.phase === 'ready' ? 'side' : G.phase === 'air' ? 'side' : G.phase === 'swim' ? 'swim' : G.phase === 'walk' ? 'side' : 'side';
-  if (G.phase === 'ready' && J && (J.st === 'run' || J.st === 'crouch') && mode !== 'pov') mode = 'feet';
   if (G.phase === 'splash' && P.y < 0) mode = 'under';
   if (G.phase === 'swim' && mode === 'pov') mode = 'swim';
   if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 7.5, Math.max(1.6, P.y * .6 + 2.4), Math.min(P.z, EDGE.z) - 11); look.y = Math.max(P.y, .8) }
-  else if (mode === 'feet') { const gy = groundY(P.x, P.z); pos = v3(P.x + .55, gy + .2, P.z + 1.3); look = v3(P.x - .05, gy - .05, P.z - 3.5) }
   else if (mode === 'water') { pos = v3(P.x + 4, .45, EDGE.z - 8.5); look.y = Math.max(P.y, 1) }
   else if (mode === 'drone') { pos = v3(P.x - 9, Math.max(P.y, 0) + 11, P.z - 12) }
   else if (mode === 'swim') { pos = v3(P.x - 4.5, 2.6, P.z - 4.5); look = v3(SHELF.x, .5, SHELF.z) .lerp(P, .5) }
   else if (mode === 'under') { pos = v3(P.x + 1.4, Math.min(P.y + .2, -.5), P.z - 2.2); look = P.clone() }
   me.inner.visible = mode !== 'pov';
   if (mode === 'pov') { const eye = me.local(0, .74, .3), f = me.local(0, .45, 2.4); if (G.phase === 'ready') f.y -= .55; cam.position.copy(eye); cam.lookAt(f); return }
-  if (mode !== 'under' && mode !== 'pov' && mode !== 'feet') { const off = pos.clone().sub(look); off.applyAxisAngle(v3(0, 1, 0), dragYaw); off.y += dragPitch * off.length() * .6; pos = look.clone().add(off) }
+  if (mode !== 'under' && mode !== 'pov') { const off = pos.clone().sub(look); off.applyAxisAngle(v3(0, 1, 0), dragYaw); off.y += dragPitch * off.length() * .6; off.multiplyScalar(zoom); pos = look.clone().add(off) }
   if (mode !== 'under' && pos.y < .3) pos.y = .3;
-  const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' || mode === 'feet' ? 9 : 4)); snap = false;
+  const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
 function underwaterLook(on) { if (on) { scene.fog.color.set('#0f3b37'); scene.fog.near = .5; scene.fog.far = 14; scene.background = new THREE.Color('#0f3b37') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
