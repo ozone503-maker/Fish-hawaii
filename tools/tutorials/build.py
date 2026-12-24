@@ -71,9 +71,9 @@ used=sorted({x['s'] for x in VV})
 shots=''.join(f'<img data-s="{n}" src="file://{shotjpg(n)}">' for n in used)
 cuts=''
 host=SP['host']
-if host in('ipo','dinny'):
+if host=='dinny':
   for e in sorted(set(ex)):cuts+=f'<img data-e="{e}" src="file://{CC}/art/{host}/{e}.png">'
-card='' if host in('ipo','dinny') else f'file:///home/claude/fish-hawaii/art/fishermen/{host}.jpg'
+card='' if host=='dinny' else f'file:///home/claude/fish-hawaii/art/fishermen/{host}.jpg'
 D=dict(lead=LEAD,vend=round(vend,2),V=VV,lines=L,lv=lv,card=card)
 if SP.get('guest'):
   gg=SP['guest'];D['guest']=dict(src=f"file://{CC}/art/{gg['who']}/{gg['img']}.png",at=at_of(gg['from']),to=at_of(gg['to']))
