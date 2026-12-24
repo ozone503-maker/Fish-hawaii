@@ -29,6 +29,19 @@ Then go wild. Change the gear, the drag (`drag=30` is 30 lb), the bait, the spot
 
 If you can open a full browser, play the real game too at https://fishhawaii.space and tell us how it feels in the hand.
 
+## Read the code too
+
+The whole fight is open source, and we want your eyes on the numbers themselves. These are the files that matter:
+
+- Fight math and gear: https://raw.githubusercontent.com/ozone503-maker/fish-hawaii/main/fight/core.mjs. This has every rod, reel and line with its numbers, how they combine into the rig (`rigOf`), how big a fish comes up (`rollSize`), the fight step itself (`fightTick`) and the payout.
+- Fish: https://raw.githubusercontent.com/ozone503-maker/fish-hawaii/main/fight/data.mjs. This has each species' weight and length range, pulling power, speed, behavior, bait preferences, time of day, depth band and trophy weight, plus each fishing ground's mix of fish.
+- The game itself, if you want to see it all wired together: https://raw.githubusercontent.com/ozone503-maker/fish-hawaii/main/index.html. Look for `fightStep`, `weights` and `rollSize`. It's a big file because it also holds the photos.
+
+Two jobs here:
+
+1. **Probabilities.** Go through every random roll: how often a fish runs, shakes its head, jumps or throws the hook, how often a spike hits, when a manō shows up, which fish bites, how big it is. We want fights that are challenging but consistent and fun. A good player should win more often than a careless one, a loss should feel earned and not random, and a big fish should feel rare and worth it. Tell us which rolls make it feel unfair, too easy or samey, and what you'd change them to.
+2. **Gear math.** Check rods, reels, drag, line test, bait and fish size and strength against the real thing: ulua, ʻōmilu and the rest of these fish caught from shore in Hawaiʻi. Is a drag limit or a line rating realistic? Does mono versus braid behave the way it really does on lava? Do the fish weigh, pull and run like the real ones? Is anything missing that real ulua fishermen would expect, like hook size or leader? Flag every number that doesn't match real tackle or real fish behavior, and tell us what it should be and where that comes from.
+
 ## What we want back
 
 Lead with your top three findings, then:
@@ -36,6 +49,7 @@ Lead with your top three findings, then:
 - **What feels off:** a fight that ends too fast or drags on, a fish that's too easy or impossible, an outcome that doesn't make sense.
 - **Balance:** whether each gear upgrade is worth its KDU price, whether each play style gets the result it deserves, and whether trophy and prized fish feel earned.
 - **Bugs:** anything that reads as broken. Include the link and the seed so we can rerun it.
+- **Probabilities and gear math:** each number you'd change, the file and the name it sits under, what it is now, what it should be, and why.
 - **Ideas:** what would make it feel more like real ulua fishing off a Hawaiʻi cliff.
 
 Give us numbers wherever you have them, and tell us how sure you are. Every round of feedback goes straight into the next build.
