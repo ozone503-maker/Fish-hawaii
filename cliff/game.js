@@ -473,6 +473,7 @@ const LINES = {
   ten: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27']],
   sloppy: [['jason', 'Little crooked, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.']],
   clean: [['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
+  capsize: [['jason', 'You flipped their whole ride!'], ['jessie', 'Sorry folks! Aloha!'], ['4waze', 'Cannonball delivery.'], ['gavin', 'Direct hit. Outstanding.'], ['ipo', 'Bruddah, they wen go swimming!']],
   cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
   flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
   short: [['jason', 'Too early! Run it to the lip.'], ['gavin', 'Commit, soldier. All the way to the edge.']],
@@ -612,6 +613,44 @@ function airStep(dt) {
 }
 function cameShort() { G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 // how it went in: within 10 degrees of vertical is clean, tucked is always a cannonball, flat is a flop
+/* =================== TUBERS AND RAFTERS =================== */
+// river traffic floats through the pool; land a cannonball on one and it flips, riders dumped in laughing
+const FLOAT = (() => {
+  const list = [], ST = new THREE.MeshStandardMaterial({ color: '#202326', roughness: .5 }), SKINS = ['#e0b08f', '#b57a52', '#8a5a3b', '#f1c9a5', '#6e4630'], SUITS = ['#e8433a', '#2a7de1', '#f2b330', '#22a67a', '#d84aa8', '#1d1d1d'], RAFTS = ['#f2c230', '#e8433a', '#2a7de1'];
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), pick = a => a[Math.floor(Math.random() * a.length)];
+  function rider() { const g = new THREE.Group(), suit = mat(pick(SUITS)), skin = mat(pick(SKINS));
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .32, 4, 8), suit); body.position.y = .32; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 10), skin); head.position.y = .7; g.add(head);
+    for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .3, 3, 6), skin); arm.position.set(sx * .24, .4, .05); arm.rotation.z = sx * .9; g.add(arm); const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.06, .36, 3, 6), skin); leg.position.set(sx * .09, .12, .3); leg.rotation.x = 1.3; g.add(leg) }
+    g.traverse(o => o.castShadow = true); return g }
+  function make(type) {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const riders = [];
+    if (type === 'tube') { const t = new THREE.Mesh(new THREE.TorusGeometry(.5, .2, 10, 22), Math.random() < .6 ? ST : mat(pick(['#f2b330', '#ff7aa8', '#3fb6e8']))); t.rotation.x = Math.PI / 2; t.position.y = .1; body.add(t); const r = rider(); r.position.set(0, -.05, -.1); body.add(r); riders.push(r) }
+    else { const c = mat(pick(RAFTS)), base = new THREE.Mesh(new THREE.BoxGeometry(2.3, .22, 1.25), c); base.position.y = .1; body.add(base);
+      for (const z of [-.58, .58]) { const rim = new THREE.Mesh(new THREE.CapsuleGeometry(.15, 2.0, 4, 10), c); rim.rotation.z = Math.PI / 2; rim.position.set(0, .26, z); body.add(rim) }
+      for (const x of [-1.1, 1.1]) { const rim = new THREE.Mesh(new THREE.CapsuleGeometry(.15, .95, 4, 10), c); rim.rotation.x = Math.PI / 2; rim.position.set(x, .26, 0); body.add(rim) }
+      for (const x of [-.55, .55]) { const r = rider(); r.position.set(x, .15, 0); r.rotation.y = Math.PI / 2; body.add(r); riders.push(r) } }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true });
+    return { g, body, riders, type, r: type === 'tube' ? .75 : 1.35, x: -9, z: -13.5 + Math.random() * 6.5, vx: .55 + TODAY.cur * .7 + Math.random() * .25, spin: (Math.random() - .5) * .3, flip: 0, rock: 0, t: Math.random() * 9, swim: [] };
+  }
+  let next = 2.5;
+  return {
+    step(dt) {
+      next -= dt; if (next < 0 && list.length < 3) { next = 5 + Math.random() * 6; const f = make(Math.random() < .62 ? 'tube' : 'raft'); f.g.position.set(f.x, 0, f.z); scene.add(f.g); list.push(f) }
+      for (let i = list.length - 1; i >= 0; i--) { const f = list[i]; f.t += dt; f.x += f.vx * dt; f.g.position.x = f.x; f.g.position.y = Math.sin(f.t * 2.1) * .04; f.g.rotation.y += f.spin * dt;
+        if (f.flip > 0) { f.flip = Math.min(1, f.flip + dt * 1.6); f.body.rotation.x = Math.PI * (1 - Math.pow(1 - f.flip, 3)); f.body.position.y = Math.sin(f.flip * Math.PI) * .8 }
+        if (f.rock > 0) { f.rock = Math.max(0, f.rock - dt); f.body.rotation.z = Math.sin(f.t * 14) * .35 * f.rock }
+        for (const w of f.swim) { w.t += dt; w.m.position.x += (f.vx * .8 + w.vx) * dt; w.m.position.z += w.vz * dt; w.m.position.y = -.45 + Math.sin(w.t * 3) * .05; w.m.rotation.x = Math.sin(w.t * 5) * .2 }
+        if (f.x > 17) { scene.remove(f.g); f.swim.forEach(w => scene.remove(w.m)); list.splice(i, 1) } } },
+    hit(P) { for (const f of list) if (f.flip === 0 && Math.hypot(P.x - f.x, P.z - f.z) < f.r + .3) return f; return null },
+    capsize(f) { f.flip = .001; f.vx *= .6;
+      f.riders.forEach((r, k) => { const wp = new THREE.Vector3(); r.getWorldPosition(wp); f.body.remove(r); r.position.copy(wp); r.rotation.set(0, Math.random() * TAU, 0); scene.add(r); f.swim.push({ m: r, t: Math.random() * 3, vx: (Math.random() - .3) * .4, vz: (k ? 1 : -1) * (.25 + Math.random() * .2) }) });
+      f.riders = [] },
+    bonk(f) { f.rock = 1 },
+    list,
+  };
+})();
+
 function entry() {
   const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, pose = J.pose, messy = J.poseT > 0 && J.poseName && !J.poseScored;
   let kind, verdict, landMult, land;
@@ -626,8 +665,11 @@ function entry() {
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
   const rip = (kind === 'dive' || kind === 'pencil') && err < TEN * .4 && (pose === 'lock' || pose === 'dive') && !messy;
   const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
-  const cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.cnt || 0, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
-  const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + total * 24) * (J.how === 'stumble' ? .5 : 1));
+  let cards = judge({ kind, acc, err, land, tricks: Math.round(J.raw * vm), diff: J.diff, variety: J.kinds.size, n: J.cnt || 0, edge: J.edge || 0, power: J.power || 0, splash: pw, ranOff: J.how === 'stumble', halves: (J.halfP || 0) + (J.halfT || 0), messy });
+  // landed on river traffic: a cannonball flips them, anything else just bounces off the tube
+  const fl = FLOAT.hit(P), capsize = !!fl && kind === 'cannon', bonus = !fl ? 0 : capsize ? (fl.type === 'raft' ? 800 : 500) : 150;
+  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; cards[2].score = Math.min(10, cards[2].score + 2.5); cards[2].note = 'CAPSIZED!' } else { FLOAT.bonk(fl); verdict += fl.type === 'raft' ? ' · bounced off a raft' : ' · tube tag' } }
+  const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + bonus + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
@@ -635,7 +677,7 @@ function entry() {
   if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  VO.say(kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : kind === 'sloppy' ? 'sloppy' : cards.slice(0, 3).some(c => c.score >= 10) ? 'ten' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
+  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'flop' ? 'flop' : kind === 'sloppy' ? 'sloppy' : cards.slice(0, 3).some(c => c.score >= 10) ? 'ten' : J.moves.length >= 5 ? 'big' : 'clean', { cut: true, rich: true });
   me.setPose(kind === 'flop' ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
@@ -802,11 +844,11 @@ function loop() {
   }
   const under = cam.position.y < 0; if (under !== wasUnder) { wasUnder = under; underwaterLook(under) }
   fxStep(dt); camStep(rdt);
-  birdT -= rdt; if (birdT < 0) { birdT = 4 + Math.random() * 9; AU.bird() }
+  FLOAT.step(dt); birdT -= rdt; if (birdT < 0) { birdT = 4 + Math.random() * 9; AU.bird() }
   if (AU.wind && G.phase !== 'air') AU.wind.gain.setTargetAtTime(0, AU.ctx.currentTime, .2);
   renderer.render(scene, cam); JREC.frame();
 }
 hearts(); points();
 $('load').remove();
 loop();
-window.__KR = { renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
+window.__KR = { FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
