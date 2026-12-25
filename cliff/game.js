@@ -121,8 +121,9 @@ const WATER_UP = .9;                               // the river above the notch 
 
 function vcol(geo, fn) { const P = geo.attributes.position, c = new Float32Array(P.count * 3), col = new THREE.Color(); for (let i = 0; i < P.count; i++) { fn(P.getX(i), P.getY(i), P.getZ(i), col, i); c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)) }
 const CL = k => new THREE.Color(k), _c = new THREE.Color();
-const ROCK = CL(LOOK.rock || '#26231f'), ROCKL = CL(LOOK.rockLight || '#5b554c'), MOSS = CL('#5d6b36'), GRASS = CL(LOOK.grass || '#c9a45c'), GREEN = CL('#7c8f45'), DIRT = CL(LOOK.path || '#a68c62'), WET = CL('#141311'), GRAVEL = CL('#8a8072');
-const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+const ROCK = CL(LOOK.rock || '#26231f'), ROCKL = CL(LOOK.rockLight || '#5b554c'), MOSS = CL('#4b6a2b'), GRASS = CL(LOOK.grass || '#c9a45c'), GREEN = CL('#7c8f45'), DIRT = CL(LOOK.path || '#a68c62'), WET = CL('#141311'), GRAVEL = CL('#8a8072');
+const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: .08,   // wet basalt sheen
+  flatShading: true, side: THREE.DoubleSide });
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
 
 function rockColor(x, y, z, top, col, s) {
@@ -225,16 +226,17 @@ const waterMat = new THREE.ShaderMaterial({
     vec3 V=normalize(cameraPosition-vW);
     if(cameraPosition.y<vW.y-.02){float w=pow(clamp(-V.y,0.,1.),2.5);vec3 c=mix(vec3(.05,.2,.19),vec3(.6,.85,.78),w);gl_FragColor=vec4(c,.92);return;}
     if(!gl_FrontFacing)N=-N;
-    float fr=.02+.6*pow(1.-clamp(dot(N,V),0.,1.),5.);
+    float fr=.02+.32*pow(1.-clamp(dot(N,V),0.,1.),5.);
     vec3 R=reflect(-V,N);vec3 sky=mix(vec3(.7,.8,.78),vec3(.36,.55,.78),clamp(R.y,0.,1.));sky=mix(sky,vec3(.16,.24,.13),smoothstep(.05,.35,R.y)*.75);
     sky=mix(sky,vec3(.09,.1,.07),smoothstep(-9.,-.5,vW.z)*.85*smoothstep(.0,.5,R.y));   // the rock and the trees above it
     sky=mix(sky,vec3(.12,.16,.09),smoothstep(-11.,-15.,vW.z)*.7*smoothstep(.0,.5,R.y));
     float dk=1.-exp(-vD*.35);vec3 body=mix(uShallow*1.2,uDeep,dk);
     float caus=smoothstep(.6,.95,fb(p*2.5+vec2(uTime*.3,0.)))*(1.-dk)*.25;body+=caus;
     float spec=pow(max(dot(R,uSun),0.),400.)*2.5;
+    spec+=step(.82,fb(p*26.+vec2(uTime*1.1,uTime*.7)))*pow(max(dot(R,uSun),0.),5.)*2.2;   // sun sparkle
     float foam=smoothstep(.15,.6,vR)*smoothstep(.4,.7,fb(p*3.2-vec2(uTime*uFlow*4.,uTime*.4)));foam=max(foam,smoothstep(.12,.0,vD)*.5*fb(p*6.));
     vec3 c=mix(body,sky,fr)+spec;c=mix(c,vec3(.93,.96,.95),clamp(foam,0.,1.));
-    float a=mix(.42,.95,dk);a=max(a,max(fr*.9,foam));
+    float a=mix(.3,.95,dk);a=max(a,max(fr*.9,foam));
     float fd=length(cameraPosition-vW);c=mix(c,uFogC,smoothstep(uFogN,uFogF,fd));
     gl_FragColor=vec4(c,a);
     #include <tonemapping_fragment>
@@ -266,21 +268,41 @@ function makeFir(h) {
   return mergeGeometries(parts);
 }
 // Hawaii look: no block trees. Soft foliage cards (painted leaves, or a photo cutout at look.foliageImage) sit in a thin band behind the rock and on the far bank.
+function leafTex(N, leaves, ferns) {   // paints big tropical leaves straight into pixels: banana blades with torn slits, monstera lobes, fern fronds
+  const px = new Uint8Array(N * N * 4), put = (x, y, r, g, b) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255 };
+  const pal = [[52, 112, 38], [70, 138, 46], [88, 156, 58], [40, 92, 30], [104, 170, 66]];
+  const leaf = (bx, by, ang, L, W, bend, kind, col) => { const ca = Math.cos(ang), sa = Math.sin(ang), R0 = Math.ceil(L + W);
+    for (let y = Math.max(0, Math.floor(by - R0)); y < Math.min(N, by + R0); y++) for (let x = Math.max(0, Math.floor(bx - R0)); x < Math.min(N, bx + R0); x++) {
+      const dx = x - bx, dy = by - y, u = dx * ca + dy * sa, v0 = -dx * sa + dy * ca; if (u < 0 || u > L) continue; const t = u / L, v = v0 + bend * t * t * L;
+      const w = W * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), kind === 2 ? .5 : .75); if (Math.abs(v) > w) continue;
+      if (kind === 0 && Math.abs(v) > 2.5 && (u * .09 + (v > 0 ? 0 : .5)) % 1 < .07) continue;            // banana: torn slits
+      if (kind === 1 && Math.abs(v) > w * .35 && Math.abs(v) < w * .92 && ((u + Math.abs(v) * .6) * .07) % 1 < .16) continue;   // monstera: cut lobes
+      if (kind === 2 && ((u * .25) % 1 < .35) && Math.abs(v) > w * .2) continue;                          // fern: frond gaps
+      const side = v > 0 ? 1.08 : .9, mid = Math.abs(v) < 1.6 ? 1.35 : 1, sh = side * mid * (.85 + .25 * (1 - t));
+      put(x, y, Math.min(255, col[0] * sh), Math.min(255, col[1] * sh), Math.min(255, col[2] * sh)) } };
+  for (let k = 0; k < ferns; k++) leaf(N / 2 + (rnd() - .5) * N * .5, N - 4, Math.PI / 2 + (rnd() - .5) * 2.4, N * (.3 + rnd() * .2), N * .05, (rnd() - .5) * .5, 2, pal[3]);
+  for (let k = 0; k < leaves; k++) { const a = Math.PI / 2 + (rnd() - .5) * 2.6; leaf(N / 2 + (rnd() - .5) * N * .2, N - 6, a, N * (.42 + rnd() * .32), N * (.07 + rnd() * .05), (a - Math.PI / 2) * -.35, rnd() < .65 ? 0 : 1, pal[Math.floor(rnd() * 5)]) }
+  const tex = new THREE.DataTexture(px, N, N); tex.flipY = true; tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true; return tex;
+}
 function foliageCards() {
-  // painted leaves straight into pixels: a soft dome of overlapping leaf ellipses
-  const N = 256, px = new Uint8Array(N * N * 4), pal = [[47, 90, 36], [63, 110, 44], [79, 130, 54], [93, 148, 64], [38, 73, 29]]; seed = 11;
-  for (let k = 0; k < 520; k++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 112, cx = 128 + Math.cos(a) * r, cy = 112 - Math.sin(a) * r * .62 + (1 - r / 112) * 30, rx = 4 + rnd() * 9, ry = 2 + rnd() * 3, th = rnd() * Math.PI, ct = Math.cos(th), st = Math.sin(th), col = pal[k % 5];
-    for (let y = Math.floor(cy - rx); y <= cy + rx; y++)for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { if (x < 0 || y < 0 || x >= N || y >= N) continue; const dx = x - cx, dy = y - cy, u = (dx * ct + dy * st) / rx, v = (-dx * st + dy * ct) / ry; if (u * u + v * v > 1) continue; const i = (y * N + x) * 4, sh = .85 + .3 * (1 - u * u); px[i] = col[0] * sh; px[i + 1] = col[1] * sh; px[i + 2] = col[2] * sh; px[i + 3] = 255 } }
-  const tex = new THREE.DataTexture(px, N, N); tex.flipY = true; tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, transparent: false, side: THREE.DoubleSide, roughness: .9 });
+  seed = 11; const tex = leafTex(384, 16, 10);
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .5, transparent: false, side: THREE.DoubleSide, roughness: .75 });
   if (LOOK.foliageImage) new THREE.TextureLoader().load(ROOT + LOOK.foliageImage, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true });
-  const a = new THREE.PlaneGeometry(6, 5); a.translate(0, 2.3, 0); const b = a.clone(); b.rotateY(Math.PI / 2); const geo = mergeGeometries([a, b]);
+  const a = new THREE.PlaneGeometry(5, 5); a.translate(0, 2.4, 0); const b = a.clone(); b.rotateY(Math.PI / 2); const c2 = a.clone(); c2.rotateY(Math.PI / 4); const geo = mergeGeometries([a, b, c2]);
   const list = []; seed = 23;
-  for (let n = 0; n < 46; n++) { const x0 = -55 + rnd() * 110, dz = 9 + rnd() * 26; if (Math.abs(x0 - JX) < 9 && dz < 16) continue; list.push([x0, landNear(x0, dz), edgeNear(x0, topNear(x0)) + dz]) }
-  for (let n = 0; n < 60; n++) { const x0 = -55 + rnd() * 110, dz = 4 + rnd() * 40; list.push([x0, landFar(x0, dz), edgeFar(x0, topFar(x0)) - dz]) }
+  for (let n = 0; n < 120; n++) { const x0 = -60 + rnd() * 120, dz = 6 + rnd() * 30; if (Math.abs(x0 - JX) < 7 && dz < 18) continue; list.push([x0, landNear(x0, dz), edgeNear(x0, topNear(x0)) + dz, .7 + rnd() * 1.1]) }
+  for (let n = 0; n < 60; n++) { const x0 = -40 + rnd() * 80, dz = 1.2 + rnd() * 4; if (Math.abs(x0 - JX) < 6) continue; list.push([x0, landNear(x0, dz), edgeNear(x0, topNear(x0)) + dz, .45 + rnd() * .6]) }   // lush along the lip
+  for (let n = 0; n < 170; n++) { const x0 = -60 + rnd() * 120, dz = 1.5 + rnd() * 40; list.push([x0, landFar(x0, dz), edgeFar(x0, topFar(x0)) - dz, .7 + rnd() * 1.2]) }
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), col = new THREE.Color();
-  list.forEach(([x0, y, z], i) => { o.position.set(x0, y - .3, z); o.rotation.set(0, rnd() * TAU, 0); o.scale.setScalar(.6 + rnd() * 1.1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col.setScalar(.8 + rnd() * .35)) });
-  m.receiveShadow = true; scene.add(m);
+  list.forEach(([x0, y, z, sc], i) => { o.position.set(x0, y - .3, z); o.rotation.set(0, rnd() * TAU, 0); o.scale.setScalar(sc); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col.setRGB(.8 + rnd() * .3, .85 + rnd() * .3, .75 + rnd() * .25)) });
+  m.receiveShadow = true; m.castShadow = true; scene.add(m);
+  // vines and ferns hanging down the basalt from the lip, clear of the jump spot
+  const N = 64, H2 = 256, vp = new Uint8Array(N * H2 * 4); seed = 31;
+  for (let k = 0; k < 5; k++) { let x = 10 + rnd() * 44; const len = H2 * (.5 + rnd() * .5); for (let y = 0; y < len; y++) { x += (rnd() - .5) * 1.2; for (let w = -1; w <= 1; w++) { const i = (y * N + Math.round(x) + w) * 4; vp[i] = 34; vp[i + 1] = 72; vp[i + 2] = 28; vp[i + 3] = 255 } if (y % 9 === 0) for (let r = 0; r < 6; r++) for (let q = -r; q <= r; q++) { const yy = y + r, xx = Math.round(x + (y % 18 ? 1 : -1) * (r + 1)) + q; if (xx < 0 || xx >= N || yy >= H2) continue; const i = (yy * N + xx) * 4; vp[i] = 50 + rnd() * 20; vp[i + 1] = 100 + rnd() * 30; vp[i + 2] = 38; vp[i + 3] = 255 } } }
+  const vt = new THREE.DataTexture(vp, N, H2); vt.colorSpace = THREE.SRGBColorSpace; vt.magFilter = THREE.LinearFilter; vt.minFilter = THREE.LinearMipmapLinearFilter; vt.generateMipmaps = true; vt.needsUpdate = true;
+  const vm = new THREE.MeshStandardMaterial({ map: vt, alphaTest: .5, side: THREE.DoubleSide, roughness: .8 }), vg = new THREE.PlaneGeometry(1.6, 6.4); vg.translate(0, -3.2, 0);
+  const vl = []; seed = 37; for (let n = 0; n < 90; n++) { const x0 = -30 + rnd() * 60; if (Math.abs(x0 - JX) < 3.2) continue; const t = topNear(x0); vl.push([x0, t + .1, edgeNear(x0, t - 1) - .12, .6 + rnd() * .9]) }
+  const vmesh = new THREE.InstancedMesh(vg, vm, vl.length); vl.forEach(([x0, y, z, sc], i) => { o.position.set(x0, y, z); o.rotation.set(0, (rnd() - .5) * .4, 0); o.scale.set(sc, sc * (.6 + rnd() * .8), 1); o.updateMatrix(); vmesh.setMatrixAt(i, o.matrix) }); scene.add(vmesh);
 }
 // tall spreading canopy trees and hāpuʻu tree ferns (unused while look.trees is 'tropical')
 function makeTropic(h) {
@@ -324,7 +346,7 @@ function paint(g, hex, vary = 0) { const c = CL(hex), P = g.attributes.position,
 }
 
 /* =================== FX: splash, ripples, bubbles, light under water =================== */
-const FX = { parts: [], rings: [] };
+const FX = { parts: [], rings: [], crowns: [] };
 const dropTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.5, 'rgba(240,250,250,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })();
 const MAXP = 700, pg = new THREE.BufferGeometry(), pp = new Float32Array(MAXP * 3), pv = [], pl = new Float32Array(MAXP);
 pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); for (let i = 0; i < MAXP; i++) { pv.push(v3()); pp[i * 3 + 1] = -99 }
@@ -332,13 +354,40 @@ const pts = new THREE.Points(pg, new THREE.PointsMaterial({ map: dropTex, size: 
 let pi = 0;
 function spray(p, n, pow, kind = 0) { for (let k = 0; k < n; k++) { const i = pi++ % MAXP, a = rnd() * TAU, r = rnd(); pp[i * 3] = p.x + Math.cos(a) * r * .4; pp[i * 3 + 1] = p.y + .05; pp[i * 3 + 2] = p.z + Math.sin(a) * r * .4; pv[i].set(Math.cos(a) * pow * (.5 + rnd()) * .8, kind ? .4 + rnd() * .6 : pow * (1.5 + rnd() * 2.5), Math.sin(a) * pow * (.5 + rnd()) * .8); pl[i] = kind ? -(2 + rnd() * 2) : 1.6 + rnd() } }
 const ringMat = new THREE.MeshBasicMaterial({ color: '#e8f6f2', transparent: true, opacity: .6, depthWrite: false });
+const crownMat = new THREE.MeshBasicMaterial({ color: '#f4fbfb', transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false });
+const crownGeo = (() => { const g = new THREE.CylinderGeometry(1, .55, 1, 48, 4, true), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x); if (y > .3) P.setY(i, y + .45 * Math.pow(Math.abs(Math.sin(a * 11 + Math.sin(a * 5))), 2)) } g.translate(0, .5, 0); g.computeVertexNormals(); return g })();
+function crown(p, s) { if (s < .25) return; const m = new THREE.Mesh(crownGeo, crownMat.clone()); m.position.set(p.x, -.05, p.z); m.userData = { t: 0, s: Math.min(2.2, s) }; m.renderOrder = 3; scene.add(m); FX.crowns.push(m);
+  for (let k = 0; k < Math.round(40 + s * 40); k++) { const i = pi++ % MAXP, a = rnd() * TAU, r = .5 + rnd() * .3 * s; pp[i * 3] = p.x + Math.cos(a) * r; pp[i * 3 + 1] = .3; pp[i * 3 + 2] = p.z + Math.sin(a) * r; pv[i].set(Math.cos(a) * (1.2 + rnd() * 1.5) * s, (3 + rnd() * 3) * Math.sqrt(s), Math.sin(a) * (1.2 + rnd() * 1.5) * s); pl[i] = 1.4 + rnd() } }
 function ring(p, s) { const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.position.set(p.x, .02, p.z); m.userData = { t: 0, s }; m.renderOrder = 3; scene.add(m); FX.rings.push(m) }
 function fxStep(dt) {
   for (let i = 0; i < MAXP; i++) { if (pl[i] === 0) continue; const b = pl[i] < 0;
     if (b) { pl[i] += dt; pp[i * 3 + 1] += dt * (1.2 + .4 * Math.sin(i)); pp[i * 3] += Math.sin(pp[i * 3 + 1] * 4 + i) * dt * .2; if (pl[i] >= 0 || pp[i * 3 + 1] > -.05) { pl[i] = 0; pp[i * 3 + 1] = -99 } }
     else { pl[i] -= dt; pv[i].y -= 9.8 * dt; pp[i * 3] += pv[i].x * dt; pp[i * 3 + 1] += pv[i].y * dt; pp[i * 3 + 2] += pv[i].z * dt; if (pl[i] <= 0 || pp[i * 3 + 1] < -.1) { pl[i] = 0; pp[i * 3 + 1] = -99 } } }
   pg.attributes.position.needsUpdate = true;
+  for (let i = FX.crowns.length - 1; i >= 0; i--) { const m = FX.crowns[i], u = m.userData; u.t += dt; const t = u.t, k = Math.min(1, t / .35); m.scale.set(.6 + u.s * (.6 + 1.4 * k), u.s * 1.2 * Math.sin(Math.min(Math.PI, t / 1.1 * Math.PI)) + .01, .6 + u.s * (.6 + 1.4 * k)); m.material.opacity = .6 * (1 - t / 1.1); if (t > 1.1) { scene.remove(m); FX.crowns.splice(i, 1) } }
   for (let i = FX.rings.length - 1; i >= 0; i--) { const m = FX.rings[i]; m.userData.t += dt; const t = m.userData.t; m.scale.setScalar(.5 + t * 2.4 * m.userData.s); m.material.opacity = .6 * (1 - t / 2.2); if (t > 2.2) { scene.remove(m); m.geometry.dispose(); FX.rings.splice(i, 1) } }
+}
+// upstream: a tall basalt wall across the river with a waterfall pouring into the plunge hole
+{
+  const nz = 120, ny = 50, pos = [], idx = [], z0 = -30, z1 = 10, top = z => 22 + 3 * fbm(z * .15, 7) - 9 * sstep(-2, 8, z) - 6 * sstep(-20, -28, z);
+  const wx = (z, y) => -17.5 - 1.8 * fbm(z * .2, y * .1) + colOff(z * 1.1, y, 4) * .9 - 1.2 * sstep(top(z) - 2, top(z), y);
+  for (let i = 0; i <= nz; i++) { const z = z0 + (z1 - z0) * i / nz, t = top(z); for (let j = 0; j <= ny; j++) { const y = lerp(-3, t, j / ny); pos.push(wx(z, y), y, z) } }
+  for (let i = 0; i < nz; i++) for (let j = 0; j < ny; j++) { const a = i * (ny + 1) + j, b = a + ny + 1; idx.push(a, a + 1, b, b, a + 1, b + 1) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  vcol(g, (x, y, z, col) => rockColor(z * 1.1, y, x, top(z), col, 4));
+  const m = new THREE.Mesh(g, rockMat); m.receiveShadow = true; scene.add(m);
+  // the falls: scrolling white water down the wall, mist at the bottom
+  const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: WU.uTime },
+    vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform float uTime;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
+      void main(){vec2 p=vec2(vU.x*9.,vU.y*3.+uTime*2.2);float s=n(p)*.6+n(p*2.3+vec2(0.,uTime*1.4))*.4;float edge=smoothstep(0.,.18,vU.x)*smoothstep(1.,.82,vU.x);
+      float a=clamp(s*1.4-.15,0.,1.)*edge*(.75+.25*vU.y);vec3 c=mix(vec3(.78,.9,.92),vec3(1.),s);gl_FragColor=vec4(c,a*.92);
+      #include <colorspace_fragment>
+      }` });
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 23, 1, 1), fm); fall.rotation.y = Math.PI / 2; fall.position.set(-16.2, 10.5, -6.6); fall.renderOrder = 3; scene.add(fall);
+  const mistM = new THREE.SpriteMaterial({ map: dropTex, color: '#ffffff', transparent: true, opacity: .55, depthWrite: false });
+  for (let k = 0; k < 7; k++) { const sp = new THREE.Sprite(mistM); sp.position.set(-15.4 + Math.random() * 2, .6 + Math.random() * 1.5, -6.6 + (Math.random() - .5) * 4); sp.scale.setScalar(3 + Math.random() * 3); sp.renderOrder = 4; scene.add(sp) }
 }
 // sun shafts under the surface
 const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
@@ -677,7 +726,7 @@ function entry() {
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + bonus + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { kduCap, verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
-  P.y = .5; spray(P, Math.round(4 + pw * 60), pw); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
+  P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(kind === 'flop' ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
   if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : kind === 'flat' ? '#ff9a5e' : '#7fe0b4');
@@ -734,7 +783,7 @@ function underStep(dt) {
   if (J.st === 'splash') { // plunge, slow down, cold shock, float up
     const depth = Math.min(D - .6, .9 + J.vin * .28), k = clamp(J.t / 1.1, 0, 1); P.set(J.sink.x, lerp(.4, -depth, 1 - (1 - k) ** 3), J.sink.z);
     me.pitch = lerp(me.pitch, Math.round(me.pitch / TAU) * TAU, dt * 3); me.twist = lerp(me.twist, 0, dt * 2);
-    if (J.t > .25 && !J.bub) { J.bub = 1; spray(P, 60, 0, 1); AU.under(true); $('under').style.opacity = 1; shafts.visible = true; if (G.first2 !== false) { G.first2 = false; setTimeout(() => VO.say('cold', { cut: true }), 700) } }
+    if (J.t > .9 && !J.bub) { J.bub = 1; spray(P, 60, 0, 1); AU.under(true); $('under').style.opacity = 1; shafts.visible = true; if (G.first2 !== false) { G.first2 = false; setTimeout(() => VO.say('cold', { cut: true }), 700) } }
     if (J.t > 1.1) { J.st = 'rise'; J.t = 0; me.setPose('swim', 6) }
     if (JREC.rec && J.t > .9) JREC.stop();
   } else if (J.st === 'rise') { const k = clamp(J.t / 1.3, 0, 1); P.y = lerp(P.y, -.35, k * k * .2 + dt); if (Math.random() < dt * 30) spray(P, 1, 0, 1); me.pitch = lerp(me.pitch, 0, dt * 3);
@@ -812,9 +861,9 @@ function camStep(dt) {
   const me = G.me; if (!me) { const t = performance.now() * .00005; camPos.set(POOL.x + Math.sin(t) * 9, 5.5, -12.5 + Math.cos(t) * 1.5); camLook.set(JX, H * .6, EDGE.z); cam.position.lerp(camPos, .05); cam.lookAt(camLook); return }
   const P = me.g.position; let mode = G.camMode, pos, look = P.clone();
   if (mode === 'auto') mode = G.phase === 'ready' ? 'side' : G.phase === 'air' ? 'side' : G.phase === 'swim' ? 'swim' : G.phase === 'walk' ? 'side' : 'side';
-  if (G.phase === 'splash' && P.y < 0) mode = 'under';
+  if (G.phase === 'splash' && P.y < 0 && J.t > .9) mode = 'under';   // hold the shot on the splash a moment before going under
   if (G.phase === 'swim' && mode === 'pov') mode = 'swim';
-  if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 7.5, Math.max(1.6, P.y * .6 + 2.4), Math.min(P.z, EDGE.z) - 11); look.y = Math.max(P.y, .8) }
+  if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 9.5, Math.max(1.6, P.y * .6 + 2.4), Math.max(Math.min(P.z, EDGE.z) - 11, edgeFar(P.x + 9.5, 1) + 1.4)); look.y = Math.max(P.y, .8) }
   else if (mode === 'water') { pos = v3(P.x + 4, .45, EDGE.z - 8.5); look.y = Math.max(P.y, 1) }
   else if (mode === 'drone') { pos = v3(P.x - 9, Math.max(P.y, 0) + 11, P.z - 12) }
   else if (mode === 'swim') { pos = v3(P.x - 4.5, 2.6, P.z - 4.5); look = v3(SHELF.x, .5, SHELF.z) .lerp(P, .5) }

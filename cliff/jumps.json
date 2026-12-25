@@ -40,12 +40,12 @@
     ]
    },
    "look": {
-    "rock": "#1e1c19",
-    "rockLight": "#4a453e",
-    "grass": "#2d4a28",
+    "rock": "#2a2d31",
+    "rockLight": "#5b6166",
+    "grass": "#3d6b2b",
     "path": "#5a4a32",
-    "water": "#2a9d8f",
-    "waterDeep": "#0a3d3a",
+    "water": "#3ccbb6",
+    "waterDeep": "#0b5e50",
     "trees": "tropical",
     "sky": "tropical",
     "riverWidthM": 18,
