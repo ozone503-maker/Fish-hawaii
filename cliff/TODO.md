@@ -30,7 +30,7 @@ Live at fishhawaii.space/cliff (repo ozone503-maker/fish-hawaii, folder cliff/).
 Goal, in Jessie's words: "this has to be the best game in the world."
 
 **Muse**
-- Make the 14 stills in "Muse stills" below.
+- Make the 14 stills in "Muse stills" below. Done Dec 24, 2026, see log below.
 - Playtest fishhawaii.space/cliff on a phone and write an audit: what feels off in the run, jump, tricks, camera and scoring.
 
 **Grok bot**
@@ -102,3 +102,5 @@ Jason, full body, river clothes, standing on black lava rock by a waterfall, ver
 Dia, full body, river clothes, standing on black lava rock by a waterfall, vertical
 Buffbot Bro, full body, river clothes, standing on black lava rock by a waterfall, vertical
 ShockBot, full body, river clothes, standing on black lava rock by a waterfall, vertical
+
+- River outfit stills landed Dec 24, 2026: all 14 Muse stills in `cliff/art/river-outfits/` (jessie, gavin, jason, 4waze, rich, ipo, erv, dinny, dia, buffbot, shockbot, ryan, dave, skippy), Jessie QC passed.
