@@ -96,10 +96,8 @@ function topNear(x) {                             // height of the dome's lip al
 function baseNear(x) { return -3.6 * sstep(-10, -15, x) + 1.2 * sstep(12, 20, x) }   // walls pinch in upstream at the notch
 function baseFar(x) { return -16 + 8.5 * sstep(-10, -15, x) - 5 * sstep(10, 22, x) }
 function topFar(x) { return 1.5 + .6 * fbm(x * .08, 3) - .5 * sstep(10, 20, x) + .6 * sstep(-10, -15, x) }
-function colOff(x, y, s) {                         // columnar basalt: faceted columns with horizontal joints
-  const w = .72, u = (x + 200) / w, c = Math.floor(u), f = u - c;
-  const row = Math.floor((y + 20) / 1.05 + h2(c, 77) * 2);
-  return (h2(c, 3 + s) - .5) * .42 + Math.abs(f - .5) * .42 + (h2(c, row) - .5) * .18 + (((y + 20) / 1.05 + h2(c, 77) * 2) % 1 < .12 ? .07 : 0);
+function colOff(x, y, s) {                         // rough black lava: lumpy blocks and knobs, like the Wailuku gorge
+  return (fbm(x * .32 + s * 7.3, y * .38 + s) - .45) * 1.25 + (fbm(x * 1.4 + 3 + s, y * 1.6 + 11) - .45) * .6 + (vn(x * 4.1 + s, y * 4.3) - .5) * .15;
 }
 function edgeNear(x, y) {
   const t = topNear(x); let z = baseNear(x) + colOff(x, y, 0);
@@ -122,15 +120,17 @@ const WATER_UP = .9;                               // the river above the notch 
 function vcol(geo, fn) { const P = geo.attributes.position, c = new Float32Array(P.count * 3), col = new THREE.Color(); for (let i = 0; i < P.count; i++) { fn(P.getX(i), P.getY(i), P.getZ(i), col, i); c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)) }
 const CL = k => new THREE.Color(k), _c = new THREE.Color();
 const ROCK = CL(LOOK.rock || '#26231f'), ROCKL = CL(LOOK.rockLight || '#5b554c'), MOSS = CL('#4b6a2b'), GRASS = CL(LOOK.grass || '#c9a45c'), GREEN = CL('#7c8f45'), DIRT = CL(LOOK.path || '#a68c62'), WET = CL('#141311'), GRAVEL = CL('#8a8072');
-const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: .08,   // wet basalt sheen
+const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .06,   // wet black lava
   flatShading: true, side: THREE.DoubleSide });
 const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+// photo texture of the lava from Jessie's own Wailuku shot (cliff/art/lava-rock.jpg, 19 KB), laid over the rock colors
+function rockUV(g, ax) { const P = g.attributes.position, uv = new Float32Array(P.count * 2); for (let i = 0; i < P.count; i++) { uv[i * 2] = (ax === 'x' ? P.getX(i) : P.getZ(i)) / 3.4; uv[i * 2 + 1] = P.getY(i) / 3.4 } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)) }
+try { fetch(ROOT + 'cliff/art/lava-rock.jpg').then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).then(bm => { if (!bm) return; const t = bm.data ? new THREE.DataTexture(bm.data, bm.width, bm.height) : new THREE.Texture(bm); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; rockMat.map = t; rockMat.color.setScalar(1.25); rockMat.needsUpdate = true }).catch(() => { }) } catch (e) { }
 
 function rockColor(x, y, z, top, col, s) {
   const l = fbm(x * .7 + s, y * .9 + z * .3);                                     // lichen and weathered grey
   col.copy(ROCK).lerp(ROCKL, sstep(.4, .72, l) * (.45 + .45 * sstep(-.5, top, y)));
-  if (fbm(x * 1.3, y * 1.1 + 40) > .62 && y > .5) col.lerp(MOSS, .45);
-  const u = (x + 200) / .72, f = u - Math.floor(u); if (Math.abs(f - .5) > .46) col.multiplyScalar(.6);  // column joints
+  if (fbm(x * 1.3, y * 1.1 + 40) > .7 && y > .5) col.lerp(MOSS, .3);
   if (y < .35 && y > -.4) col.lerp(WET, .75); if (y < -.4) col.lerp(CL('#2a3428'), .5);
   col.multiplyScalar(.85 + .3 * h2(Math.floor(x * 3), Math.floor(y * 3)));
 }
@@ -138,7 +138,7 @@ function buildFace(edge, top, x0, x1, side) {
   const nx = Math.round((x1 - x0) / .14), ny = 56, pos = [], idx = [];
   for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, t = top(x); for (let j = 0; j <= ny; j++) { const k = j / ny, y = lerp(-D - 1.5, t, 1 - (1 - k) * (1 - k) * .6 - .4 * (1 - k)); pos.push(x + (h2(i, j) - .5) * .05, y, edge(x, y)) } }
   for (let i = 0; i < nx; i++)for (let j = 0; j < ny; j++) { const a = i * (ny + 1) + j, b = a + ny + 1; side > 0 ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1) }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); rockUV(g, 'x');
   vcol(g, (x, y, z, col) => rockColor(x, y, z, top(x), col, side));
   const m = new THREE.Mesh(g, rockMat); m.castShadow = true; m.receiveShadow = false; scene.add(m); return m;
 }
@@ -186,7 +186,7 @@ function landFar(x, dz) { return topFar(x) + .15 * (fbm(x * .4, dz * .4) - .5) +
   const g = new THREE.PlaneGeometry(520, 34, 640, 90); g.rotateX(-Math.PI / 2); g.translate(0, 0, -8);
   const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, bedH(P.getX(i), P.getZ(i)) + .12 * (vn(P.getX(i) * 3, P.getZ(i) * 3) - .5));
   g.computeVertexNormals();
-  vcol(g, (x, y, z, col) => { col.copy(GRAVEL).lerp(CL('#6d6a4e'), fbm(x * .5, z * .5)).lerp(CL('#3c4436'), sstep(-1, -4, y) * .7); col.multiplyScalar(.75 + .5 * vn(x * 4, z * 4)) });
+  vcol(g, (x, y, z, col) => { col.copy(GRAVEL).lerp(CL('#5b5236'), fbm(x * .5, z * .5)).lerp(CL('#26302a'), sstep(-.5, -3.5, y) * .8).lerp(CL('#1e2220'), sstep(.55, .75, fbm(x * .9 + 4, z * .9)) * .6); col.multiplyScalar(.75 + .5 * vn(x * 4, z * 4)) });
   const m = new THREE.Mesh(g, groundMat); m.receiveShadow = true; scene.add(m);
 }
 // boulders: the rapids below the rock and a few around the pool rim
@@ -197,7 +197,7 @@ const boulderGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 2), P = g
   for (let k = 0; k < 70; k++) { const x = 13 + rnd() * 30, z = lerp(baseFar(x) + 1.5, baseNear(x) - .5, rnd()), s = .4 + rnd() * 1.1; list.push([x, bedH(x, z) + s * .5, z, s]) }
   for (let k = 0; k < 18; k++) { const x = -22 - rnd() * 30, z = lerp(-9, -5, rnd()), s = .5 + rnd(); list.push([x, WATER_UP - .2 + s * .1, z, s]) }
   list.push([-13.5, .1, -5.2, 1.5], [-12.6, .2, -8.2, 1.3], [16.5, .2, -.8, 1.4]);
-  const m = new THREE.InstancedMesh(boulderGeo, new THREE.MeshStandardMaterial({ color: '#3d3a35', roughness: .85, flatShading: true }), list.length);
+  const m = new THREE.InstancedMesh(boulderGeo, new THREE.MeshStandardMaterial({ color: '#26272a', roughness: .7, flatShading: true }), list.length);
   const o = new THREE.Object3D(); list.forEach(([x, y, z, s], i) => { o.position.set(x, y, z); o.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); o.scale.set(s * (1 + rnd() * .4), s * .8, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) });
   m.castShadow = m.receiveShadow = true; scene.add(m);
 }
@@ -224,13 +224,13 @@ const waterMat = new THREE.ShaderMaterial({
   void main(){vec2 p=vW.xz;float e=.05,st=.08+vR*1.1;
     vec3 N=normalize(vec3(Hf(p-vec2(e,0.))-Hf(p+vec2(e,0.)),2.*e/st,Hf(p-vec2(0.,e))-Hf(p+vec2(0.,e))));
     vec3 V=normalize(cameraPosition-vW);
-    if(cameraPosition.y<vW.y-.02){float w=pow(clamp(-V.y,0.,1.),2.5);vec3 c=mix(vec3(.05,.2,.19),vec3(.6,.85,.78),w);gl_FragColor=vec4(c,.92);return;}
+    if(cameraPosition.y<vW.y-.02){float w=pow(clamp(-V.y,0.,1.),2.5);vec3 c=mix(vec3(.02,.2,.12),vec3(.55,.9,.7),w);gl_FragColor=vec4(c,.92);return;}
     if(!gl_FrontFacing)N=-N;
-    float fr=.02+.32*pow(1.-clamp(dot(N,V),0.,1.),5.);
-    vec3 R=reflect(-V,N);vec3 sky=mix(vec3(.7,.8,.78),vec3(.36,.55,.78),clamp(R.y,0.,1.));sky=mix(sky,vec3(.16,.24,.13),smoothstep(.05,.35,R.y)*.75);
+    float fr=.02+.24*pow(1.-clamp(dot(N,V),0.,1.),5.);
+    vec3 R=reflect(-V,N);vec3 sky=mix(vec3(.5,.66,.6),vec3(.28,.46,.62),clamp(R.y,0.,1.));sky=mix(sky,vec3(.16,.24,.13),smoothstep(.05,.35,R.y)*.75);
     sky=mix(sky,vec3(.09,.1,.07),smoothstep(-9.,-.5,vW.z)*.85*smoothstep(.0,.5,R.y));   // the rock and the trees above it
     sky=mix(sky,vec3(.12,.16,.09),smoothstep(-11.,-15.,vW.z)*.7*smoothstep(.0,.5,R.y));
-    float dk=1.-exp(-vD*.35);vec3 body=mix(uShallow*1.2,uDeep,dk);
+    float dk=1.-exp(-vD*.2);vec3 body=mix(uShallow*1.2,uDeep,dk);
     float caus=smoothstep(.6,.95,fb(p*2.5+vec2(uTime*.3,0.)))*(1.-dk)*.25;body+=caus;
     float spec=pow(max(dot(R,uSun),0.),400.)*2.5;
     spec+=step(.82,fb(p*26.+vec2(uTime*1.1,uTime*.7)))*pow(max(dot(R,uSun),0.),5.)*2.2;   // sun sparkle
@@ -249,7 +249,7 @@ function waterPlane(x0, x1, z0, z1, y, nx, nz, rifFn) {
   g.setAttribute('depth', new THREE.BufferAttribute(d, 1)); g.setAttribute('rif', new THREE.BufferAttribute(r, 1));
   const m = new THREE.Mesh(g, waterMat); m.renderOrder = 2; scene.add(m); return m;
 }
-const rifPool = (x, z) => Math.max(sstep(13, 19, x), Math.exp(-(((x + 11.5) / 3.5) ** 2 + ((z + 6.5) / 2.6) ** 2)) * 1.2, sstep(-11, -15, x));
+const rifPool = (x, z) => Math.max(sstep(13, 19, x), Math.exp(-(((x + 11.5) / 3.5) ** 2 + ((z + 6.5) / 2.6) ** 2)) * 1.2, Math.exp(-(((x + 7) / 6) ** 2 + ((z + 6.4 + (x + 12) * .05) / 1.1) ** 2)) * .9, sstep(-11, -15, x));   // white jet shooting into the pool
 waterPlane(-15, 75, -26, 2, 0, 270, 84, rifPool);
 waterPlane(74.9, 262, -26, 2, 0, 140, 20, () => .55);   // the river runs on downstream
 waterPlane(-262, -14.6, -12, 0, WATER_UP, 240, 20, (x, z) => .35 + .6 * sstep(-22, -15, x));
@@ -369,11 +369,11 @@ function fxStep(dt) {
 }
 // upstream: a tall basalt wall across the river with a waterfall pouring into the plunge hole
 {
-  const nz = 120, ny = 50, pos = [], idx = [], z0 = -30, z1 = 10, top = z => 22 + 3 * fbm(z * .15, 7) - 9 * sstep(-2, 8, z) - 6 * sstep(-20, -28, z);
+  const nz = 120, ny = 50, pos = [], idx = [], z0 = -30, z1 = 10, top = z => 11 + 3 * fbm(z * .15, 7) - 4 * sstep(-2, 8, z) - 3 * sstep(-20, -28, z);
   const wx = (z, y) => -17.5 - 1.8 * fbm(z * .2, y * .1) + colOff(z * 1.1, y, 4) * .9 - 1.2 * sstep(top(z) - 2, top(z), y);
   for (let i = 0; i <= nz; i++) { const z = z0 + (z1 - z0) * i / nz, t = top(z); for (let j = 0; j <= ny; j++) { const y = lerp(-3, t, j / ny); pos.push(wx(z, y), y, z) } }
   for (let i = 0; i < nz; i++) for (let j = 0; j < ny; j++) { const a = i * (ny + 1) + j, b = a + ny + 1; idx.push(a, a + 1, b, b, a + 1, b + 1) }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); rockUV(g, 'z');
   vcol(g, (x, y, z, col) => rockColor(z * 1.1, y, x, top(z), col, 4));
   const m = new THREE.Mesh(g, rockMat); m.receiveShadow = true; scene.add(m);
   // the falls: scrolling white water down the wall, mist at the bottom
@@ -385,7 +385,7 @@ function fxStep(dt) {
       float a=clamp(s*1.4-.15,0.,1.)*edge*(.75+.25*vU.y);vec3 c=mix(vec3(.78,.9,.92),vec3(1.),s);gl_FragColor=vec4(c,a*.92);
       #include <colorspace_fragment>
       }` });
-  const fall = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 23, 1, 1), fm); fall.rotation.y = Math.PI / 2; fall.position.set(-16.2, 10.5, -6.6); fall.renderOrder = 3; scene.add(fall);
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 11.5, 1, 1), fm); fall.rotation.y = Math.PI / 2; fall.position.set(-16.2, 4.9, -6.6); fall.renderOrder = 3; scene.add(fall);
   const mistM = new THREE.SpriteMaterial({ map: dropTex, color: '#ffffff', transparent: true, opacity: .55, depthWrite: false });
   for (let k = 0; k < 7; k++) { const sp = new THREE.Sprite(mistM); sp.position.set(-15.4 + Math.random() * 2, .6 + Math.random() * 1.5, -6.6 + (Math.random() - .5) * 4); sp.scale.setScalar(3 + Math.random() * 3); sp.renderOrder = 4; scene.add(sp) }
 }
@@ -878,7 +878,7 @@ function camStep(dt) {
   const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
-function underwaterLook(on) { if (on) { scene.fog.color.set('#0f3b37'); scene.fog.near = .5; scene.fog.far = 14; scene.background = new THREE.Color('#0f3b37') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
+function underwaterLook(on) { if (on) { scene.fog.color.set('#0b4430'); scene.fog.near = 1; scene.fog.far = 22; scene.background = new THREE.Color('#0b4430') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
 
 /* =================== LOOP =================== */
 const clock = new THREE.Clock(); let birdT = 3, wasUnder = false;

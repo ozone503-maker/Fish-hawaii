@@ -7,7 +7,7 @@
    "district": "Wailuku River, Hilo, Big Island",
    "lat": 19.719,
    "lon": -155.109,
-   "coast": "tall dark columnar basalt cliff over a deep turquoise plunge pool, tropical rainforest walls",
+   "coast": "rough black lava gorge over a deep, very clear emerald plunge pool, white water pouring in, tropical rainforest on top",
    "modes": {
     "jump": {
      "from": "lip of the tall basalt ledge above the pool",
@@ -40,12 +40,12 @@
     ]
    },
    "look": {
-    "rock": "#2a2d31",
-    "rockLight": "#5b6166",
-    "grass": "#3d6b2b",
+    "rock": "#1d1e20",
+    "rockLight": "#4a4c4f",
+    "grass": "#6fa034",
     "path": "#5a4a32",
-    "water": "#3ccbb6",
-    "waterDeep": "#0b5e50",
+    "water": "#12804c",
+    "waterDeep": "#03301c",
     "trees": "tropical",
     "sky": "tropical",
     "riverWidthM": 18,
