@@ -83,6 +83,272 @@
    ]
   },
   {
+   "id": "jungle",
+   "name": "Hidden Falls",
+   "district": "Secret spot, Hāmākua Coast",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "a narrow rainforest gorge under full canopy, mossy black rock, bamboo, a tall thin waterfall into a deep clean green pool you cannot see the bottom of",
+   "modes": {
+    "jump": {
+     "from": "lip of the tall basalt ledge above the pool",
+     "heightFt": 32,
+     "poolDepthFt": 20,
+     "water": "plunge",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
+     "climbSide": "downstream",
+     "styles": [
+      "pencil",
+      "cannon",
+      "flip"
+     ],
+     "game": "/cliff?spot=jungle"
+    }
+   },
+   "cond": {
+    "flowNote": "strong after rain, clear and lower in dry spells; Boiling Pots style churn",
+    "current": [
+     0.3,
+     1.6
+    ],
+    "waterTempF": [
+     68,
+     76
+    ],
+    "vis": [
+     3,
+     8
+    ]
+   },
+   "look": {
+    "rock": "#17191a",
+    "rockLight": "#3b4a38",
+    "grass": "#3f7a2c",
+    "path": "#5a4a32",
+    "water": "#1f7a4e",
+    "waterDeep": "#06301c",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": {
+     "heightFt": 80,
+     "style": "rainbow",
+     "note": "Rainbow Falls style plunge into the pool — jump height is the playable ledge"
+    },
+    "tufts": [
+     "#3f6e2a",
+     "#4f8034",
+     "#5d8f3a"
+    ],
+    "titleImage": "cliff/art/spots/wailuku/title.jpg",
+    "foliageImage": null,
+    "bamboo": true,
+    "waterLook": {
+     "clear": 0.9,
+     "alpha": 0.74,
+     "under": "#0a2e1e"
+    },
+    "mood": {
+     "moss": 1,
+     "light": 1.0,
+     "fog": "#a3b8a6",
+     "fogNear": 40,
+     "fogFar": 220,
+     "foliage": 2,
+     "vines": 2.4
+    }
+   },
+   "crew": {
+    "cast": [
+     "jessie",
+     "gavin",
+     "jason",
+     "4waze",
+     "rich",
+     "ipo"
+    ],
+    "guide": "ipo"
+   },
+   "check": [
+    "invented secret spot, not a real named location"
+   ]
+  },
+  {
+   "id": "ocean",
+   "name": "Ocean Ledge",
+   "district": "Secret spot, Kaʻū Coast",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "a brown and black lava sea cliff over deep blue saltwater, whitewater at the base, swells rising and dropping along the cliff, dry grass on top, open sky",
+   "modes": {
+    "jump": {
+     "from": "lip of the tall basalt ledge above the pool",
+     "heightFt": 42,
+     "poolDepthFt": 30,
+     "water": "ocean",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
+     "climbSide": "downstream",
+     "styles": [
+      "pencil",
+      "cannon",
+      "flip"
+     ],
+     "game": "/cliff?spot=ocean"
+    }
+   },
+   "cond": {
+    "flowNote": "open ocean, swells along the cliff",
+    "current": [
+     0.1,
+     0.5
+    ],
+    "waterTempF": [
+     75,
+     79
+    ],
+    "vis": [
+     20,
+     40
+    ]
+   },
+   "look": {
+    "rock": "#3a2e25",
+    "rockLight": "#8a7357",
+    "grass": "#9c9566",
+    "path": "#8c7552",
+    "water": "#1c86bd",
+    "waterDeep": "#04305c",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": false,
+    "tufts": [
+     "#9c9566",
+     "#8a8458",
+     "#b0a576"
+    ],
+    "titleImage": "cliff/art/spots/wailuku/title.jpg",
+    "foliageImage": null,
+    "open": true,
+    "waterLook": {
+     "clear": 0.3,
+     "alpha": 0.5,
+     "under": "#08385e",
+     "swell": 0.45
+    },
+    "mood": {
+     "light": 1.4,
+     "fog": "#d3e2ea",
+     "foliage": 0.15,
+     "vines": 0.1
+    },
+    "green": "#7f8250"
+   },
+   "crew": {
+    "cast": [
+     "jessie",
+     "gavin",
+     "jason",
+     "4waze",
+     "rich",
+     "ipo"
+    ],
+    "guide": "ipo"
+   },
+   "check": [
+    "invented secret spot, not a real named location"
+   ]
+  },
+  {
+   "id": "tea",
+   "name": "Tea River",
+   "district": "Secret spot, Puna",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "a quiet jungle river with clean tea-brown water from the tannins, black lava banks, ferns and vines",
+   "modes": {
+    "jump": {
+     "from": "lip of the tall basalt ledge above the pool",
+     "heightFt": 24,
+     "poolDepthFt": 16,
+     "water": "plunge",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
+     "climbSide": "downstream",
+     "styles": [
+      "pencil",
+      "cannon",
+      "flip"
+     ],
+     "game": "/cliff?spot=tea"
+    }
+   },
+   "cond": {
+    "flowNote": "strong after rain, clear and lower in dry spells; Boiling Pots style churn",
+    "current": [
+     0.3,
+     1.6
+    ],
+    "waterTempF": [
+     68,
+     76
+    ],
+    "vis": [
+     3,
+     8
+    ]
+   },
+   "look": {
+    "rock": "#1c1a18",
+    "rockLight": "#4d463c",
+    "grass": "#5f8f34",
+    "path": "#5a4a32",
+    "water": "#6e3f12",
+    "waterDeep": "#170a03",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": {
+     "heightFt": 80,
+     "style": "rainbow",
+     "note": "Rainbow Falls style plunge into the pool — jump height is the playable ledge"
+    },
+    "tufts": [
+     "#5f8a34",
+     "#7ea047",
+     "#9aab5a"
+    ],
+    "titleImage": "cliff/art/spots/wailuku/title.jpg",
+    "foliageImage": null,
+    "waterLook": {
+     "clear": 0.24,
+     "alpha": 0.26,
+     "under": "#3a220a"
+    },
+    "mood": {
+     "moss": 0.5,
+     "foliage": 1.5,
+     "vines": 1.5,
+     "fog": "#cdd0b8"
+    },
+    "bed": "#2b2119",
+    "bed2": "#3a2a1a"
+   },
+   "crew": {
+    "cast": [
+     "jessie",
+     "gavin",
+     "jason",
+     "4waze",
+     "rich",
+     "ipo"
+    ],
+    "guide": "ipo"
+   },
+   "check": [
+    "invented secret spot, not a real named location"
+   ]
+  },
+  {
    "id": "ropeswing",
    "name": "Wailuku Rope Swing",
    "district": "Wailuku River, Hilo, Big Island",
