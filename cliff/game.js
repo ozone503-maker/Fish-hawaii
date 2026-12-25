@@ -878,10 +878,10 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
 
 /* =================== CAMERA =================== */
 const camPos = v3(POOL.x, 5.5, -12.5), camLook = v3(0, 3, 0); cam.position.copy(camPos); let snap = true;
-// drag to swing the camera within a wide front arc (about 70 degrees either way, never behind the rock), pinch or scroll to zoom; double tap to reset
+// drag to swing the camera within a half panorama (about 90 degrees either way, out to a side view of the run-up, never behind the rock), pinch or scroll to zoom; double tap to reset
 let dragYaw = 0, dragPitch = 0, zoom = 1; { const pts = new Map(); let pinch = 0, lastTap = 0;
   renderer.domElement.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) } const now = performance.now(); if (pts.size === 1 && now - lastTap < 300) { dragYaw = 0; dragPitch = 0; zoom = 1 } lastTap = now });
-  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .45, 2.2); pinch = dist; return } dragYaw = clamp(dragYaw + (e.clientX - d[0]) * .007, -1.2, 1.2); dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .005, -.35, .85); pts.set(e.pointerId, [e.clientX, e.clientY]) });
+  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .45, 2.2); pinch = dist; return } dragYaw = clamp(dragYaw + (e.clientX - d[0]) * .008, -1.55, 1.55); dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .005, -.35, .85); pts.set(e.pointerId, [e.clientX, e.clientY]) });
   const up = e => { pts.delete(e.pointerId); pinch = 0 }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .45, 2.2) }, { passive: true }) }
 function camStep(dt) {
@@ -890,7 +890,7 @@ function camStep(dt) {
   if (mode === 'auto') mode = G.phase === 'ready' ? 'side' : G.phase === 'air' ? 'side' : G.phase === 'swim' ? 'swim' : G.phase === 'walk' ? 'side' : 'side';
   if (G.phase === 'splash' && P.y < 0 && J.t > .9) mode = 'under';   // hold the shot on the splash a moment before going under
   if (G.phase === 'swim' && mode === 'pov') mode = 'swim';
-  if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 9.5, Math.max(1.6, P.y * .6 + 2.4), Math.max(Math.min(P.z, EDGE.z) - 11, edgeFar(P.x + 9.5, 1) + 1.4)); look.y = Math.max(P.y, .8) }
+  if (mode === 'pov') { } else if (mode === 'side') { pos = v3(P.x + 3.5, Math.max(1.8, P.y * .85 + 1.6), Math.max(Math.min(P.z, EDGE.z) - 13, edgeFar(P.x + 3.5, 1) + 1.4)); look.y = Math.max(P.y, .8) }
   else if (mode === 'water') { pos = v3(P.x + 4, .45, EDGE.z - 8.5); look.y = Math.max(P.y, 1) }
   else if (mode === 'drone') { pos = v3(P.x - 9, Math.max(P.y, 0) + 11, P.z - 12) }
   else if (mode === 'swim') { pos = v3(P.x - 4.5, 2.6, P.z - 4.5); look = v3(SHELF.x, .5, SHELF.z) .lerp(P, .5) }
@@ -901,6 +901,7 @@ function camStep(dt) {
   if (mode !== 'under' && pos.y < .3) pos.y = .3;
   // keep the camera out of the rock and the hillsides: slide it in toward the jumper until it has clear air
   if (mode !== 'under' && mode !== 'pov') { const solid = q => (q.z > edgeNear(q.x, q.y) - .6 && q.y < groundY(q.x, q.z) + .8) || (q.z < edgeFar(q.x, Math.max(q.y, 0)) + .6 && q.y < landFar(q.x, edgeFar(q.x, topFar(q.x)) - q.z) + .8);
+    if (solid(pos)) { const top = pos.clone(); top.y = Math.max(groundY(top.x, top.z), landFar(top.x, edgeFar(top.x, topFar(top.x)) - top.z)) + 1.7; if (!solid(top)) pos = top }   // swung round over the hill: ride above the ground for a side view of the run-up
     for (let k = 0; k < 14 && solid(pos); k++) { pos.lerp(look, .18); pos.y += .35 } }
   const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
