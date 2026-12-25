@@ -964,7 +964,7 @@ function judge(r) {
     { id: 'dinny', name: 'Dinny', lane: 'The show', score: c10(din), note: hurt ? 'OOF' : K === 'cannon' ? 'SPLASH!' : r.ranOff ? 'RAN OFF' : r.rip ? 'NO SPLASH!' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'OK', sign: true },
     { id: 'dia', name: 'Dia', lane: 'Difficulty', score: c10(dia), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : d >= sp.diff ? 'Now THAT is hard.' : d >= sp.diff * .5 ? 'Good difficulty.' : 'Try a flip.' },
     { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: c10(buf), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : kinds >= sp.kinds ? 'Love the variety!' : 'Nice. Add a new one.' },
-    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: c10(sho), note: hurt ? 'Ooh, that hurt!' : K === 'cannon' ? 'Big splash, low hype.' : r.power > .85 ? 'Huge power! Hype!' : mv.length >= 3 ? 'What a combo!' : 'Crank up the hype!' },
+    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: c10(sho), note: hurt ? 'Ooh, that hurt!' : K === 'cannon' ? 'Big splash, low hype.' : sho >= 7 ? (mv.length >= 3 ? 'What a combo! Hype!' : 'Huge power! Hype!') : mv.length < 2 ? 'More moves, more hype!' : 'Crank up the hype!' },
   ];
   if (K === 'safe' || K === 'dud') { const N = K === 'dud' ? { dia: 'Not landed.', buffbot: 'Line it up!', shockbot: 'That almost stung!' } : { dia: 'Past 15 degrees.', buffbot: 'So close. Line it up.', shockbot: 'Stick the landing!' }; cards.forEach(c => { if (N[c.id]) c.note = N[c.id] }) }
   return { cards, mult };
