@@ -600,6 +600,78 @@ const START = v3(JX, 0, EDGE.z + RUNUP); START.y = groundY(START.x, START.z);
 const LAUNCH = v3(JX, EDGE.y, EDGE.z + .15);
 let J = null;   // the current jump
 
+/* =================== TOURNAMENTS: free play, or enter a tournament against the crew for Kudoken =================== */
+// Free play: jump any spot, no entry, points turn into Kudoken at the end of the day as before.
+// Tournament: three jumps against three of the crew at one spot. Place 1st or 2nd to open the next spot's tournament;
+// 2nd place pays exactly the next entry, so you have to win or place to keep climbing. Kudoken is the shared Fish Hawaii balance.
+const TOUR = {
+  ladder: [
+    { spot: 'tea', entry: 0, prize: [30, 20, 10] },        // the first tournament is free
+    { spot: 'jungle', entry: 20, prize: [60, 40, 20] },
+    { spot: 'ocean', entry: 40, prize: [100, 60, 30] },
+    { spot: 'wailuku', entry: 60, prize: [150, 90, 45] },  // the championship at the gorge
+  ],
+  JUMPS: 3,
+  MAX: 70,   // top of the score scale today (seven cards out of 10). If the scoring changes, set this one number and the crew's scores follow.
+  base: [.4, .46, .52, .58],   // how good the field is at each rung, as a share of MAX
+};
+const MODE = qs.get('mode') === 'tour' ? 'tour' : 'free';
+const TI = TOUR.ladder.findIndex(t => t.spot === SPOT.id), TL = TOUR.ladder[TI];
+const kduBal = () => { try { return (JSON.parse(localStorage.getItem('kalae-v1') || 'null') || {}).kdu || 0 } catch (e) { return 0 } };
+const tourOpen = i => i === 0 || ((S.tour || {})[TOUR.ladder[i - 1].spot] || 9) <= 2;
+const SPOTNAME = id => (DATA.spots.find(s => s.id === id) || { name: id }).name;
+const ORD = n => ['1st', '2nd', '3rd', '4th'][n - 1] || n + 'th';
+let T = null;   // the tournament under way
+function tourTitle() {
+  document.querySelectorAll('#modePick a').forEach(a => { a.classList.toggle('on', a.dataset.m === MODE); a.href = `/cliff?${SPOT.id === 'wailuku' ? '' : 'spot=' + SPOT.id + '&'}mode=${a.dataset.m}` });
+  document.querySelectorAll('#spotPick a').forEach(a => { if (MODE === 'tour') a.href += (a.href.includes('?') ? '&' : '?') + 'mode=tour' });
+  const box = $('tourBox'); if (MODE !== 'tour') { box.style.display = 'none'; return }
+  box.style.display = 'block'; box.innerHTML = '';
+  const line = (t, b) => { const d = document.createElement('div'); d.textContent = t; if (b) d.style.fontWeight = 700; box.append(d) };
+  line(`Your Kudoken: ${kduBal()}`, true);
+  TOUR.ladder.forEach((t, i) => { const best = (S.tour || {})[t.spot]; line(`${i + 1}. ${SPOTNAME(t.spot)}: entry ${t.entry || 'free'}, pays ${t.prize.join(' / ')}${best ? ` · your best ${ORD(best)}` : tourOpen(i) ? '' : ' · locked'}`) });
+  if (!TL) { line('No tournament at this spot. Pick one of the four above.'); $('bGo').disabled = true; $('bGo').textContent = 'Free play only here'; return }
+  if (!tourOpen(TI)) { line(`Place 1st or 2nd at ${SPOTNAME(TOUR.ladder[TI - 1].spot)} to open this one.`); $('bGo').disabled = true; $('bGo').textContent = 'Locked'; return }
+  if (kduBal() < TL.entry) { line(`You need ${TL.entry} Kudoken to enter. Win it at the spot before, or in free play.`); $('bGo').disabled = true; $('bGo').textContent = `Need ${TL.entry} Kudoken`; return }
+  $('bGo').textContent = TL.entry ? `Enter for ${TL.entry} Kudoken` : 'Enter free';
+}
+function tourStart() {
+  if (MODE !== 'tour' || !TL || T) return true;
+  if (!tourOpen(TI) || kduBal() < TL.entry) return false;
+  addKdu(-TL.entry);
+  const rivals = CREW.filter(c => c.id !== S.who).sort(() => Math.random() - .5).slice(0, 3);
+  const skill = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h / 997 - .5) * .12 };   // each of the crew is a little better or worse, the same every time
+  T = { me: [], cpu: rivals.map(c => ({ id: c.id, name: c.name, k: skill(c.id), s: [] })) };
+  G.hearts = 3; G.points = 0; G.jumpsDone = 0; hearts(); points(); tourBar(); return true;
+}
+function tourJump(total) {
+  if (!T || T.me.length >= TOUR.JUMPS) return;
+  T.me.push(Math.round((total || 0) * 10) / 10);
+  const b = TOUR.base[TI] || .5;
+  T.cpu.forEach(c => { const flop = Math.random() < .1, p = flop ? .05 + Math.random() * .06 : clamp(b + c.k + (Math.random() + Math.random() + Math.random() - 1.5) * .16, .1, .97); c.s.push(Math.round(p * TOUR.MAX * 10) / 10) });
+  tourBar();
+}
+const sum = a => Math.round(a.reduce((x, y) => x + y, 0) * 10) / 10;
+function tourTable() { return [{ name: 'You', me: true, t: sum(T.me) }, ...T.cpu.map(c => ({ name: c.name, t: sum(c.s) }))].sort((a, b) => b.t - a.t) }
+function tourBar() { const el = $('tourBar'); if (!T) { el.style.display = 'none'; return } el.style.display = 'block'; el.innerHTML = '';
+  const h = document.createElement('b'); h.textContent = `${SPOTNAME(SPOT.id)} tournament · jump ${Math.min(T.me.length + 1, TOUR.JUMPS)} of ${TOUR.JUMPS}`; el.append(h);
+  tourTable().forEach((r, i) => { const d = document.createElement('div'); d.textContent = `${i + 1}. ${r.name} ${r.t.toFixed(1)}`; if (r.me) d.style.color = '#7fe0b4'; el.append(d) }) }
+function tourEnd() {
+  while (T.me.length < TOUR.JUMPS) tourJump(0);   // out of stings: the rest of your jumps score nothing
+  const tab = tourTable(), place = tab.findIndex(r => r.me) + 1, prize = TL.prize[place - 1] || 0;
+  addKdu(prize); S.tour = S.tour || {}; S.tour[SPOT.id] = Math.min(S.tour[SPOT.id] || 9, place); persist();
+  G.phase = 'over'; panel(null); $('tourBar').style.display = 'none';
+  const next = TOUR.ladder[TI + 1];
+  $('rTitle').textContent = place === 1 ? `You won the ${SPOTNAME(SPOT.id)} tournament!` : `You placed ${ORD(place)}`;
+  $('rTxt').textContent = prize ? `That pays ${prize} Kudoken. You have ${kduBal()} now.` : `No prize this time. You have ${kduBal()} Kudoken.`;
+  const ul = $('rList'); ul.innerHTML = ''; tab.forEach((r, i) => { const li = document.createElement('li'); li.textContent = `${ORD(i + 1)}: ${r.name}, ${r.t.toFixed(1)}`; ul.append(li) });
+  const li = document.createElement('li'); li.textContent = next ? (place <= 2 ? `${SPOTNAME(next.spot)} is open: entry ${next.entry} Kudoken.` : `Place 1st or 2nd here to open ${SPOTNAME(next.spot)}.`) : place === 1 ? 'Champion of the river. Every tournament is yours to defend.' : 'Win here to be champion.'; ul.append(li);
+  T.over = { place, next: next && place <= 2 ? next.spot : null };
+  $('bAgain').textContent = T.over.next ? `Go to ${SPOTNAME(T.over.next)}` : 'Back to the title';
+  $('sResult').classList.add('on');
+}
+tourTitle();
+
 /* =================== ROPE SWING (a spot whose jump record has swing) =================== */
 // a rope off a tree on the bank, hanging from a branch out over the pool: lean back, swing out, let go near the top
 const SW = JM.swing ? Object.assign({ branchM: 7, outM: 2.6 }, JM.swing) : null, HOFF = .95;
@@ -688,14 +760,16 @@ async function setJumper() {
   toReady();
 }
 $('bGo').onclick = async () => {
+  if (!tourStart()) { tourTitle(); return }
   AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); $('title').style.display = 'none'; $('bGo').disabled = true; $('bGo').textContent = 'Loading…';
   if (!G.me || G.me.id !== S.who) await setJumper(); else toReady();
-  $('bGo').disabled = false; $('bGo').textContent = SW ? 'Go swing' : 'Go jump';
+  $('bGo').disabled = false; $('bGo').textContent = SW ? 'Go swing' : 'Go jump'; if (MODE === 'tour') tourTitle();
   if (G.first) { G.first = false; setTimeout(() => VO.say('arrive', { cut: true }), 500) }
 };
 
 /* =================== THE JUMP =================== */
 function toReady() {
+  if (T && !T.over && T.me.length >= TOUR.JUMPS) return tourEnd();
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
   J = { st: 'stand', t: 0, v: 0, crouch: 0 };
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
@@ -768,7 +842,7 @@ function airStep(dt) {
   AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.12, Math.abs(J.vel.y) * .015), AU.ctx.currentTime, .05);
   if (P.y <= .55) entry();
 }
-function cameShort() { G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
+function cameShort() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 // how it went in: within 15 degrees of vertical is a good entry, tucked is always a cannonball, flat is a flop
 /* =================== TUBERS AND RAFTERS =================== */
 // river traffic floats through the pool; land a cannonball on one and it flips, riders dumped in laughing
@@ -831,6 +905,7 @@ function entry() {
   let kduCap = 0; if (capsize) { const imp = clamp(J.vel.length() / 18, .5, 1.2); kduCap = Math.round(((fl.type === 'raft' ? 25 : 10) + 6 * fl.riders.length) * imp); addKdu(kduCap) }
   if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; (() => { const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, dn.score + 2.5); dn.note = 'CAPSIZED!' })(); setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'raft' ? ' · bounced off a raft' : ' · tube tag' } }
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + bonus + total * 24) * (J.how === 'stumble' ? .5 : 1));
+  tourJump(total);
   J.result = { kduCap, verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
@@ -934,13 +1009,14 @@ $('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blo
   const a = document.createElement('a'); a.href = JREC.url; a.download = f.name; a.click() };
 
 function endSession() {
+  if (T && !T.over) return tourEnd();
   if (G.phase === 'over') return; G.phase = 'over'; panel(null); VO.say('done', { cut: true });
   const kdu = Math.floor(G.points / 100); addKdu(kdu); if (G.points > S.bestSession) S.bestSession = G.points; persist();
   $('rTitle').textContent = 'Rich called it for the day'; $('rTxt').textContent = `${G.points.toLocaleString()} points from ${G.jumpsDone || 0} jumps. That pays ${kdu} Kudoken.`;
   const ul = $('rList'); ul.innerHTML = ''; [[`Best jump ever: ${S.best.toLocaleString()}`], [`Best session: ${S.bestSession.toLocaleString()}`], [`River today: ${TODAY.tempF}°F, ${TODAY.flow}`]].forEach(([t]) => { const li = document.createElement('li'); li.textContent = t; ul.append(li) });
   $('sResult').classList.add('on');
 }
-$('bAgain').onclick = () => { $('sResult').classList.remove('on'); G.hearts = 3; G.points = 0; G.jumpsDone = 0; hearts(); points(); toReady() };
+$('bAgain').onclick = () => { if (T && T.over) { location.href = T.over.next ? `/cliff?${T.over.next === 'wailuku' ? '' : 'spot=' + T.over.next + '&'}mode=tour` : '/cliff?mode=tour' + (SPOT.id === 'wailuku' ? '' : '&spot=' + SPOT.id); return } $('sResult').classList.remove('on'); G.hearts = 3; G.points = 0; G.jumpsDone = 0; hearts(); points(); toReady() };
 
 /* =================== REPLAY: a short vertical clip of every jump =================== */
 const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null, banner: '',
