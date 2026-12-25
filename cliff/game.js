@@ -426,10 +426,10 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
   seed = 5; for (let k = 0; k < 26; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35 + rnd() * .6, 6), mat); m.position.set(POOL.x - 8 + rnd() * 14, -3, POOL.z - 5 + rnd() * 9); m.rotation.set(SUN.z * .3, rnd() * 3, -SUN.x * .3); shafts.add(m) } }
 
 /* =================== THE CREW: Ryan, Dave, Skippy, Ipo (3D) and Rich =================== */
-const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }];
+const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 // 3D models: Ipo's comes from the fishing game. The others are built figures until a model lands at /cliff/models/<id>.glb.
-const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb' };
+const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
 // colors and build taken from each person's BroBots fighter art
 const LOOKS = {
   jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: '#93c7e6', head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
@@ -437,7 +437,8 @@ const LOOKS = {
   jason: { skin: '#dcaa88', top: '#e9e6df', jacket: '#2b4b58', sleeve: '#2b4b58', fore: '#2b4b58', pants: '#2f3a4b', feet: '#5a3d26', head: 'short', hair: '#6b4a30', h: 1.8, bulk: 1 },
   '4waze': { skin: '#9b6644', top: null, sleeve: null, pants: '#1c1c1e', feet: '#151515', head: 'bandana', hair: '#1c1c1c', beard: '#141414', h: 1.82, bulk: 1.14 },
   rich: { skin: '#5a3a26', top: '#1a1a1c', sleeve: null, pants: '#4d6a92', feet: '#6a4a2c', head: 'bandana', hair: '#121212', h: 1.9, bulk: 1.15 },
-  ipo: { skin: '#e88aa8', top: '#f2efe8', sleeve: '#f2efe8', pants: '#f2efe8', feet: '#ff7fb0', head: 'cap', hair: '#f5f3ee', h: 1.88, bulk: 1 } };
+  ipo: { skin: '#e88aa8', top: '#f2efe8', sleeve: '#f2efe8', pants: '#f2efe8', feet: '#ff7fb0', head: 'cap', hair: '#f5f3ee', h: 1.88, bulk: 1 },
+  vidu: { skin: '#b07a55', top: '#b9b9b9', sleeve: null, pants: '#2f7f8f', shorts: true, feet: '#b07a55', head: 'long', hair: '#141414', beard: '#1a1a1a', h: 1.82, bulk: 1 } };
 // Same rig as the shore game: a still T-pose TRELLIS mesh gets hips, knees and shoulders.
 function rigCrew(gltf, opt) {
   let src = null; gltf.scene.updateWorldMatrix(true, true); gltf.scene.traverse(m => { if (m.isMesh && !src) src = m }); if (!src) return null;
@@ -485,6 +486,7 @@ function builtFigure(id) {
   if (L.beard) add(new THREE.SphereGeometry(.12, 12, 10), M(L.beard), 0, 1.69 * k, .06).scale.set(1, .8, .7);
   if (L.head === 'cap') { add(new THREE.SphereGeometry(.158, 16, 10, 0, TAU, 0, Math.PI / 2), hair, 0, 1.8 * k, 0); add(new THREE.BoxGeometry(.2, .02, .16), hair, 0, 1.81 * k, .15) }
   else if (L.head === 'bandana') add(new THREE.SphereGeometry(.157, 16, 10, 0, TAU, 0, Math.PI / 2.2), hair, 0, 1.79 * k, -.005);
+  else if (L.head === 'long') { add(new THREE.SphereGeometry(.157, 16, 10, 0, TAU, 0, Math.PI / 2), hair, 0, 1.79 * k, -.01); add(new THREE.CapsuleGeometry(.12, .42, 4, 8), hair, 0, 1.5 * k, -.1).scale.set(1.35, 1, .5) }
   else if (L.head === 'topknot') { add(new THREE.SphereGeometry(.157, 16, 10, 0, TAU, 0, Math.PI / 2), hair, 0, 1.79 * k, -.01); add(new THREE.SphereGeometry(.065, 10, 8), hair, 0, 1.97 * k, -.04); add(new THREE.CapsuleGeometry(.11, .34, 4, 8), hair, 0, 1.58 * k, -.11).scale.set(1.3, 1, .5) }
   else add(new THREE.SphereGeometry(.155, 16, 10, 0, TAU, 0, Math.PI / 2.6), hair, 0, 1.79 * k, -.01);
   add(new THREE.CapsuleGeometry(.17, .12, 4, 8), pants, 0, .98 * k, 0).scale.set(1.3 * bw, 1, .9 * bw);
@@ -680,7 +682,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dat
 async function setJumper() {
   if (G.me) { scene.remove(G.me.g) } G.crew.forEach(p => scene.remove(p.g)); G.crew = [];
   const me = new Person(await loadCrew(S.who)); me.id = S.who; G.me = me;
-  const others = ['rich', 'ipo', 'gavin', 'jason', '4waze', 'jessie'].filter(i => i !== S.who).slice(0, 2);
+  const others = ['rich', 'ipo', 'gavin', 'jason', '4waze', 'jessie', 'vidu'].filter(i => i !== S.who).slice(0, 2);
   const spots = [v3(JX - 3.2, 0, EDGE.z + 3.4), v3(JX + 2.6, 0, EDGE.z + 3.9)];
   for (let k = 0; k < others.length; k++) { const p = new Person(await loadCrew(others[k])); p.id = others[k]; const s = spots[k]; s.y = groundY(s.x, s.z) + p.rig.com; p.g.position.copy(s); p.yaw = Math.atan2(LAUNCH.x - s.x, LAUNCH.z - 1 - s.z); G.crew.push(p) }
   toReady();

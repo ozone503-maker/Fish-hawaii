@@ -4,7 +4,7 @@
 
 - `index.html`: page and controls. `game.js`: the game. `jumps.json`: one record per jump spot, same shape as the Fish Hawaii locations file.
 - Pick a spot with `?spot=<id>`. A new spot (a Hawaii cliff or waterfall) is a new record; set `look.falls` for a waterfall.
-- Crew: Jessie, Gavin, Jason, 4Waze, Rich and Ipo. Portraits in `cliff/art/<id>.jpg` (cut from the BroBots fighter art). Ipo uses the fishing game's 3D model; the others are built figures until a model is dropped at `cliff/models/<id>.glb` (T-pose, about 1 unit tall, facing +z, like the fishing crew).
+- Crew: Jessie, Gavin, Jason, 4Waze, Rich, Ipo and Vidu. Portraits in `cliff/art/<id>.jpg` (cut from the BroBots fighter art). Ipo uses the fishing game's 3D model; the others are built figures until a model is dropped at `cliff/models/<id>.glb` (T-pose, about 1 unit tall, facing +z, like the fishing crew).
 - Voices: only Rich's four jump lines are voiced (from `/voice`). The rest show as captions until voiced.
 - Shared with the Fish Hawaii games: the Kudoken balance (`kdu` in localStorage `kalae-v1`). This game only adds to `kdu` when a session ends (1 per 100 points).
 - Own save: localStorage `fishhawaii-cliff`. Honors the shared `vib` setting.
