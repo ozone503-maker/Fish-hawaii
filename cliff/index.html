@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #who button{border-radius:14px;overflow:hidden;background:#123;border:2px solid transparent;padding:0;aspect-ratio:3/4;position:relative}
 #who button.sel{border-color:var(--gold)}
 #who img{width:100%;height:100%;object-fit:cover;display:block}
-#who .soon{opacity:.55;filter:grayscale(.6)}#broll{position:fixed;right:10px;top:38%;width:min(30vw,170px);aspect-ratio:9/16;border-radius:14px;object-fit:cover;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.7);z-index:6;opacity:0;transform:scale(.85);transition:opacity .35s,transform .35s;pointer-events:none}#broll.on{opacity:1;transform:none;pointer-events:auto}
+#who .soon{opacity:.55;filter:grayscale(.6)}#cut{position:fixed;inset:0;z-index:30;background:#000;display:none;align-items:center;justify-content:center}#cut.on{display:flex}#cut video{width:100%;height:100%;object-fit:cover}#cut small{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none}@media (min-aspect-ratio:3/4){#cut video{width:auto;height:100%;object-fit:contain}}
 #who b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;padding:10px 0 4px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:42px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:600;padding:0 8px}
 .seg button.on{background:var(--gold);color:#2b1a05}
@@ -99,7 +99,7 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 <div id="pop"></div>
 <div id="combo"></div>
 <div id="cards"></div>
-<video id="broll" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+<div id="cut"><video id="broll" muted playsinline preload="none" disablepictureinpicture></video><small>Tap to skip</small></div>
 <div id="say"><div><b id="sayN"></b><span id="sayT"></span></div></div>
 <div id="flashR"></div>
 <div id="tourBar"></div>

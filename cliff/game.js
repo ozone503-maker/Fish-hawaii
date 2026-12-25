@@ -668,8 +668,7 @@ function tourEnd() {
   const li = document.createElement('li'); li.textContent = next ? (place <= 2 ? `${SPOTNAME(next.spot)} is open: entry ${next.entry} Kudoken.` : `Place 1st or 2nd here to open ${SPOTNAME(next.spot)}.`) : place === 1 ? 'Champion of the river. Every tournament is yours to defend.' : 'Win here to be champion.'; ul.append(li);
   T.over = { place, next: next && place <= 2 ? next.spot : null };
   $('bAgain').textContent = T.over.next ? `Go to ${SPOTNAME(T.over.next)}` : 'Back to the title';
-  $('sResult').classList.add('on');
-  if (place <= 2) BROLL.play(place === 1 ? 'win' : 'place');
+  if (place <= 2) BROLL.play(place === 1 ? 'win' : 'place', () => $('sResult').classList.add('on')); else $('sResult').classList.add('on');
 }
 tourTitle();
 
@@ -772,22 +771,27 @@ $('bGo').onclick = async () => {
 /* =================== THE JUMP =================== */
 
 /* =================== GROK'S CLIPS =================== */
-// short vertical clips from the crew shoot, shown in a small corner window at the big moments.
+// short vertical clips from the crew shoot, played full screen as quick cutscenes at the big moments, tap to skip.
 // Two takes of most, picked at random so it stays fresh. Each clip loads only when it plays (never preloaded),
-// 360x640 with no sound, 0.2 to 1 MB each, and the phone keeps it after the first play.
+// 540x960 with no sound, about 0.4 to 1.2 MB each, and the phone keeps it after the first play.
+// The game waits underneath while a clip plays. If a clip is slow to start, the game just carries on without it.
 const BROLL = (() => {
   const SET = { intro: ['edge-peek', 'edge-peek-2', 'title-crocs', 'title-crocs-2', 'wet-rock-run', 'wet-rock-run-2', 'waterfall-drift', 'waterfall-drift-2'], ropeswing: ['rope-swing'], ocean: ['ka-lae-ocean'],
     clean: ['perfect-dive', 'perfect-dive-2', 'underwater-punch', 'underwater-punch-2'], ten: ['judges-ten'], cannon: ['cannonball', 'cannonball-2'], flop: ['belly-flop', 'belly-flop-2'], dud: ['judges-wince'],
     win: ['crowd-cheer', 'crowd-cheer-2', 'high-five', 'high-five-2'], place: ['high-five', 'high-five-2'] };
-  const v = $('broll'), last = {}; let on = false;
+  const box = $('cut'), v = $('broll'), last = {}; let on = false, after = null, wait = 0;
   const off = (navigator.connection && navigator.connection.saveData) || !v;
-  function hide() { if (!v) return; v.classList.remove('on'); on = false; setTimeout(() => { if (!on) { v.pause(); v.removeAttribute('src'); v.load() } }, 400) }
-  function play(key) {
-    if (off || !SET[key]) return; const L = SET[key]; let f = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && f === last[key]) f = L[(L.indexOf(f) + 1) % L.length]; last[key] = f;
-    v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; on = true; v.classList.add('on'); const pr = v.play(); pr && pr.catch(() => hide());
+  function end() { if (!on) return; on = false; clearTimeout(wait); box.classList.remove('on'); v.pause(); setTimeout(() => { if (!on) { v.removeAttribute('src'); v.load() } }, 300); const f = after; after = null; f && f() }
+  function play(key, then) {
+    if (off || !SET[key]) { then && then(); return }
+    if (on) end();
+    const L = SET[key]; let f = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && f === last[key]) f = L[(L.indexOf(f) + 1) % L.length]; last[key] = f;
+    after = then || null; on = true; v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; box.classList.add('on');
+    wait = setTimeout(() => { if (v.paused || v.readyState < 3) end() }, 3000);   // slow connection: skip it rather than make anyone wait
+    const pr = v.play(); pr && pr.catch(() => end());
   }
-  if (v) { v.addEventListener('ended', hide); v.addEventListener('error', hide); v.addEventListener('pointerdown', e => { e.preventDefault(); hide() }) }
-  return { play, hide };
+  if (v) { v.addEventListener('playing', () => clearTimeout(wait)); v.addEventListener('ended', end); v.addEventListener('error', end); box.addEventListener('pointerdown', e => { e.preventDefault(); end() }) }
+  return { play, end, active: () => on };
 })();
 function toReady() {
   if (T && !T.over && T.me.length >= TOUR.JUMPS) return tourEnd();
@@ -954,9 +958,8 @@ function entry() {
   VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : cards.some(c => c.score >= 10) ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true, rich: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
-  setTimeout(() => showCards(J.result), 1400);
   const top = cards.some(c => c.score >= 10), clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? 'dud' : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
-  if (clip) setTimeout(() => BROLL.play(clip), 2400);
+  const res = J.result; setTimeout(() => { if (!clip) return showCards(res); if (JREC.rec) JREC.stop(); BROLL.play(clip, () => showCards(res)) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
 }
 // five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
 // gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
@@ -1113,6 +1116,7 @@ function loop() {
 }
 function step() {
   const rdt = Math.min(.05, clock.getDelta()); let ts = 1;
+  if (BROLL.active()) return;   // the game waits while a clip plays
   if (G.phase === 'air' || (G.phase === 'splash' && J && J.t < .5)) ts = S.slow === 'more' ? .3 : S.slow === 'off' ? 1 : .45;
   G.slow = lerp(G.slow, ts, 1 - Math.exp(-rdt * 6)); const dt = rdt * G.slow; G.t += dt; WU.uTime.value += rdt;
   if (G.me) {
