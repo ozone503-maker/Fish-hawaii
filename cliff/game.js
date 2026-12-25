@@ -230,13 +230,13 @@ const waterMat = new THREE.ShaderMaterial({
     vec3 R=reflect(-V,N);vec3 sky=mix(vec3(.5,.66,.6),vec3(.28,.46,.62),clamp(R.y,0.,1.));sky=mix(sky,vec3(.16,.24,.13),smoothstep(.05,.35,R.y)*.75);
     sky=mix(sky,vec3(.09,.1,.07),smoothstep(-9.,-.5,vW.z)*.85*smoothstep(.0,.5,R.y));   // the rock and the trees above it
     sky=mix(sky,vec3(.12,.16,.09),smoothstep(-11.,-15.,vW.z)*.7*smoothstep(.0,.5,R.y));
-    float dk=1.-exp(-vD*.2);vec3 body=mix(uShallow*1.2,uDeep,dk);
+    float dk=1.-exp(-vD*.14);vec3 body=mix(uShallow*1.2,uDeep,dk);
     float caus=smoothstep(.6,.95,fb(p*2.5+vec2(uTime*.3,0.)))*(1.-dk)*.25;body+=caus;
     float spec=pow(max(dot(R,uSun),0.),400.)*2.5;
     spec+=step(.82,fb(p*26.+vec2(uTime*1.1,uTime*.7)))*pow(max(dot(R,uSun),0.),5.)*2.2;   // sun sparkle
     float foam=smoothstep(.15,.6,vR)*smoothstep(.4,.7,fb(p*3.2-vec2(uTime*uFlow*4.,uTime*.4)));foam=max(foam,smoothstep(.12,.0,vD)*.5*fb(p*6.));
     vec3 c=mix(body,sky,fr)+spec;c=mix(c,vec3(.93,.96,.95),clamp(foam,0.,1.));
-    float a=mix(.3,.95,dk);a=max(a,max(fr*.9,foam));
+    float a=mix(.16,.86,dk);a=max(a,max(fr*.9,foam));
     float fd=length(cameraPosition-vW);c=mix(c,uFogC,smoothstep(uFogN,uFogF,fd));
     gl_FragColor=vec4(c,a);
     #include <tonemapping_fragment>
@@ -358,6 +358,8 @@ const crownMat = new THREE.MeshBasicMaterial({ color: '#f4fbfb', transparent: tr
 const crownGeo = (() => { const g = new THREE.CylinderGeometry(1, .55, 1, 48, 4, true), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x); if (y > .3) P.setY(i, y + .45 * Math.pow(Math.abs(Math.sin(a * 11 + Math.sin(a * 5))), 2)) } g.translate(0, .5, 0); g.computeVertexNormals(); return g })();
 function crown(p, s) { if (s < .25) return; const m = new THREE.Mesh(crownGeo, crownMat.clone()); m.position.set(p.x, -.05, p.z); m.userData = { t: 0, s: Math.min(2.2, s) }; m.renderOrder = 3; scene.add(m); FX.crowns.push(m);
   for (let k = 0; k < Math.round(40 + s * 40); k++) { const i = pi++ % MAXP, a = rnd() * TAU, r = .5 + rnd() * .3 * s; pp[i * 3] = p.x + Math.cos(a) * r; pp[i * 3 + 1] = .3; pp[i * 3 + 2] = p.z + Math.sin(a) * r; pv[i].set(Math.cos(a) * (1.2 + rnd() * 1.5) * s, (3 + rnd() * 3) * Math.sqrt(s), Math.sin(a) * (1.2 + rnd() * 1.5) * s); pl[i] = 1.4 + rnd() } }
+const bloomMat = new THREE.MeshBasicMaterial({ map: dropTex, color: '#c9f3ea', transparent: true, depthWrite: false, opacity: .7 });
+function bloom(p, s) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bloomMat.clone()); m.rotation.x = -Math.PI / 2; m.position.set(p.x, .03, p.z); m.userData = { t: 0, s }; m.renderOrder = 3; scene.add(m); (FX.blooms ??= []).push(m) }
 function ring(p, s) { const m = new THREE.Mesh(new THREE.RingGeometry(.8, 1, 40), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.position.set(p.x, .02, p.z); m.userData = { t: 0, s }; m.renderOrder = 3; scene.add(m); FX.rings.push(m) }
 function fxStep(dt) {
   for (let i = 0; i < MAXP; i++) { if (pl[i] === 0) continue; const b = pl[i] < 0;
@@ -365,6 +367,7 @@ function fxStep(dt) {
     else { pl[i] -= dt; pv[i].y -= 9.8 * dt; pp[i * 3] += pv[i].x * dt; pp[i * 3 + 1] += pv[i].y * dt; pp[i * 3 + 2] += pv[i].z * dt; if (pl[i] <= 0 || pp[i * 3 + 1] < -.1) { pl[i] = 0; pp[i * 3 + 1] = -99 } } }
   pg.attributes.position.needsUpdate = true;
   for (let i = FX.crowns.length - 1; i >= 0; i--) { const m = FX.crowns[i], u = m.userData; u.t += dt; const t = u.t, k = Math.min(1, t / .35); m.scale.set(.6 + u.s * (.6 + 1.4 * k), u.s * 1.2 * Math.sin(Math.min(Math.PI, t / 1.1 * Math.PI)) + .01, .6 + u.s * (.6 + 1.4 * k)); m.material.opacity = .6 * (1 - t / 1.1); if (t > 1.1) { scene.remove(m); FX.crowns.splice(i, 1) } }
+  if (FX.blooms) for (let i = FX.blooms.length - 1; i >= 0; i--) { const m = FX.blooms[i], u = m.userData; u.t += dt; const k = 1 - Math.exp(-u.t * 2.2); m.scale.setScalar(u.s * (1.2 + 2.6 * k)); m.material.opacity = .72 * (1 - u.t / 3.4); if (u.t > 3.4) { scene.remove(m); m.geometry.dispose(); FX.blooms.splice(i, 1) } }
   for (let i = FX.rings.length - 1; i >= 0; i--) { const m = FX.rings[i]; m.userData.t += dt; const t = m.userData.t; m.scale.setScalar(.5 + t * 2.4 * m.userData.s); m.material.opacity = .6 * (1 - t / 2.2); if (t > 2.2) { scene.remove(m); m.geometry.dispose(); FX.rings.splice(i, 1) } }
 }
 // upstream: a tall basalt wall across the river with a waterfall pouring into the plunge hole
@@ -389,6 +392,14 @@ function fxStep(dt) {
   const mistM = new THREE.SpriteMaterial({ map: dropTex, color: '#ffffff', transparent: true, opacity: .55, depthWrite: false });
   for (let k = 0; k < 7; k++) { const sp = new THREE.Sprite(mistM); sp.position.set(-15.4 + Math.random() * 2, .6 + Math.random() * 1.5, -6.6 + (Math.random() - .5) * 4); sp.scale.setScalar(3 + Math.random() * 3); sp.renderOrder = 4; scene.add(sp) }
 }
+// sun rays slanting into the gorge, faint, like the light in Jessie's Wailuku shot
+const airRays = new THREE.Group(); scene.add(airRays);
+{ const N = 64, a = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = Math.abs(x / (N - 1) - .5) * 2, v = y / (N - 1), i = (y * N + x) * 4; a[i] = 255; a[i + 1] = 246; a[i + 2] = 222; a[i + 3] = Math.round(255 * Math.pow(1 - u, 2) * Math.pow(v, 1.4)) }
+  const tx = new THREE.DataTexture(a, N, N); tx.needsUpdate = true; tx.magFilter = tx.minFilter = THREE.LinearFilter;
+  const mat = new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: .085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), SUN); seed = 11;
+  for (let k = 0; k < 7; k++) { const L = 34, w = 1.2 + rnd() * 2.4, g = new THREE.PlaneGeometry(w, L); g.translate(0, L / 2, 0);
+    for (const r of [0, Math.PI / 2]) { const m = new THREE.Mesh(g, mat); m.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), r)); m.position.set(POOL.x - 9 + rnd() * 16, 0, POOL.z - 4 + rnd() * 7); m.renderOrder = 5; airRays.add(m) } } }
 // sun shafts under the surface
 const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
 { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(200,255,235,.35)'); g.addColorStop(1, 'rgba(200,255,235,0)'); x.fillStyle = g; x.fillRect(0, 0, 8, 128);
@@ -726,7 +737,7 @@ function entry() {
   const total = cards.reduce((a, c) => a + c.score, 0), pts = kind === 'flop' ? 0 : Math.round((tricks + bonus + total * 24) * (J.how === 'stumble' ? .5 : 1));
   J.result = { kduCap, verdict, kind, pts, tricks, cards, total, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
-  P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
+  P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(kind === 'flop' ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
   if (kind === 'flop') { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', kind === 'flop' ? '#ff6b5e' : kind === 'sloppy' ? '#ffd27a' : kind === 'flat' ? '#ff9a5e' : '#7fe0b4');
@@ -878,7 +889,7 @@ function camStep(dt) {
   const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
-function underwaterLook(on) { if (on) { scene.fog.color.set('#0b4430'); scene.fog.near = 1; scene.fog.far = 22; scene.background = new THREE.Color('#0b4430') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
+function underwaterLook(on) { airRays.visible = !on; if (on) { scene.fog.color.set('#0b4430'); scene.fog.near = 1; scene.fog.far = 22; scene.background = new THREE.Color('#0b4430') } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
 
 /* =================== LOOP =================== */
 const clock = new THREE.Clock(); let birdT = 3, wasUnder = false;
