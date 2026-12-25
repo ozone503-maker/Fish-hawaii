@@ -659,7 +659,7 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
-{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = 'center' }
+{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = '62% 35%' }
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
