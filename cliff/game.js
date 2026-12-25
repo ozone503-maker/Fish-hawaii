@@ -428,8 +428,8 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
 /* =================== THE CREW: Ryan, Dave, Skippy, Ipo (3D) and Rich =================== */
 const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
-// 3D models: Ipo's comes from the fishing game. The others are built figures until a model lands at /cliff/models/<id>.glb.
-const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
+// 3D models: each jumper loads /cliff/models/<id>.glb (Ipo's river-gear model is separate from the fishing game's art/models/ipo.glb).
+const GLB = { ipo: 'cliff/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
 // colors and build taken from each person's BroBots fighter art
 const LOOKS = {
   jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: '#93c7e6', head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
