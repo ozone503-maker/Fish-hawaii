@@ -28,6 +28,7 @@ const JM = SPOT.modes.jump, LOOK = SPOT.look || {};
 const H = (JM.heightFt || 18) * .3048, D = (JM.poolDepthFt || 15) * .3048;
 $('spotChip').querySelector('b').textContent = SPOT.name; $('spotChip').querySelector('small').textContent = SPOT.district;
 document.querySelector('#title h1').textContent = 'Big Island Cliff Jumping';
+document.querySelectorAll('#spotPick a').forEach(a => a.classList.toggle('on', a.dataset.s === SPOT.id));
 
 // today's river, rolled from the date so everyone gets the same day (summer swimming season)
 const DAY = new Date(), dayKey = DAY.getFullYear() * 1000 + Math.floor((DAY - new Date(DAY.getFullYear(), 0, 0)) / 864e5);
@@ -518,6 +519,7 @@ const POSES = {
   walk: [-.1, .2, -.1, .2, 0, 0, [.2, -1, .1], [-.2, -1, .1], 7, .45],
   climb: [-1.2, 1.4, -.4, .6, .1, .1, [.3, .9, .5], [-.3, .9, .5]],
   flop: [-.1, .2, -.1, .2, .4, .4, [1, .2, 0], [-1, .2, 0]],
+  hang: [-.45, .35, -.45, .35, .06, .06, [.12, 1, .05], [-.12, 1, .05]],
 };
 function poseOf(n) { const a = POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0 } }
 
@@ -578,6 +580,63 @@ const START = v3(JX, 0, EDGE.z + RUNUP); START.y = groundY(START.x, START.z);
 const LAUNCH = v3(JX, EDGE.y, EDGE.z + .15);
 let J = null;   // the current jump
 
+/* =================== ROPE SWING (a spot whose jump record has swing) =================== */
+// a rope off a tree on the bank, hanging from a branch out over the pool: lean back, swing out, let go near the top
+const SW = JM.swing ? Object.assign({ branchM: 7, outM: 2.6 }, JM.swing) : null, HOFF = .95;
+const ROPE = { mesh: null, piv: null, R: 0, th0: 0, free: null };
+if (SW) {
+  START.set(JX, 0, EDGE.z + .45); START.y = groundY(START.x, START.z);
+  const PIV = ROPE.piv = v3(JX, EDGE.y + SW.branchM, EDGE.z - SW.outM);
+  const bark = new THREE.MeshStandardMaterial({ color: '#594536', roughness: .95, flatShading: false });
+  const limb = (a, b, r0, r1) => { const d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, 9, 3); g.translate(0, L / 2, 0); const m = new THREE.Mesh(g, bark); m.position.copy(a); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); m.castShadow = true; m.receiveShadow = true; scene.add(m) };
+  const base = v3(JX + 3.1, 0, EDGE.z + 1.6); base.y = groundY(base.x, base.z) - .3;
+  const mid = v3(base.x + .25, base.y + (PIV.y - base.y) * .55, base.z + .2), top = v3(base.x - .2, PIV.y + 2.4, base.z - .1), fork = v3(base.x + .05, PIV.y + .1, base.z);
+  limb(base, mid, .62, .5); limb(mid, top, .5, .28);
+  const elbow = v3(lerp(fork.x, PIV.x, .5), PIV.y + .55, lerp(fork.z, PIV.z, .55)), tip = v3(PIV.x - .6, PIV.y + .45, PIV.z - 1.3);
+  limb(fork.clone().lerp(mid, .1), elbow, .3, .22); limb(elbow, tip, .22, .1);
+  for (let k = 0; k < 4; k++) { const ex = elbow.clone(), d = v3(Math.sin(k * 1.9) * 2, 1.4 + k * .3, Math.cos(k * 2.3) * 1.6 - .5); limb(ex.lerp(tip, k * .25), ex.clone().add(d), .12, .05) }
+  // leafy crown from the same painted tropical leaves as the jungle, no block trees
+  seed = 41; const lm = new THREE.MeshStandardMaterial({ map: leafTex(256, 14, 6), alphaTest: .5, side: THREE.DoubleSide, roughness: .75 });
+  const a = new THREE.PlaneGeometry(3.2, 3.2), b = a.clone(); b.rotateY(Math.PI / 2); const c = a.clone(); c.rotateX(Math.PI / 2); const cg = mergeGeometries([a, b, c]);
+  const spots = []; for (let k = 0; k < 26; k++) { const t = rnd(), q = k < 12 ? top.clone().add(v3((rnd() - .5) * 4, (rnd() - .3) * 2.5, (rnd() - .5) * 4)) : elbow.clone().lerp(tip, t).add(v3((rnd() - .5) * 3, .6 + rnd() * 1.6, (rnd() - .5) * 2.6)); spots.push(q) }
+  const cm = new THREE.InstancedMesh(cg, lm, spots.length), o = new THREE.Object3D(), col = new THREE.Color();
+  spots.forEach((q, i) => { o.position.copy(q); o.rotation.set(rnd() * .6, rnd() * TAU, rnd() * .6); o.scale.setScalar(.8 + rnd() * .7); o.updateMatrix(); cm.setMatrixAt(i, o.matrix); cm.setColorAt(i, col.setRGB(.75 + rnd() * .3, .85 + rnd() * .25, .7 + rnd() * .2)) });
+  cm.castShadow = true; scene.add(cm);
+  // the rope: a cylinder from the branch to the hands, with a knot at the bottom
+  const rg = new THREE.CylinderGeometry(.028, .028, 1, 6); rg.translate(0, -.5, 0);
+  const rope = ROPE.mesh = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#c9b287', roughness: .9 })); rope.castShadow = true; scene.add(rope);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), rope.material); knot.position.y = -1; rope.add(knot); ROPE.knot = knot;
+  const h0 = START.clone(); h0.y += 1 + HOFF; const hv = h0.sub(PIV); ROPE.R = hv.length(); ROPE.th0 = Math.atan2(-hv.z, -hv.y);
+}
+const ropeDir = th => v3(0, -Math.cos(th), -Math.sin(th));
+function ropeTo(end) { if (!ROPE.mesh) return; const d = end.clone().sub(ROPE.piv), L = d.length(); ROPE.mesh.position.copy(ROPE.piv); ROPE.mesh.quaternion.setFromUnitVectors(v3(0, -1, 0), d.normalize()); ROPE.mesh.scale.set(1, L, 1); ROPE.knot.scale.set(1, 1 / L, 1) }
+function swingDown() {
+  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; JREC.start(); buzz(10); return }
+  if (J.st === 'swing') return ropeRelease();
+}
+function swingUp() { if (J.st !== 'lean') return;
+  const p = J.power = clamp(J.t / .9, .15, 1), A = J.A = .55 + .6 * p, Lp = ROPE.R + HOFF;
+  J.st = 'swing'; J.th = ROPE.th0; J.w = Math.sqrt(2 * 9.8 / Lp * Math.max(0, Math.cos(ROPE.th0) - Math.cos(A))); G.me.setPose('hang', 10); AU.whoosh();
+  bRun.textContent = 'Let go!'; buzz(15) }
+function swingStep(dt) {
+  const me = G.me, P = me.g.position, Lp = ROPE.R + HOFF;
+  if (J.st === 'lean') { J.t += dt; const p = clamp(J.t / .9, 0, 1); $('pmI').style.width = (p * 100).toFixed(0) + '%'; $('pmV').textContent = 'leaning back · let go to swing'; P.copy(START); P.y += me.rig.com - .12 * p; P.z += .25 * p; me.pitch = 0; ropeTo(P.clone().add(v3(0, HOFF, 0))); return }
+  if (J.st === 'swing') { J.w -= 9.8 / Lp * Math.sin(J.th) * dt; J.th += J.w * dt;
+    const hand = ROPE.piv.clone().addScaledVector(ropeDir(J.th), ROPE.R); P.copy(ROPE.piv).addScaledVector(ropeDir(J.th), Lp); me.pitch = -J.th; ropeTo(hand);
+    const ph = J.w > 0 ? J.th / J.A : 0; $('pmI').style.width = (clamp(ph, 0, 1) * 100).toFixed(0) + '%'; $('pmV').textContent = J.w > 0 ? 'let go near the top' : 'swinging back';
+    if (J.w < 0 && J.th < ROPE.th0 + .04) { me.pitch = 0; pop('Back on the rock', 'Let go on the way out next time', '#ffd27a'); toReady() } return }
+  P.copy(START); P.y += me.rig.com; ropeTo(P.clone().add(v3(0, HOFF, 0)));
+}
+function ropeRelease() {
+  const me = G.me, Lp = ROPE.R + HOFF, th = J.th, w = J.w;
+  const vel = v3(0, Math.sin(th), -Math.cos(th)).multiplyScalar(Lp * w);
+  const ph = w > 0 ? th / J.A : -1, q = w > 0 ? clamp(1 - Math.abs(ph - .85) / .55, 0, 1) : 0;
+  J.edge = q; J.edgeD = 0; J.power = clamp(J.power * .5 + q * .5, 0, 1); ROPE.free = { th: th + .02, w: w * .9 };
+  airInit(vel, 'leap'); me.setPose('open', 14); buzz(20);
+  pop(q > .8 ? 'Perfect release!' : q > .5 ? 'Good release' : w > 0 ? 'Let go early' : 'Let go late', th > 0 ? `${(Math.sin(th) * Lp * 3.281).toFixed(0)} ft out over the water` : 'still over the rock', q > .8 ? '#7fe0b4' : q > .5 ? '#ffd27a' : '#c9d3cf');
+}
+function ropeFree(dt) { if (!SW || !ROPE.free || (G.phase === 'ready' && J && J.st !== 'stand')) return; const f = ROPE.free; f.w -= 9.8 / ROPE.R * Math.sin(f.th) * dt; f.w *= 1 - .25 * dt; f.th += f.w * dt; ropeTo(ROPE.piv.clone().addScaledVector(ropeDir(f.th), ROPE.R)) }
+
 function hearts() { $('hearts').textContent = '❤'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 3 - G.hearts)) }
 function points() { $('score').textContent = G.points.toLocaleString() }
 function panel(id) { ['pReady', 'pAir', 'pSwim'].forEach(p => $(p).classList.toggle('on', p === id)) }
@@ -611,7 +670,7 @@ async function setJumper() {
 $('bGo').onclick = async () => {
   AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); $('title').style.display = 'none'; $('bGo').disabled = true; $('bGo').textContent = 'Loading…';
   if (!G.me || G.me.id !== S.who) await setJumper(); else toReady();
-  $('bGo').disabled = false; $('bGo').textContent = 'Go jump';
+  $('bGo').disabled = false; $('bGo').textContent = SW ? 'Go swing' : 'Go jump';
   if (G.first) { G.first = false; setTimeout(() => VO.say('arrive', { cut: true }), 500) }
 };
 
@@ -619,18 +678,19 @@ $('bGo').onclick = async () => {
 function toReady() {
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
   J = { st: 'stand', t: 0, v: 0, crouch: 0 };
-  $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = 'Tap to run';
-  $('readyTxt').textContent = G.hearts > 0 ? 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.' : '';
+  $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
+  $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
+  if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
   $('bReplay').style.display = 'none'; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
 }
 const bRun = $('bRun');
 // tap to start running, hold to bend the knees, let go to leap
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
 const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
-function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return;
+function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return; if (SW) return swingDown();
   if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; JREC.start(); buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
-function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return;
+function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return; if (SW) return swingUp();
   if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
   if (J.st === 'run' && J.press) { J.press = 0; const now = performance.now(), inst = Math.min(12, 1000 / Math.max(60, now - J.last)); J.last = now; J.rate = J.rate * .45 + inst * .55; buzz(8); AU.thump(140, .12) } }
 bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bRun.addEventListener(ev, runUp));
@@ -917,7 +977,9 @@ function loop() {
   G.slow = lerp(G.slow, ts, 1 - Math.exp(-rdt * 6)); const dt = rdt * G.slow; G.t += dt; WU.uTime.value += rdt;
   if (G.me) {
     const me = G.me, P = me.g.position;
-    if (G.phase === 'ready' && J) {
+    ropeFree(dt);
+    if (G.phase === 'ready' && J && SW) swingStep(dt);
+    else if (G.phase === 'ready' && J) {
       if (J.st === 'run' || J.st === 'crouch') { J.t += dt;
         if (J.st === 'run' && J.press && performance.now() - J.press > TAP * 1000) { J.press = 0; J.st = 'crouch'; J.crouch = 0; J.vRun = J.v; me.setPose('crouch', 14) }   // held: bend the knees
         if (J.st === 'run') { const gap = (performance.now() - J.last) / 1000; if (J.rate > 0 && gap > 1.6 / J.rate) J.rate *= 1 - 2 * dt; const tgt = clamp(1.2 + J.rate * .9, 1.2, VMAX); J.v += (tgt - J.v) * (tgt > J.v ? 2.5 : 1.2) * dt } else J.v = Math.max(J.v * (1 - 1.8 * dt), .6); if (J.st === 'crouch') J.crouch += dt;

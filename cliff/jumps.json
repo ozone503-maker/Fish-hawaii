@@ -81,6 +81,86 @@
     "The falls object is not drawn by the game yet; the pool is fed by the whitewater pour upstream.",
     "Art slots: cliff/art/spots/wailuku/ (see README there)."
    ]
+  },
+  {
+   "id": "ropeswing",
+   "name": "Wailuku Rope Swing",
+   "district": "Wailuku River, Hilo, Big Island",
+   "lat": 19.719,
+   "lon": -155.109,
+   "coast": "a rope hanging from a big tree branch over a deep, clear emerald pool a little way along the Wailuku River from the falls, black lava bank, tropical rainforest on top",
+   "modes": {
+    "jump": {
+     "from": "flat lava rock under the rope tree",
+     "heightFt": 14,
+     "poolDepthFt": 16,
+     "water": "plunge",
+     "climbOut": "swim across the current to the low rock shelf downstream, then walk the path back up through the jungle",
+     "climbSide": "downstream",
+     "styles": [
+      "pencil",
+      "cannon",
+      "flip"
+     ],
+     "game": "/cliff?spot=ropeswing",
+     "swing": {
+      "branchM": 7,
+      "outM": 2.6
+     }
+    }
+   },
+   "cond": {
+    "flowNote": "strong after rain, clear and lower in dry spells; Boiling Pots style churn",
+    "current": [
+     0.3,
+     1.6
+    ],
+    "waterTempF": [
+     68,
+     76
+    ],
+    "vis": [
+     3,
+     8
+    ]
+   },
+   "look": {
+    "rock": "#1d1e20",
+    "rockLight": "#4a4c4f",
+    "grass": "#6fa034",
+    "path": "#5a4a32",
+    "water": "#12804c",
+    "waterDeep": "#03301c",
+    "trees": "tropical",
+    "sky": "tropical",
+    "riverWidthM": 18,
+    "falls": {
+     "heightFt": 80,
+     "style": "rainbow",
+     "note": "Rainbow Falls style plunge into the pool — jump height is the playable ledge"
+    },
+    "tufts": [
+     "#5f8a34",
+     "#7ea047",
+     "#9aab5a"
+    ],
+    "titleImage": "cliff/art/spots/wailuku/title.jpg",
+    "foliageImage": null
+   },
+   "crew": {
+    "cast": [
+     "jessie",
+     "gavin",
+     "jason",
+     "4waze",
+     "rich",
+     "ipo"
+    ],
+    "guide": "ipo"
+   },
+   "check": [
+    "made-up spot along the Wailuku, not a real rope location"
+   ]
   }
  ]
 }
