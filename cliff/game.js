@@ -1022,7 +1022,7 @@ $('bSwim').addEventListener('pointerdown', e => { e.preventDefault(); G.swimHold
 $('bSkip').onclick = () => { if (G.hearts <= 0) return endSession(); AU.under(false); $('under').style.opacity = 0; shafts.visible = false; toReady() };
 $('bReplay').onclick = () => { if (!JREC.url) return; const v = $('rv'); v.src = JREC.url; $('sReplay').classList.add('on'); v.play().catch(() => { }) };
 $('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `${SPOT.id}-jump.${ext}`, { type: JREC.blob.type });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 70 on Big Island Cliff Jumping. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 50 on Big Island Cliff Jumping. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
   const a = document.createElement('a'); a.href = JREC.url; a.download = f.name; a.click() };
 
 function endSession() {
