@@ -48,7 +48,11 @@ function addKdu(n) { if (!n) return; try { const s = JSON.parse(localStorage.get
 
 /* =================== RENDERER / SCENE =================== */
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight);
+const MOB = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || innerWidth < 900;   // phones get a lighter load: fewer pixels, smaller shadows, no light rays
+// show any script error on screen instead of freezing silently, so a phone tester can read it out
+function showErr(e) { try { if (window.__errShown) return; window.__errShown = 1; const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#300;color:#fdd;font:12px/1.3 system-ui;padding:8px;border-radius:8px;pointer-events:none'; d.textContent = 'Game error: ' + ((e && (e.message || e.reason && e.reason.message)) || e); document.body.append(d) } catch (_) { } }
+addEventListener('error', e => showErr(e.error || e)); addEventListener('unhandledrejection', e => showErr(e.reason || e));
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOB ? 1.25 : 1.75)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
@@ -62,7 +66,7 @@ addEventListener('resize', resize); resize();
 const SUN = v3(22, 48, -40).normalize();
 scene.add(new THREE.HemisphereLight('#e3f0fb', '#7a6a48', WL.light));   // bright Hawaiian daylight
 const sun = new THREE.DirectionalLight('#fff3de', 3.2); sun.position.copy(SUN).multiplyScalar(80); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 200 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
+sun.shadow.mapSize.set(MOB ? 1024 : 2048, MOB ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 10, far: 200 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 scene.add(sun, sun.target);
 
 /* sky dome with soft clouds */
@@ -408,7 +412,7 @@ if (!OPEN) {
   for (let k = 0; k < 7; k++) { const sp = new THREE.Sprite(mistM); sp.position.set(-15.4 + Math.random() * 2, .6 + Math.random() * 1.5, -6.6 + (Math.random() - .5) * 4); sp.scale.setScalar(3 + Math.random() * 3); sp.renderOrder = 4; scene.add(sp) } }
 }
 // sun rays slanting into the gorge, faint, like the light in Jessie's Wailuku shot
-const airRays = new THREE.Group(); scene.add(airRays);
+const airRays = new THREE.Group(); airRays.visible = !MOB; scene.add(airRays);
 { const N = 64, a = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = Math.abs(x / (N - 1) - .5) * 2, v = y / (N - 1), i = (y * N + x) * 4; a[i] = 255; a[i + 1] = 246; a[i + 2] = 222; a[i + 3] = Math.round(255 * Math.pow(1 - u, 2) * Math.pow(v, 1.4)) }
   const tx = new THREE.DataTexture(a, N, N); tx.needsUpdate = true; tx.magFilter = tx.minFilter = THREE.LinearFilter;
   const mat = new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: .085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -540,15 +544,15 @@ function poseOf(n) { const a = POSES[n] || POSES.stand; return { hP: a[0], kP: a
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
   ctx: null, on: S.snd, init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return } const c = this.ctx;
-    this.out = c.createGain(); this.out.gain.value = S.snd ? 1 : 0; this.out.connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = S.snd ? .6 : 0; this.out.connect(c.destination);
     this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 8000; this.lp.connect(this.out);
     const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + .04 * w) / 1.04; d[i] = b * 3.2 + w * .12 }
     this.noise = buf; const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .5; this.river = c.createGain(); this.river.gain.value = .32; src.connect(bp); bp.connect(this.river); this.river.connect(this.lp); src.start();
-    const src2 = c.createBufferSource(); src2.buffer = buf; src2.loop = true; src2.playbackRate.value = 1.7; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200; this.hiss = c.createGain(); this.hiss.gain.value = .05; src2.connect(hp); hp.connect(this.hiss); this.hiss.connect(this.lp); src2.start();
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .5; this.river = c.createGain(); this.river.gain.value = .05; bp.frequency.value = 380;   // a soft low river, no white noise src.connect(bp); bp.connect(this.river); this.river.connect(this.lp); src.start();
+    const src2 = c.createBufferSource(); src2.buffer = buf; src2.loop = true; src2.playbackRate.value = 1.7; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200; this.hiss = c.createGain(); this.hiss.gain.value = .008; src2.connect(hp); hp.connect(this.hiss); this.hiss.connect(this.lp); src2.start();
     this.wind = c.createGain(); this.wind.gain.value = 0; const src3 = c.createBufferSource(); src3.buffer = buf; src3.loop = true; src3.playbackRate.value = .6; const bw = c.createBiquadFilter(); bw.type = 'bandpass'; bw.frequency.value = 400; bw.Q.value = .7; src3.connect(bw); bw.connect(this.wind); this.wind.connect(this.out); src3.start();
   },
-  set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, .05) },
+  set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? .6 : 0, this.ctx.currentTime, .05) },
   under(on) { if (!this.ctx) return; this.lp.frequency.setTargetAtTime(on ? 380 : 8000, this.ctx.currentTime, .05) },
   burst(f, q, dur, vol, type = 'bandpass', sweep = 0) { if (!this.ctx) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t + dur); s.connect(fl); fl.connect(g); g.connect(this.lp); s.start(t, Math.random() * 2); s.stop(t + dur + .05) },
   splash(p) { this.burst(900, .4, .9 + p * .5, .8 * p, 'lowpass', 200); this.burst(3000, .6, .5, .35 * p, 'bandpass', 900); this.thump(70, .35 * p) },
@@ -759,7 +763,7 @@ function airStep(dt) {
   const halves = Math.floor(Math.abs(me.pitch) / Math.PI); if (halves > J.halfP && J.how === 'leap') { J.halfP = halves; const back = me.pitch < 0; addMove(back ? 'Back flip ½' : 'Front flip ½', back ? 250 : 300, back ? 'back' : 'front', back ? 1 : 1.1); if (halves % 2 === 0) pop(back ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') }
   const th = Math.floor(Math.abs(me.twist) / Math.PI); if (th > J.halfT) { J.halfT = th; addMove('Twist ½', 200, 'twist', .8) }
   if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
-  AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.5, Math.abs(J.vel.y) * .06), AU.ctx.currentTime, .05);
+  AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.12, Math.abs(J.vel.y) * .015), AU.ctx.currentTime, .05);
   if (P.y <= .55) entry();
 }
 function cameShort() { G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
@@ -980,12 +984,15 @@ function camStep(dt) {
   const k = snap ? 1 : 1 - Math.exp(-dt * (mode === 'under' ? 9 : 4)); snap = false;
   camPos.lerp(pos, k); camLook.lerp(look, Math.min(1, k * 1.6)); cam.position.copy(camPos); cam.lookAt(camLook);
 }
-function underwaterLook(on) { airRays.visible = !on; if (on) { scene.fog.color.set(WL.under); scene.fog.near = 1; scene.fog.far = 22 * Math.min(1, .14 / WL.clear + .3); scene.background = new THREE.Color(WL.under) } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
+function underwaterLook(on) { airRays.visible = !on && !MOB; if (on) { scene.fog.color.set(WL.under); scene.fog.near = 1; scene.fog.far = 22 * Math.min(1, .14 / WL.clear + .3); scene.background = new THREE.Color(WL.under) } else { scene.fog.color.copy(FOG.color); scene.fog.near = FOG.near; scene.fog.far = FOG.far; scene.background = null } }
 
 /* =================== LOOP =================== */
 const clock = new THREE.Clock(); let birdT = 3, wasUnder = false;
 function loop() {
   requestAnimationFrame(loop);
+  try { step() } catch (e) { showErr(e) }
+}
+function step() {
   const rdt = Math.min(.05, clock.getDelta()); let ts = 1;
   if (G.phase === 'air' || (G.phase === 'splash' && J && J.t < .5)) ts = S.slow === 'more' ? .3 : S.slow === 'off' ? 1 : .45;
   G.slow = lerp(G.slow, ts, 1 - Math.exp(-rdt * 6)); const dt = rdt * G.slow; G.t += dt; WU.uTime.value += rdt;
