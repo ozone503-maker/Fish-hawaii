@@ -108,8 +108,9 @@ Goal: make this the best fishing game ever made.
 
 (Add new sections below or create sibling files such as `muse.md`, `claude.md`, etc.)
 
+- [Christmas Audit — Cliff Jumping (25 Dec 2026)](christmas-audit.md): 1,000-jump analysis of tricks, landing degrees, 5-judge scoring, and Kudoken. Includes recommended mechanisms and 20 solid improvement suggestions. Complements the notes already in `cliff/README.md`.
 - [Claude audit, Wed night Dec 23 2026](wed%20night%20fish%20hawaii%20claude%20audit.md): the brief's tests, seven bugs (fixes tested for the first three), unlock and gear tables.
 - Muse playtest notes (22 Dec 2026) are already in the main [README.md](../../README.md).
 - [wed evening fish hawaii bot audit brief.md](../wed%20evening%20fish%20hawaii%20bot%20audit%20brief.md) is the original test brief.
 
-Last updated: 23 Dec 2026
+Last updated: 25 Dec 2026
