@@ -413,14 +413,14 @@ if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 const GLB = { ipo: 'art/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb' };
 // colors and build taken from each person's BroBots fighter art
 const LOOKS = {
-  jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: null, head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
+  jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: '#93c7e6', head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
   gavin: { skin: '#c08a66', top: '#4a5430', sleeve: '#4a5430', fore: '#4a5430', pants: '#4c5733', feet: '#1f1d1b', head: 'cap', hair: '#4f524e', beard: '#9a958c', h: 1.83, bulk: 1.05 },
   jason: { skin: '#dcaa88', top: '#e9e6df', jacket: '#2b4b58', sleeve: '#2b4b58', fore: '#2b4b58', pants: '#2f3a4b', feet: '#5a3d26', head: 'short', hair: '#6b4a30', h: 1.8, bulk: 1 },
   '4waze': { skin: '#9b6644', top: null, sleeve: null, pants: '#1c1c1e', feet: '#151515', head: 'bandana', hair: '#1c1c1c', beard: '#141414', h: 1.82, bulk: 1.14 },
   rich: { skin: '#5a3a26', top: '#1a1a1c', sleeve: null, pants: '#4d6a92', feet: '#6a4a2c', head: 'bandana', hair: '#121212', h: 1.9, bulk: 1.15 },
   ipo: { skin: '#e88aa8', top: '#f2efe8', sleeve: '#f2efe8', pants: '#f2efe8', feet: '#ff7fb0', head: 'cap', hair: '#f5f3ee', h: 1.88, bulk: 1 } };
 // Same rig as the shore game: a still T-pose TRELLIS mesh gets hips, knees and shoulders.
-function rigCrew(gltf) {
+function rigCrew(gltf, opt) {
   let src = null; gltf.scene.updateWorldMatrix(true, true); gltf.scene.traverse(m => { if (m.isMesh && !src) src = m }); if (!src) return null;
   const geo = src.geometry.clone(); geo.applyMatrix4(src.matrixWorld); geo.computeBoundingBox(); const bb = geo.boundingBox, HT = 1.76, s = HT / (bb.max.y - bb.min.y);
   geo.translate(-(bb.max.x + bb.min.x) / 2, -bb.min.y, -(bb.max.z + bb.min.z) / 2); geo.scale(s, s, s);
@@ -437,7 +437,22 @@ function rigCrew(gltf) {
   hipP.position.set(.1, hipY, 0); hipN.position.set(-.1, hipY, 0); kneeP.position.set(0, kneeY - hipY, 0); kneeN.position.set(0, kneeY - hipY, 0); armP.position.set(torsoW, shY, 0); armN.position.set(-torsoW, shY, 0);
   root.add(hipP, hipN, armP, armN); hipP.add(kneeP); hipN.add(kneeN);
   const mesh = new THREE.SkinnedMesh(geo, src.material); mesh.add(root); mesh.bind(new THREE.Skeleton([root, hipP, kneeP, hipN, kneeN, armP, armN])); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
+  if (opt && opt.crocs) for (const [sg, kn] of [[1, kneeP], [-1, kneeN]]) {   // Jessie's signature light blue Crocs, fitted to each foot of the mesh
+    let x = 0, z = 0, c = 0, z0 = 9, z1 = -9; for (let i = 0; i < n; i++) { const vx = P.getX(i), vy = P.getY(i), vz = P.getZ(i); if (vy < .09 && vx * sg > .02) { x += vx; z += vz; c++; z0 = Math.min(z0, vz); z1 = Math.max(z1, vz) } }
+    if (!c) continue; const cr = croc(Math.max(.24, (z1 - z0) * 1.08)); cr.position.set(x / c - sg * .1, .045 - kneeY, (z0 + z1) / 2); kn.add(cr) }
   return { mesh, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: hipY + .05, height: HT };
+}
+// a classic clog: rounded shell, a toe box, vent holes on top, side holes and the heel strap
+const CROC_MAT = new THREE.MeshStandardMaterial({ color: '#93c7e6', roughness: .55 }), HOLE_MAT = new THREE.MeshBasicMaterial({ color: '#2a3a44' });
+function croc(L) {
+  const g = new THREE.Group(), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
+  add(new THREE.CapsuleGeometry(.058, L - .11, 4, 12), CROC_MAT, 0, 0, 0).rotation.x = Math.PI / 2; g.children[0].scale.set(1.12, 1, .78);
+  add(new THREE.SphereGeometry(.065, 14, 10), CROC_MAT, 0, .02, L * .3).scale.set(1.05, .8, 1.15);
+  add(new THREE.BoxGeometry(.13, .025, L * .96), CROC_MAT, 0, -.04, 0);   // the sole
+  for (let i = 0; i < 7; i++) add(new THREE.CircleGeometry(.0075, 8), HOLE_MAT, (i % 3 - 1) * .026 + (i > 5 ? .013 : 0), .072, L * .22 + Math.floor(i / 3) * .03).rotation.x = -Math.PI / 2;
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) add(new THREE.CircleGeometry(.008, 8), HOLE_MAT, sx * .066, -.012, L * .12 + i * .035).rotation.y = sx * Math.PI / 2;
+  const strap = add(new THREE.TorusGeometry(.06, .009, 6, 16, Math.PI), CROC_MAT, 0, .005, -L * .18); strap.rotation.set(-Math.PI / 2, 0, 0); strap.position.y = .03;
+  return g;
 }
 // Rich has no 3D model yet: a built figure in his bucket hat, blue tee, khaki vest and pants
 function builtFigure(id) {
@@ -462,7 +477,7 @@ function builtFigure(id) {
   return { mesh: g, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: 1.0 * k, height: L.h };
 }
 const loader = new GLTFLoader(), MODELS = {};
-function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { const fb = () => builtFigure(id); if (!GLB[id]) return res(fb()); loader.load(ROOT + GLB[id], g => { try { res(rigCrew(g) || fb()) } catch (e) { res(fb()) } }, undefined, () => res(fb())) }); return MODELS[id] }
+function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { const fb = () => builtFigure(id); if (!GLB[id]) return res(fb()); loader.load(ROOT + GLB[id], g => { try { res(rigCrew(g, { crocs: id === 'jessie' }) || fb()) } catch (e) { res(fb()) } }, undefined, () => res(fb())) }); return MODELS[id] }
 
 // A person: outer group sits at the body's middle so flips and twists spin around it
 class Person {
