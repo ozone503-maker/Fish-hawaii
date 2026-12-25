@@ -703,7 +703,7 @@ if (SW) {
 const ropeDir = th => v3(0, -Math.cos(th), -Math.sin(th));
 function ropeTo(end) { if (!ROPE.mesh) return; const d = end.clone().sub(ROPE.piv), L = d.length(); ROPE.mesh.position.copy(ROPE.piv); ROPE.mesh.quaternion.setFromUnitVectors(v3(0, -1, 0), d.normalize()); ROPE.mesh.scale.set(1, L, 1); ROPE.knot.scale.set(1, 1 / L, 1) }
 function swingDown() {
-  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; JREC.start(); buzz(10); return }
+  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); buzz(10); return }
   if (J.st === 'swing') return ropeRelease();
 }
 function swingUp() { if (J.st !== 'lean') return;
@@ -779,18 +779,18 @@ const BROLL = (() => {
   const SET = { intro: ['edge-peek', 'edge-peek-2', 'title-crocs', 'title-crocs-2', 'wet-rock-run', 'wet-rock-run-2', 'waterfall-drift', 'waterfall-drift-2'], ropeswing: ['rope-swing'], ocean: ['ka-lae-ocean'],
     clean: ['perfect-dive', 'perfect-dive-2', 'underwater-punch', 'underwater-punch-2'], ten: ['judges-ten'], cannon: ['cannonball', 'cannonball-2'], flop: ['belly-flop', 'belly-flop-2'], dud: ['judges-wince'],
     win: ['crowd-cheer', 'crowd-cheer-2', 'high-five', 'high-five-2'], place: ['high-five', 'high-five-2'] };
-  const box = $('cut'), v = $('broll'), last = {}; let on = false, after = null, wait = 0;
+  const box = $('cut'), v = $('broll'), last = {}; let on = false, after = null, wait = 0, shown = false;
   const off = (navigator.connection && navigator.connection.saveData) || !v;
-  function end() { if (!on) return; on = false; clearTimeout(wait); box.classList.remove('on'); v.pause(); setTimeout(() => { if (!on) { v.removeAttribute('src'); v.load() } }, 300); const f = after; after = null; f && f() }
+  function end() { if (!on) return; on = false; clearTimeout(wait); box.classList.remove('on'); v.pause(); setTimeout(() => { if (!on) { v.removeAttribute('src'); v.load() } }, 300); const f = after; after = null; f && f(shown) }   // tells the caller whether the clip really showed
   function play(key, then) {
-    if (off || !SET[key]) { then && then(); return }
+    if (off || !SET[key]) { then && then(false); return }
     if (on) end();
     const L = SET[key]; let f = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && f === last[key]) f = L[(L.indexOf(f) + 1) % L.length]; last[key] = f;
-    after = then || null; on = true; v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; box.classList.add('on');
+    after = then || null; on = true; shown = false; v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; box.classList.add('on');
     wait = setTimeout(() => { if (v.paused || v.readyState < 3) end() }, 3000);   // slow connection: skip it rather than make anyone wait
     const pr = v.play(); pr && pr.catch(() => end());
   }
-  if (v) { v.addEventListener('playing', () => clearTimeout(wait)); v.addEventListener('ended', end); v.addEventListener('error', end); box.addEventListener('pointerdown', e => { e.preventDefault(); end() }) }
+  if (v) { v.addEventListener('playing', () => { clearTimeout(wait); shown = true }); v.addEventListener('ended', end); v.addEventListener('error', end); box.addEventListener('pointerdown', e => { e.preventDefault(); end() }) }
   return { play, end, active: () => on };
 })();
 function toReady() {
@@ -800,7 +800,7 @@ function toReady() {
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
   $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
-  $('bReplay').style.display = 'none'; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
+  $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
   if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : 'intro'), 600) }   // one clip when you first walk up to a spot
 }
 const bRun = $('bRun');
@@ -808,7 +808,7 @@ const bRun = $('bRun');
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
 const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
 function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return; if (SW) return swingDown();
-  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; JREC.start(); buzz(15); return }
+  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
 function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return; if (SW) return swingUp();
   if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
@@ -959,7 +959,7 @@ function entry() {
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   const top = cards.some(c => c.score >= 10), clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? 'dud' : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
-  const res = J.result; setTimeout(() => { if (!clip) return showCards(res); if (JREC.rec) JREC.stop(); BROLL.play(clip, () => showCards(res)) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
+  const res = J.result; setTimeout(() => { if (!clip) return showCards(res); if (JREC.rec) JREC.stop(); BROLL.play(clip, played => played ? cutBack(res) : showCards(res)) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
 }
 // five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
 // gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
@@ -995,6 +995,13 @@ function judge(r) {
   ];
   if (K === 'safe' || K === 'dud') { const N = K === 'dud' ? { dia: 'Not landed.', buffbot: 'Line it up!', shockbot: 'That almost stung!' } : { dia: 'Past 15 degrees.', buffbot: 'So close. Line it up.', shockbot: 'Stick the landing!' }; cards.forEach(c => { if (N[c.id]) c.note = N[c.id] }) }
   return { cards, mult };
+}
+// after a clip you're already back up top: the clip stands in for the swim, the climb out and the walk back
+function cutBack(r) {
+  AU.under(false); $('under').style.opacity = 0; shafts.visible = false;
+  if (G.hearts <= 0) { panel(null); showCards(r); setTimeout(endSession, 1400); return }
+  if (T && !T.over && T.me.length >= TOUR.JUMPS) { panel(null); showCards(r); setTimeout(toReady, 2600); return }   // last tournament jump: read the cards, then the standings
+  toReady(); showCards(r); G.cutBack = true; $('bReplayR').style.display = JREC.url ? '' : 'none';
 }
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
@@ -1047,6 +1054,7 @@ function walkStep(dt) {
 $('bSwim').addEventListener('pointerdown', e => { e.preventDefault(); G.swimHold = true; $('bSwim').classList.add('hot') });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('bSwim').addEventListener(ev, () => { G.swimHold = false; $('bSwim').classList.remove('hot') }));
 $('bSkip').onclick = () => { if (G.hearts <= 0) return endSession(); AU.under(false); $('under').style.opacity = 0; shafts.visible = false; toReady() };
+$('bReplayR').onclick = () => $('bReplay').onclick();
 $('bReplay').onclick = () => { if (!JREC.url) return; const v = $('rv'); v.src = JREC.url; $('sReplay').classList.add('on'); v.play().catch(() => { }) };
 $('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `${SPOT.id}-jump.${ext}`, { type: JREC.blob.type });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 50 on Big Island Cliff Jumping. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
@@ -1068,7 +1076,7 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
     const st = this.cv.captureStream(30); if (AU.ctx && AU.ctx.createMediaStreamDestination) { this.dest = AU.ctx.createMediaStreamDestination(); try { AU.out.connect(this.dest) } catch (e) { } this.dest.stream.getAudioTracks().forEach(t => st.addTrack(t)) }
     const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']; const mt = types.find(t => { try { return MediaRecorder.isTypeSupported(t) } catch (e) { return false } }) || '';
     this.chunks = []; this.rec = new MediaRecorder(st, mt ? { mimeType: mt, videoBitsPerSecond: 3e6 } : {}); this.rec.ondataavailable = e => { if (e.data && e.data.size) this.chunks.push(e.data) };
-    this.rec.onstop = () => { const ty = (this.rec && this.rec.mimeType || mt || 'video/webm').split(';')[0]; this.blob = this.chunks.length ? new Blob(this.chunks, { type: ty }) : null; if (this.url) URL.revokeObjectURL(this.url); this.url = this.blob ? URL.createObjectURL(this.blob) : null; this.rec = null; if (G.phase === 'swim') $('bReplay').style.display = this.url ? '' : 'none' };
+    this.rec.onstop = () => { const ty = (this.rec && this.rec.mimeType || mt || 'video/webm').split(';')[0]; this.blob = this.chunks.length ? new Blob(this.chunks, { type: ty }) : null; if (this.url) URL.revokeObjectURL(this.url); this.url = this.blob ? URL.createObjectURL(this.blob) : null; this.rec = null; if (G.phase === 'swim') $('bReplay').style.display = this.url ? '' : 'none'; if (G.phase === 'ready' && G.cutBack) $('bReplayR').style.display = this.url ? '' : 'none' };
     this.rec.start(250) } catch (e) { this.rec = null } },
   stop() { try { if (this.rec && this.rec.state === 'recording') this.rec.stop() } catch (e) { } try { this.dest && AU.out.disconnect(this.dest) } catch (e) { } this.dest = null },
   frame() { if (!this.rec || this.rec.state !== 'recording') return; const c = this.cx, W0 = 540, H0 = 960, src = renderer.domElement, sw = src.width, sh = src.height; let cw = sw, ch = sw * 16 / 9; if (ch > sh) { ch = sh; cw = sh * 9 / 16 } c.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W0, H0);
