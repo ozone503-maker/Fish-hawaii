@@ -72,10 +72,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #modePick a{display:grid;place-items:center;text-decoration:none;color:var(--ink);font-weight:700}#modePick a.on{background:#2f8f7a;border-color:#7fe0b4}
 #tourBar{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 112px);z-index:6;display:none;background:rgba(3,16,20,.82);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:12px;line-height:1.35;pointer-events:none;min-width:130px}#tourBar b{color:var(--gold)}
 #spotPick a{display:grid;place-items:center;font-size:13px;padding:0 4px;text-decoration:none;color:var(--ink)}#spotPick a.on{background:#2f8f7a;border-color:#7fe0b4}
-#who{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px;max-width:560px}
+#who{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px;max-width:560px}
 #who button{border-radius:14px;overflow:hidden;background:#123;border:2px solid transparent;padding:0;aspect-ratio:3/4;position:relative}
 #who button.sel{border-color:var(--gold)}
 #who img{width:100%;height:100%;object-fit:cover;display:block}
+#who .soon{opacity:.55;filter:grayscale(.6)}#broll{position:fixed;right:10px;top:38%;width:min(30vw,170px);aspect-ratio:9/16;border-radius:14px;object-fit:cover;background:#000;box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 0 2px rgba(255,255,255,.7);z-index:6;opacity:0;transform:scale(.85);transition:opacity .35s,transform .35s;pointer-events:none}#broll.on{opacity:1;transform:none;pointer-events:auto}
 #who b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;padding:10px 0 4px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:42px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:600;padding:0 8px}
 .seg button.on{background:var(--gold);color:#2b1a05}
@@ -98,6 +99,7 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 <div id="pop"></div>
 <div id="combo"></div>
 <div id="cards"></div>
+<video id="broll" muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
 <div id="say"><div><b id="sayN"></b><span id="sayT"></span></div></div>
 <div id="flashR"></div>
 <div id="tourBar"></div>

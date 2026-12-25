@@ -669,6 +669,7 @@ function tourEnd() {
   T.over = { place, next: next && place <= 2 ? next.spot : null };
   $('bAgain').textContent = T.over.next ? `Go to ${SPOTNAME(T.over.next)}` : 'Back to the title';
   $('sResult').classList.add('on');
+  if (place <= 2) BROLL.play(place === 1 ? 'win' : 'place');
 }
 tourTitle();
 
@@ -738,7 +739,8 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
 { const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = '62% 35%' }
-function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) }) }
+function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) })
+  const mx = document.createElement('button'); mx.className = 'soon'; mx.disabled = true; const mi = new Image(); mi.src = ROOT + 'cliff/art/maxwell.jpg'; mi.alt = 'Maxwell Edison'; const mn = document.createElement('b'); mn.textContent = 'Maxwell · soon'; mx.append(mi, mn); w.append(mx) }   // Maxwell Edison joins once his profile is in
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
 seg($('segSnd'), [['on', 'On'], ['off', 'Off']], () => S.snd ? 'on' : 'off', k => { S.snd = k === 'on'; AU.set(S.snd) });
@@ -768,6 +770,25 @@ $('bGo').onclick = async () => {
 };
 
 /* =================== THE JUMP =================== */
+
+/* =================== GROK'S CLIPS =================== */
+// short vertical clips from the crew shoot, shown in a small corner window at the big moments.
+// Two takes of most, picked at random so it stays fresh. Each clip loads only when it plays (never preloaded),
+// 360x640 with no sound, 0.2 to 1 MB each, and the phone keeps it after the first play.
+const BROLL = (() => {
+  const SET = { intro: ['edge-peek', 'edge-peek-2', 'title-crocs', 'title-crocs-2', 'wet-rock-run', 'wet-rock-run-2', 'waterfall-drift', 'waterfall-drift-2'], ropeswing: ['rope-swing'], ocean: ['ka-lae-ocean'],
+    clean: ['perfect-dive', 'perfect-dive-2', 'underwater-punch', 'underwater-punch-2'], ten: ['judges-ten'], cannon: ['cannonball', 'cannonball-2'], flop: ['belly-flop', 'belly-flop-2'], dud: ['judges-wince'],
+    win: ['crowd-cheer', 'crowd-cheer-2', 'high-five', 'high-five-2'], place: ['high-five', 'high-five-2'] };
+  const v = $('broll'), last = {}; let on = false;
+  const off = (navigator.connection && navigator.connection.saveData) || !v;
+  function hide() { if (!v) return; v.classList.remove('on'); on = false; setTimeout(() => { if (!on) { v.pause(); v.removeAttribute('src'); v.load() } }, 400) }
+  function play(key) {
+    if (off || !SET[key]) return; const L = SET[key]; let f = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && f === last[key]) f = L[(L.indexOf(f) + 1) % L.length]; last[key] = f;
+    v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; on = true; v.classList.add('on'); const pr = v.play(); pr && pr.catch(() => hide());
+  }
+  if (v) { v.addEventListener('ended', hide); v.addEventListener('error', hide); v.addEventListener('pointerdown', e => { e.preventDefault(); hide() }) }
+  return { play, hide };
+})();
 function toReady() {
   if (T && !T.over && T.me.length >= TOUR.JUMPS) return tourEnd();
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
@@ -776,6 +797,7 @@ function toReady() {
   $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
   $('bReplay').style.display = 'none'; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
+  if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : 'intro'), 600) }   // one clip when you first walk up to a spot
 }
 const bRun = $('bRun');
 // tap to start running, hold to bend the knees, let go to leap
@@ -933,6 +955,8 @@ function entry() {
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   setTimeout(() => showCards(J.result), 1400);
+  const top = cards.some(c => c.score >= 10), clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? 'dud' : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
+  if (clip) setTimeout(() => BROLL.play(clip), 2400);
 }
 // five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
 // gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
