@@ -626,12 +626,12 @@ function toReady() {
 const bRun = $('bRun');
 // tap to start running, hold to bend the knees, let go to leap
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
-const TAP = .18, VMAX = 7.5;
+const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
 function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return;
   if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; JREC.start(); buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
 function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return;
-  if (J.st === 'crouch') return leap();
+  if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
   if (J.st === 'run' && J.press) { J.press = 0; const now = performance.now(), inst = Math.min(12, 1000 / Math.max(60, now - J.last)); J.last = now; J.rate = J.rate * .45 + inst * .55; buzz(8); AU.thump(140, .12) } }
 bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bRun.addEventListener(ev, runUp));
 
@@ -643,7 +643,7 @@ const TEN = 15 * Math.PI / 180;           // within 15 degrees of straight up an
 // a body only has so much spin in it: J.fb and J.tb are the flip and twist momentum left to spend after takeoff
 function airInit(vel, how) {
   J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.moves = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.fb = 3.6; J.tb = 2.7; J.halfP = 0; J.halfT = 0; J.bonked = false; J.how = how; J.short = false;
-  G.phase = 'air'; panel('pAir'); $('combo').style.display = 'block'; comboShow(); AU.whoosh();
+  G.phase = 'air'; panel(null); J.pad = false; $('combo').style.display = 'none'; AU.whoosh();   // the move buttons wait until the jumper is clear of the rock
 }
 function leap() {
   const me = G.me, P = me.g.position, spring = clamp(J.crouch / .3, .15, 1), d = Math.max(0, P.z - LAUNCH.z);
@@ -656,10 +656,10 @@ function runOff() {   // never let go: over the lip at a stumble
   const me = G.me; J.edgeD = 0; J.edge = 0; airInit(v3(0, .2, -(J.v * .35)), 'stumble'); J.L = (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2); me.setPose('flop', 10);
   pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
 }
-function comboShow() { const k = J.kinds.size, mult = 1 + .25 * Math.max(0, k - 1); $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = J.raw ? `${Math.round(J.raw)} × ${mult.toFixed(2)}` : 'Chain moves!'; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : 'Then go in feet first, head first or cannonball'; $('combo').append(b, s) }
+function comboShow() { const k = J.kinds.size, mult = 1 + .25 * Math.max(0, k - 1); $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = J.raw ? `${Math.round(J.raw)} × ${mult.toFixed(2)}` : 'Chain moves!'; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : 'Line up head or feet straight down before the water'; $('combo').append(b, s) }
 function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length, f = Math.pow(name.endsWith('½') ? .75 : .5, rep); const got = Math.round(pts * f); J.raw += got; J.diff += diff * f; J.cnt = (J.cnt || 0) + f; J.kinds.add(kind); J.moves.push(name); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
 function move(m) {
-  if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon) return;
+  if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon || !J.pad) return;
   const b = document.querySelector(`#pad [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
   buzz(12); AU.whoosh(); const me = G.me;
   if (m === 'back') { const a = Math.min(2.4, J.fb); J.fb -= a; J.L -= a; J.kinds.add('back'); J.pose = 'tuck'; J.poseT = .25; J.poseName = null; me.setPose('tuck', 16) }
@@ -670,12 +670,13 @@ function move(m) {
   else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
 }
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
-addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'f': 'feet', 'd': 'dive', 'c': 'cannon' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
+addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
 addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } });
 
 function airStep(dt) {
   const me = G.me, P = me.g.position;
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
+  if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel('pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
   // let go too far back and you come down on the rock
   if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }
   if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .3) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
@@ -877,12 +878,12 @@ const JREC = { rec: null, chunks: [], blob: null, url: null, cv: null, cx: null,
 
 /* =================== CAMERA =================== */
 const camPos = v3(POOL.x, 5.5, -12.5), camLook = v3(0, 3, 0); cam.position.copy(camPos); let snap = true;
-// drag to swing the camera within a front arc (about 35 degrees either way, never behind the rock), pinch or scroll to zoom; double tap to reset
+// drag to swing the camera within a wide front arc (about 70 degrees either way, never behind the rock), pinch or scroll to zoom; double tap to reset
 let dragYaw = 0, dragPitch = 0, zoom = 1; { const pts = new Map(); let pinch = 0, lastTap = 0;
   renderer.domElement.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) } const now = performance.now(); if (pts.size === 1 && now - lastTap < 300) { dragYaw = 0; dragPitch = 0; zoom = 1 } lastTap = now });
-  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .55, 1.6); pinch = dist; return } dragYaw = clamp(dragYaw + (e.clientX - d[0]) * .006, -.6, .6); dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .004, -.25, .55); pts.set(e.pointerId, [e.clientX, e.clientY]) });
+  addEventListener('pointermove', e => { const d = pts.get(e.pointerId); if (!d) return; if (pts.size >= 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], dist = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom = clamp(zoom * pinch / dist, .45, 2.2); pinch = dist; return } dragYaw = clamp(dragYaw + (e.clientX - d[0]) * .007, -1.2, 1.2); dragPitch = clamp(dragPitch + (e.clientY - d[1]) * .005, -.35, .85); pts.set(e.pointerId, [e.clientX, e.clientY]) });
   const up = e => { pts.delete(e.pointerId); pinch = 0 }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .55, 1.6) }, { passive: true }) }
+  renderer.domElement.addEventListener('wheel', e => { zoom = clamp(zoom * (e.deltaY > 0 ? 1.1 : .9), .45, 2.2) }, { passive: true }) }
 function camStep(dt) {
   const me = G.me; if (!me) { const t = performance.now() * .00005; camPos.set(POOL.x + Math.sin(t) * 9, 5.5, -12.5 + Math.cos(t) * 1.5); camLook.set(JX, H * .6, EDGE.z); cam.position.lerp(camPos, .05); cam.lookAt(camLook); return }
   const P = me.g.position; let mode = G.camMode, pos, look = P.clone();
