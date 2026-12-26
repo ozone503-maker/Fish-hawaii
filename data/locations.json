@@ -724,25 +724,17 @@
    "water": "salt"
   },
   {
-   "id": "kegger",
-   "name": "Kegger Rock",
-   "aka": [
-    "Ivor Davies Wayside",
-    "Party Rock"
-   ],
-   "region": "Oregon",
-   "district": "Molalla River",
+   "id": "wailuku",
+   "name": "Wailuku Falls",
+   "region": "Hawaiʻi Island",
+   "district": "Wailuku River, Hilo, Big Island",
    "water": "fresh",
-   "lat": 45.0148,
-   "lon": -122.4839,
-   "latlonNote": "approximate, from the map link on oregondiscovery.com/ivor-davies-wayside",
+   "lat": 19.719,
+   "lon": -155.109,
    "modes": {
     "jump": {
-     "game": "/cliff?spot=kegger",
-     "heightFt": 18,
-     "poolDepthFt": 15,
-     "from": "lip of the basalt dome beside the split",
-     "climbOut": "low shelf downstream, then the worn path up"
+     "game": "/cliff?spot=wailuku",
+     "heightFt": 48
     }
    },
    "cond": {
@@ -751,22 +743,17 @@
      0.8
     ],
     "temp_c": [
-     17,
-     21
+     19,
+     23
     ],
     "vis": [
      2,
      6
     ]
    },
-   "check": [
-    "heightFt 18 is read off Jessie's photo against the jumper; no published height.",
-    "poolDepthFt 15 is a placeholder; the page only says deep.",
-    "temp: about 65 F in July (oregondiscovery); 62-70 F summer range is my estimate. flow and vis are estimates for summer."
-   ],
    "fish": {},
    "terrain": null,
-   "coast": "basalt rock over a river pool"
+   "coast": "basalt cliffs over a river pool below the falls"
   }
  ]
 }

@@ -32,3 +32,8 @@
 
 ## Fun
 21. Ka Lae cliff jump: running leap off the cliff by the old hoist, splash, swim back to the rocks.
+
+## Kite and bag (first time a player sends one out at Ka Lae)
+25. Bag out (files 25-bag-out-vertical.mp4, 25-bag-out.mp4 in art/video): a blown-up plastic bag with a release clip, carried off the cliff by the trades.
+26. Kite out (files 26-kite-out-vertical.mp4, 26-kite-out.mp4 in art/video): a red fishing kite holds the bait far out over the drop-off.
+Brief for Grok: grok/thu afternoon fish hawaii kite and bag grok brief.md

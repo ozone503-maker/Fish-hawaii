@@ -168,12 +168,13 @@ body.biteflash::after{content:'';position:fixed;inset:0;pointer-events:none;z-in
 <div id="bar">
   <div class="panel" id="pReady">
     <div class="chips" id="baits"></div>
+    <div class="row" id="rigRow" style="display:none"><div class="seg" id="rigs"></div></div>
     <div class="row"><div class="seg" id="depths"></div><div class="seg" id="spots" style="display:none"></div><button class="ghost" id="bTako" style="flex:0 1 auto">Hunt tako</button><button class="ghost" id="bJump" style="flex:0 1 auto;display:none">Jump</button></div>
     <button class="big" id="bCast"><i class="pw" id="pw"></i><span id="castTxt">Pull back &amp; flick</span></button>
   </div>
   <div class="panel" id="pWait">
     <div class="stat" id="waitTxt"></div>
-    <div class="row crow" style="margin:0"><div class="cside"><button class="big alt" id="bStrike" style="display:none">STRIKE!</button><div class="chint" id="waitHint">Swipe up or flick the phone to twitch the bait. Circle your thumb clockwise on the reel to reel in, backwards to let line out.</div></div><div class="cslot" id="slotW"></div></div>
+    <div class="row crow" style="margin:0"><div class="cside"><button class="big alt" id="bStrike" style="display:none">STRIKE!</button><button class="ghost" id="bRigStop" style="display:none;width:100%;margin-bottom:6px">Stop here</button><div class="chint" id="waitHint">Swipe up or flick the phone to twitch the bait. Circle your thumb clockwise on the reel to reel in, backwards to let line out.</div></div><div class="cslot" id="slotW"></div></div>
   </div>
   <div class="panel" id="pFight">
     <div class="meter"><span>Line strain</span><div class="track"><i id="tens"></i><b id="dragMark"></b></div><em id="tensV">0%</em></div>
@@ -853,9 +854,15 @@ const CATALOG = [
   { id: 'mono100', game: 'fish', cat: 'line', name: '100 lb mono', price: 120, lb: 100, kg: 45, shock: .85, cast: .94, cap: .95, abr: .9, note: 'thicker, shorter casts' },
   { id: 'braid80', game: 'fish', cat: 'line', name: '80 lb braid', price: 180, lb: 80, kg: 36, shock: 1, cast: 1.12, cap: 1.6, abr: 1.6, note: 'no stretch, long casts, cuts on lava' },
   { id: 'braid130', game: 'fish', cat: 'line', name: '130 lb braid', price: 450, lb: 130, kg: 59, shock: 1, cast: 1.06, cap: 1.3, abr: 1.5, note: 'for the biggest ulua' },
+  // offshore rigs, Ka Lae only: the ENE trades blow straight off the South Point cliffs, so a bag or a kite carries the bait out past casting range
+  // to the deep drop-off, and a release clip lets go on the strike. reach: metres out at 20 kt, speed: metres a second it goes out at 20 kt,
+  // minWind: knots it needs, sway: how much it wanders and bobs, needRod: the lightest rod that can fight a fish that far out
+  { id: 'bag', game: 'fish', cat: 'rig', name: 'Floating bag rig', price: 150, reach: 150, speed: 7, minWind: 10, sway: 1, needRod: 'ulua', note: 'a blown-up plastic bag, a release clip and your bait; the trades drift it out' },
+  { id: 'kite', game: 'fish', cat: 'rig', name: 'Fishing kite rig', price: 600, reach: 260, speed: 11, minWind: 14, sway: .35, needRod: 'bigame', note: 'a kite on its own line holds the bait at the top of the water, far out' },
 ];
 const PAYOUT = { perLb: 1, trophy: 25, prized: 500 };
 const lbOf = kg => kg * 2.20462;
+const TIRE_OFF = 2; // deep-water fish tire this many times faster, to fit the fight on a phone
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -875,8 +882,16 @@ function rollSize(f, bait, rnd) {
 }
 
 // a new fight, same as startFight() in the game
-function newFight(f, size, { dist, depth }) {
+function newFight(f, size, { dist, depth, off }) {
   const trophyFish = lbOf(size.kg) >= f.trophy;
+  // off: hooked on a kite or bag rig far out. A real deep-water fight from the cliff can last an hour, so line in and out moves faster (sc)
+  // and the fish tires sooner, about 2 to 3 minutes in all: a first run that strips line, pump and gain rounds, then the gaff at the cliff
+  const sc = off ? clamp(dist / 110, 1, 3) : 1;
+  const F0 = { sc, off: !!off };
+  if (off) Object.assign(F0, { run: true, runT: 4 + 3 * (size.kg % 1), runMul: 2.1, latV: (size.cm % 2 < 1 ? -1 : 1) * .25 });
+  return { ...F1(f, size, dist, depth, trophyFish), ...F0 };
+}
+function F1(f, size, dist, depth, trophyFish) {
   return { f, kg: size.kg, cm: size.cm, stam: 1, dist: Math.max(dist, 2), d0: Math.max(dist, 2), depth, lat: 0, run: false, runT: 0, runMul: 1, jumping: 0, slack: 0, rock: 0, shark: -1, t: 0,
     base: f.pow * (trophyFish ? 1.2 : 1) * (1.5 + 2.2 * Math.pow(size.kg, .7)), wear: 0, latV: 0, spike: 0, trophyFish, h: 0 };
 }
@@ -888,7 +903,7 @@ function fightTick(F, c, R, dt, rnd) {
   const f = F.f, L = R.breakKg, ev = [];
   F.t += dt;
   // a pump is a slow lift and wind: a full one needs about 1.4 s since the last, and lifting against a running fish gains little
-  if (c.pump && !(F.jumping > 0)) { const k = Math.min(1, (F.t - (F.lastPump ?? -9)) / 1.4) * (F.run ? .25 : 1); F.lastPump = F.t; F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift * k); ev.push('pump') }
+  if (c.pump && !(F.jumping > 0)) { const k = Math.min(1, (F.t - (F.lastPump ?? -9)) / 1.4) * (F.run ? .25 : 1); F.lastPump = F.t; F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift * k * (F.sc || 1)); ev.push('pump') }
   if (!F.run && !(F.jumping > 0) && rnd() < dt * (.12 + .38 * F.stam) * (f.beh === 'run' ? 1.6 : 1) * (f.big ? 1.2 : 1)) {
     F.run = true; F.runT = 1 + rnd() * (2 + 3 * F.stam) * (F.kg > 8 ? 1.5 : 1); F.runMul = 1.6 + rnd() * .6 * F.stam + .2; F.latV = (rnd() < .5 ? -1 : 1) * (.18 + .3 * rnd()); F.spike = .25; ev.push('run');
     if (f.jump && rnd() < f.jump * 2 && F.stam > .25) { F.jumping = 1.3; ev.push('jump') }
@@ -908,15 +923,15 @@ function fightTick(F, c, R, dt, rnd) {
   const k1 = Math.min(c.reelK || 0, 1); if (F.pump > 0) F.pump -= dt;
   const tIn = Math.max(0, c.turnsIn || 0);
   const want = force + (F.pump > 0 ? F.base * .3 : 0) + (c.reel ? .12 * F.base * k1 : 0);
-  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1); F.dist += slip * dt; const extra = (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0); tens = c.drag + Math.min(extra, c.drag * (c.reel ? 3 : 1.1)) }
-  else { tens = want; if (tIn > 0) F.dist -= (c.mpt || R.mpt) * tIn * (1 - R.wind * force / Math.max(c.drag, 1)) }
+  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1) * Math.sqrt(F.sc || 1); F.dist += slip * dt; const extra = (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0); tens = c.drag + Math.min(extra, c.drag * (c.reel ? 3 : 1.1)) }
+  else { tens = want; if (tIn > 0) F.dist -= (c.mpt || R.mpt) * tIn * (1 - R.wind * force / Math.max(c.drag, 1)) * (F.sc || 1) }
   if (F.spike > 0) { F.spike -= dt; if (!slip) tens = Math.min(c.drag, tens * 1.3) }
-  if (c.out) { F.dist += (c.mpt || R.mpt) * Math.max(0, c.turnsOut || 0); tens *= .35 }
+  if (c.out) { F.dist += (c.mpt || R.mpt) * Math.max(0, c.turnsOut || 0) * (F.sc || 1); tens *= .35 }
   F.dist = Math.max(1.5, F.dist);
   if (F.jumping > 0) { F.jumping -= dt; tens = c.reel ? Math.max(tens * 2.1, c.drag * 1.6) : tens * .3; if (c.reel) { F.jbad = (F.jbad || 0) + dt; if (F.jbad > .85 && rnd() < .3) return { tens, slip, force, events: ev, outcome: 'thrown' } } } else F.jbad = 0;
   F.wear = clamp((F.wear || 0) + dt * (Math.max(0, tens / L - .8) * 3.5 - .04), 0, 1.2);
   const sideBonus = Math.abs(side) > .3 ? 1.3 : 1;
-  F.stam = clamp(F.stam - tens * sideBonus * dt / (F.kg * 20 + 20) + (tens < force * .3 ? dt * .02 : 0), 0, 1);
+  F.stam = clamp(F.stam - tens * sideBonus * dt * (F.off ? TIRE_OFF : 1) / (F.kg * 20 + 20) + (tens < force * .3 ? dt * .02 : 0), 0, 1);
   // where the fish is: depth and distance out along the water
   const tipH = c.tipH; let dTarget = f.beh === 'rocks' || f.beh === 'deep' ? (F.run ? c.bottom * .95 : c.bottom * .6 * F.stam) : Math.max(0, c.hookDepth * F.stam * .7);
   // a tired fish comes up, except an ulua that bolts for the ledge on a last run when it sees the cliff
@@ -927,7 +942,7 @@ function fightTick(F, c, R, dt, rnd) {
   // hazards. Lava: near the ledge, a fish that is taking line or pulling against a slack line reaches the rocks. Turning its head saves you.
   if (!c.inCanoe && rocky && h < 38 && F.depth > 4) { F.rock += dt * ((slip > 0 || tens < force * .5) && Math.abs(side) < .35 ? .26 * R.abr : -.35) * (F.run ? 1.5 : 1); F.rock = clamp(F.rock, 0, 1.05) } else F.rock = Math.max(0, F.rock - dt * .3);
   if (tens < Math.min(1.1, F.base * .15) && F.jumping <= 0) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
-  if (F.kg > 8 && F.t > 35 && F.shark < 0 && !F.sharkDone && (F.depth < 3 || F.stam < .45) && rnd() < dt * .004) { F.shark = 20; F.sharkDone = 1; ev.push('shark') }
+  if (F.kg > 8 && F.t > 35 && F.shark < 0 && !F.sharkDone && (F.depth < 3 || F.stam < .45) && rnd() < dt * (F.off ? .002 : .004)) { F.shark = 20; F.sharkDone = 1; ev.push('shark') }
   if (F.shark > 0) { F.shark -= dt; if (F.shark <= 0) return { tens, slip, force, events: ev, outcome: 'shark' } }
   let outcome = null;
   if (tens >= L || F.wear >= 1) outcome = 'snap';
@@ -959,11 +974,11 @@ function setDrag(style, R, dragLb) {
 }
 
 // one fish from bite to landed or lost
-function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb, castM = 45, depth = 'bottom', rnd, maxS = 600, dt = 1 / 30 }) {
+function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb, castM = 45, depth = 'bottom', rnd, maxS = 600, dt = 1 / 30, rigM = 0 }) {
   const bottom = (spot.bed[0] + spot.bed[1] * Math.max(1, castM) + spot.bed[2] * castM * castM);
   const hookDepth = depth === 'surface' ? 2.5 : depth === 'mid' ? Math.min(22, bottom * .5) : bottom - 1;
-  const size = rollSize(f, bait, rnd);
-  const F = newFight(f, size, { dist: Math.hypot(castM, spot.tipH + hookDepth), depth: hookDepth });
+  const size = rollSize(f, rigM && f.big ? 'big' : bait, rnd);
+  const F = rigM ? newFight(f, size, { dist: Math.hypot(rigM, spot.tipH + 2), depth: 2, off: true }) : newFight(f, size, { dist: Math.hypot(castM, spot.tipH + hookDepth), depth: hookDepth });
   const drag = setDrag(style, rig, dragLb);
   const crankTps = 1.5, stats = { maxTens: 0, maxStrain: 0, lineTaken: 0, runs: 0, jumps: 0, shakes: 0, turned: 0, pumps: 0, shark: false };
   let pumpCd = 2, outcome = null, r;
@@ -991,14 +1006,22 @@ function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb, castM 
     kdu: landed ? Math.round(lb) * PAYOUT.perLb + (prized ? PAYOUT.prized : trophy ? PAYOUT.trophy : 0) : 0 };
 }
 
+// a kite or bag puts the bait far out over deep water: open-water fish come in, reef fish drop out. Same as the game's weights()
+const PELAGIC = ['ulua', 'omilu', 'akule'];
+function offW(f, offM) {
+  if (f.off) return offM > 60 ? Math.min(1, (offM - 60) / 120) * 1.6 * (f.rare || 1) : 0;
+  if (!offM) return 1;
+  return PELAGIC.includes(f.id) ? 1 : Math.exp(-Math.max(0, offM - 70) / 25);
+}
+
 // pick which fish bites, the same weighting as the game's weights(): ground stars × bait × time of day × depth
-function pickFish(fishList, spot, bait, tod, depthM, rnd) {
-  const w = fishList.map(f => { if (f.hand) return 0; let x = (spot.stars[f.id] || 0) * (f.bait[bait] || 0) * ((f.tod || {})[tod] || 1); const [a, b] = f.dep; x *= depthM < a ? Math.exp(-(a - depthM) / 10) : depthM > b ? Math.exp(-(depthM - b) / 14) : 1; if (bait === 'lure' && depthM > 40) x *= .2; return x });
+function pickFish(fishList, spot, bait, tod, depthM, rnd, offM = 0) {
+  const w = fishList.map(f => { if (f.hand) return 0; let x = (spot.stars[f.id] || 0) * (f.bait[bait] || 0) * ((f.tod || {})[tod] || 1) * offW(f, offM); const [a, b] = f.dep; x *= depthM < a ? Math.exp(-(a - depthM) / 10) : depthM > b ? Math.exp(-(depthM - b) / 14) : 1; if (bait === 'lure' && depthM > 40) x *= .2; return x });
   const tot = w.reduce((a, b) => a + b, 0); if (tot < .03) return null;
   let r = rnd() * tot, i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break } return fishList[i];
 }
 
-return{CATALOG,PAYOUT,lbOf,rigOf,rollSize,newFight,fightTick}})();
+return{CATALOG,PAYOUT,lbOf,rigOf,rollSize,newFight,fightTick,offW}})();
 
 {
 const W=window.__W;
@@ -1011,7 +1034,7 @@ const jackL={D:.3,mx:.36,tb:.8,ped:.1,snout:1.8,tf:.57,tp:1.25,th:.19,tail:'fork
 const snapL={D:.3,mx:.36,tb:.79,ped:.12,snout:1.5,tf:.55,tp:1.2,th:.18,tail:'fork',W:.45,eye:.032,ex:.09,dors:[[.3,.62,.055,.3],[.62,.73,.06,.4]],anal:[[.58,.74,.055,.3]],pect:[.29,.15,-.35,'sickle']};
 // stars per fishing ground from the chart: 3 prime, 2 good, 1 occasional, 0 unlikely.
 const LOCS={
- kalae:{name:'Ka Lae',sig:'ulua',gate:30,stars:{rock:2,toau:2,humu:2,uhu:2,nenue:1,tako:2,weke:3,omilu:3,moi:1,mu:2,kala:2,ulua:3}},
+ kalae:{name:'Ka Lae',sig:'ulua',gate:30,stars:{rock:2,toau:2,humu:2,uhu:2,nenue:1,tako:2,weke:3,omilu:3,moi:1,mu:2,kala:2,ulua:3,ahi:3,mahimahi:3,kajiki:1}},
  opihikao:{name:'ʻŌpihikao',sig:'uhu',gate:8,stars:{rock:3,toau:2,humu:3,uhu:3,nenue:3,tako:3,weke:2,omilu:2,moi:1,mu:2,kala:3,ulua:2}},
  makuu:{name:'Makuʻu',sig:'omilu',stars:{rock:2,toau:3,humu:2,uhu:3,nenue:3,tako:3,weke:3,omilu:3,moi:2,mu:3,kala:3,ulua:3}},
  hilo:{name:'Hilo Bay',sig:'moi',gate:7,stars:{rock:1,toau:3,humu:1,uhu:1,nenue:2,tako:2,weke:3,omilu:3,moi:3,mu:2,kala:2,ulua:3}},
@@ -1063,6 +1086,16 @@ const FISH=[
  {id:'humu',haw:'Humu',eng:'Black triggerfish, humuhumu ʻeleʻele',sci:'Melichthys niger',trophy:3,kg:[.2,1.6],cm:[18,40],dep:[2,40],bait:{opae:2.6,little:3,hee:1.4,ika:1},tod:{dawn:1,day:1.4,dusk:1,night:.3},pow:.95,spd:.8,beh:'rocks',metal:.2,
   fact:'Locks itself into a crack in the lava with its trigger spine. Jet black with fine white lines where the fins meet the body.',
   L:{D:.4,mx:.45,tb:.85,ped:.14,snout:1.5,tf:.55,tp:1,th:.19,tail:'lunate',W:.38,eye:.026,ex:.16,dors:[[.28,.34,.09,.2],[.55,.8,.09,.25]],anal:[[.55,.8,.09,.25]],pect:[.36,.07,-.3,'round'],cols:['#121722','#1b2230','#262e3d'],fin:'#161b26',pat:'humu',iris:'#d8c070'}},
+ // open-water fish off the South Point cliffs, reached only with a kite or bag rig (off:true) from Ka Lae on the offshore trades
+ {id:'ahi',haw:'ʻAhi',eng:'Yellowfin tuna',sci:'Thunnus albacares',trophy:100,kg:[6,90],cm:[70,180],dep:[0,250],bait:{live:3.6,opelu:3,ika:2.2,big:2.2,hee:.5},tod:{dawn:1.6,day:1,dusk:1.5,night:.5},pow:1.4,spd:1.25,beh:'deep',metal:.6,big:true,off:true,
+  fact:'Small ones are called shibi. Off South Point the deep water comes close to the cliffs, and fishermen send a live ʻōpelu out on a kite or a floating bag for them. The first run can strip hundreds of metres of line.',
+  L:{D:.27,mx:.4,tb:.86,ped:.06,snout:1.6,tf:.53,tp:1.6,th:.17,tail:'lunate',W:.7,eye:.03,ex:.08,dors:[[.33,.45,.06,.25],[.55,.62,.14,.45]],anal:[[.56,.63,.13,.45]],pect:[.25,.24,-.2,'sickle'],finlets:8,cols:['#0b1638','#5d6f92','#eef1f2'],fin:'#f2c81c',pat:'ahi',iris:'#2a2a2a'}},
+ {id:'mahimahi',haw:'Mahimahi',eng:'Dolphinfish',sci:'Coryphaena hippurus',trophy:30,kg:[2.5,23],cm:[60,150],dep:[0,40],bait:{live:3,opelu:2.6,ika:2,lure:1.6,big:1.6,little:.6},tod:{dawn:1.4,day:1.5,dusk:1.1,night:.3},pow:1.05,spd:1.2,beh:'run',jump:.35,metal:.4,big:true,off:true,
+  fact:'Bulls grow a tall square forehead. Mahimahi hunt near anything floating and flash green, gold and blue, and once hooked they jump again and again.',
+  L:{D:.28,mx:.14,tb:.84,ped:.08,snout:.6,tf:.6,tp:.9,th:.19,tail:'fork',W:.36,eye:.026,ex:.07,bull:true,dors:[[.1,.82,.07,.05]],anal:[[.45,.82,.06,.1]],pect:[.22,.12,-.3,'sickle'],cols:['#0e7a6b','#58b86a','#f0d24a'],fin:'#2486b8',pat:'mahi',iris:'#2a2a2a'}},
+ {id:'kajiki',haw:'Aʻu',eng:'Pacific blue marlin, kajiki',sci:'Makaira nigricans',trophy:200,kg:[40,180],cm:[200,360],dep:[0,200],bait:{live:3,opelu:2,big:1.6,ika:.6},tod:{dawn:1.2,day:1.3,dusk:1.2,night:.4},pow:1.25,spd:1.35,beh:'run',jump:.45,metal:.5,big:true,off:true,rare:.2,
+  fact:'Aʻu is the Hawaiian name for every marlin, and the fish market calls the blue marlin kajiki. From the cliff it is the rarest bite there is, and landing one is a story for life.',
+  L:{D:.2,mx:.42,tb:.88,ped:.04,snout:1.2,tf:.55,tp:1.4,th:.22,tail:'lunate',W:.55,eye:.018,ex:.24,bill:.2,dors:[[.25,.42,.12,.12],[.79,.82,.03,.4]],anal:[[.6,.68,.06,.3],[.79,.82,.03,.4]],pect:[.3,.18,-.4,'sickle'],cols:['#0d1f4a','#3a5fa0','#e9eef2'],fin:'#13285a',pat:'aU',iris:'#1a1a1a'}},
  {id:'tako',haw:'Tako',eng:'Day octopus, heʻe',sci:'Octopus cyanea',trophy:8,kg:[.3,4.6],cm:[30,110],dep:[0,10],bait:{},tod:{dawn:1,day:1.3,dusk:1,night:.6},hand:true,metal:0,
   fact:'Changes color in a blink to match the rock. Hunters read the reef for its den, then pull it out by hand before it squeezes back in.',L:null}
 ];
@@ -1096,7 +1129,7 @@ window.FPSTAT=Object.keys(FPI).length+'/'+Object.keys(FP).length;
 const profAt=(P,u)=>{const N=P.prof.length-1,x=Math.max(0,Math.min(N,u/P.tb*N)),i=Math.min(N-1,Math.floor(x)),f=x-i,a=P.prof[i],b=P.prof[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
 /* ---------- fish painter (side view, shared by the log and the 3D model) ---------- */
 const CW=1024,CH=640,SX=944,OX=40,OY=320,px=u=>OX+u*SX,py=y=>OY-y*SX;
-function half(L,u){let h;if(u<=L.mx){const a=u/L.mx;h=Math.pow(Math.sin(a*Math.PI/2),1/L.snout)}else{const a=Math.min(1,(u-L.mx)/(L.tb-L.mx));h=L.ped+(1-L.ped)*Math.pow(.5+.5*Math.cos(Math.PI*a),L.tp||1)}
+function half(L,u){const u0=L.bill||0;if(u<u0){const k=u/u0,H=L.D*(.02+.06*k*k);return[H*.5,-H*.5]}let h;if(u<=L.mx){const a=(u-u0)/(L.mx-u0);h=Math.max(Math.pow(Math.sin(a*Math.PI/2),1/L.snout),u0?.1:0)}else{const a=Math.min(1,(u-L.mx)/(L.tb-L.mx));h=L.ped+(1-L.ped)*Math.pow(.5+.5*Math.cos(Math.PI*a),L.tp||1)}
   const H=L.D*h;let t=H*L.tf,b=-H*(1-L.tf);if(L.bull&&u<L.mx&&u>.002){t=Math.max(t,L.D*L.tf*.92*Math.pow(Math.min(1,u/(L.mx*.28)),.45))}return[t,b]}
 function bodyPath(x,L){x.beginPath();const n=80;for(let i=0;i<=n;i++){const u=L.tb*i/n;x[i?'lineTo':'moveTo'](px(u),py(half(L,u)[0]))}for(let i=n;i>=0;i--){const u=L.tb*i/n;x.lineTo(px(u),py(half(L,u)[1]))}x.closePath()}
 function finPath(x,L,u0,u1,h,tp,dir){const yb=u=>dir>0?half(L,u)[0]:half(L,u)[1];const ut0=u0+(u1-u0)*tp,ut=ut0+(u1-u0)*.15,yt=yb(ut0)+dir*h,y0=yb(u0),y1=yb(u1);
@@ -1150,6 +1183,7 @@ function paintFish(f,dark){
     case'uu':x.strokeStyle='rgba(120,10,10,.35)';x.lineWidth=2;for(let u=.14;u<L.tb;u+=.025)for(let y=bot(u);y<top(u);y+=.02){x.beginPath();x.arc(px(u),py(y),.012*SX,-1,1);x.stroke()}x.fillStyle='rgba(40,8,8,.8)';x.beginPath();x.ellipse(px(.16),py(mid(.16)+.01),9,py(-.1)-py(0),0,0,TAU);x.fill();break;
     case'uku':for(let i=0;i<8;i++){const u=.34+i*.035;dot(u,top(u)-.008,.007,'#1f2d38',.7)}break;
     case'hapu':for(let i=0;i<70;i++){const u=R(.08,.78);dot(u,R(bot(u),top(u)),R(.003,.007),'#e9e9e6',.75)}break;
+    case'aU':x.strokeStyle='rgba(143,196,255,.55)';x.lineWidth=7;for(let i=0;i<14;i++){const u=.3+i*.04;x.beginPath();x.moveTo(px(u),py(top(u)-.004));x.lineTo(px(u),py(mid(u)-.01));x.stroke()}break;
     case'kumu':x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.ellipse(px(.74),py(top(.74)-.012),22,16,0,0,TAU);x.fill();x.strokeStyle='rgba(255,220,220,.35)';x.lineWidth=5;x.beginPath();x.moveTo(px(.1),py(mid(.1)+.012));x.lineTo(px(.6),py(mid(.6)+.01));x.stroke();break;
   }
   // scale texture and sheen
@@ -1160,7 +1194,7 @@ function paintFish(f,dark){
   const gu=L.ex+.1;x.strokeStyle='rgba(0,0,0,.28)';x.lineWidth=3;x.beginPath();x.moveTo(px(gu-.02),py(top(gu-.02)-.01));x.quadraticCurveTo(px(gu+.02),py(mid(gu)),px(gu-.01),py(bot(gu)+.01));x.stroke();
   x.restore();
   // mouth
-  const my=mid(.01)-(L.mouth==='up'?-.005:.008);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.beginPath();x.moveTo(px(.002),py(my));x.lineTo(px(L.mouth==='big'?.08:.045),py(my-(L.mouth==='up'?.012:.006)));x.stroke();
+  const mu0=L.bill||0,my=mid(mu0+.01)-(L.mouth==='up'?-.005:.008);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.beginPath();x.moveTo(px(mu0+.002),py(my));x.lineTo(px(mu0+(L.mouth==='big'?.08:.045)),py(my-(L.mouth==='up'?.012:.006)));x.stroke();
   if(L.lips){x.strokeStyle=L.lips;x.lineWidth=8;x.beginPath();x.moveTo(px(.004),py(my));x.lineTo(px(.04),py(my-.005));x.stroke()}
   if(L.mouth==='beak'){x.fillStyle='#eef2ea';x.beginPath();x.ellipse(px(.012),py(my),14,10,0,0,TAU);x.fill()}
   if(L.horn){const hu=.13,ht=top(hu);x.fillStyle=L.cols[0];x.beginPath();x.moveTo(px(hu+.03),py(top(hu+.03)-.004));x.lineTo(px(.03),py(ht+.035));x.lineTo(px(hu-.03),py(top(hu-.03)-.01));x.closePath();x.fill()}
@@ -1603,7 +1637,7 @@ addEventListener('resize',resize);
 
 /* =================== SPOT / RIG POSES =================== */
 function setSpot(k){if(G.phase!=='ready')return;G.spot=k;updSpot();updJumpBtn();canoe.visible=rope.visible=k==='waa';$('castTxt').textContent=k==='waa'?'Drop the line':'Pull back & flick';
-  coil.visible=k!=='waa';G.camLerp=0;G.snapCam=true}
+  coil.visible=k!=='waa';G.camLerp=0;G.snapCam=true;rigUI()}
 const rodBase=v3(),rodDir=v3(),tip=v3(),hand=v3(),entry=v3();
 function rodPose(dt){
   const inCanoe=G.spot==='waa',holder=(G.phase==='wait'||G.phase==='jump')&&!inCanoe&&!(G.handT>0);
@@ -1658,7 +1692,7 @@ function drawLine(target,taut){
 const castBtn=$('bCast'),pwEl=$('pw');
 // Surf cast: press Cast and pull your thumb down to load the rod back over your shoulder, then flick up to whip it forward.
 // Or press and hold Cast and swing the phone forward like a real cast. A slow release lobs it.
-castBtn.addEventListener('pointerdown',e=>{if(G.phase!=='ready')return;e.preventDefault();if(!baitLeft(G.bait)){toast('No bait left','Pick another bait or visit the shop');return}if(G.spot==='waa'){startDrop();return}
+castBtn.addEventListener('pointerdown',e=>{if(G.phase!=='ready')return;e.preventDefault();if(!baitLeft(G.bait)){toast('No bait left','Pick another bait or visit the shop');return}if(G.spot==='waa'){startDrop();return}if(G.rig&&rigOK()){startRig();return}
   try{castBtn.setPointerCapture(e.pointerId)}catch(_){}G.phase='charge';G.load=0;G.dragLoad=0;G.holdT=0;G.cy0=e.clientY;G.cx0=e.clientX;G.aimX=0;G.crook=0;G.flickQ=.7;G.ctrack=[[performance.now(),e.clientY,e.clientX]];hint('cast','Aim, pull back, flick up','Look where you want to cast, or slide sideways on Cast. Drag down, then flick straight up. A crooked flick or the wind pulls it off line.')});
 castBtn.addEventListener('pointermove',e=>{if(G.phase!=='charge')return;G.dragLoad=clamp((e.clientY-G.cy0)/150,0,1);G.aimX=clamp((e.clientX-G.cx0)/140,-1,1);G.ctrack.push([performance.now(),e.clientY,e.clientX]);if(G.ctrack.length>30)G.ctrack.shift()});
 const relCast=e=>{if(G.phase!=='charge')return;const now=performance.now();if(e&&e.clientY!=null)G.ctrack.push([now,e.clientY,e.clientX]);
@@ -1698,22 +1732,62 @@ function launch(){const p=G.power;G.flyT=0;G.ftT=0;G.phase='fly';
   G.castDir=v3().subVectors(to,A).setY(0).normalize();G.castDist=Math.hypot(to.x-A.x,to.z-A.z)-1.7;G.castErr=err;G.castDrift=drift;
   G.hookDepth=0;G.flyFrom=tip.clone();G.flyTo=to;G.flyTo.y=0;AU.burst(1800,'bandpass',.5,.12,.6);pwEl.style.width='0'}
 function startDrop(){const c=G.canoe;G.hookDepth=0;G.hook.set(c.x+.5,0,c.z);G.bottom=bottomAt(c.distanceTo(A));G.phase='sink';setTarget();G.sinkRate=Math.max(2.5,G.target/7);AU.splash(.3);showPanel('pWait');hint('drop','Line going down','Watch the hand line for a bite')}
+/* ---------- kite and bag rigs, Ka Lae only ----------
+   The ENE trades blow straight off the South Point cliffs, so a blown-up bag or a kite carries the bait out past casting range,
+   over the deep drop-off where ʻahi, mahimahi and the odd aʻu swim. A release clip lets the line go on the strike, then you fight
+   the fish from far out. Bought from Dinny; they need the heavy poles and enough line on the reel to fight that far. */
+const RIGS=CATALOG.filter(i=>i.cat==='rig');G.rig=null;G.windKt=20;
+const rigOK=()=>SPOT.id==='kalae'&&G.spot!=='waa';
+function castLabel(){if(!['ready','load','title'].includes(G.phase))return;$('castTxt').textContent=G.spot==='waa'?'Drop the line':G.rig==='bag'?'Send out the bag':G.rig==='kite'?'Fly the kite':'Pull back & flick'}
+function rigUI(){const own=RIGS.filter(i=>SAVE.own[i.id]),show=rigOK()&&own.length>0;$('rigRow').style.display=show?'':'none';if(!show||(G.rig&&!SAVE.own[G.rig]))G.rig=null;
+  seg($('rigs'),[['cast','Cast'],...own.map(i=>[i.id,i.id==='bag'?'Floating bag':'Kite'])],()=>G.rig||'cast',k=>{G.rig=k==='cast'?null:k;castLabel();if(G.rig)hint('rigpick','Fishing far out','Live bait or ʻōpelu works best for ʻahi and mahimahi out past the drop-off.')});castLabel()}
+const rigG=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
+  const bag=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),new THREE.MeshStandardMaterial({color:'#eef1f3',roughness:.3,transparent:true,opacity:.93}));bag.scale.set(1,.7,1.15);g.add(bag);
+  const kg=new THREE.BufferGeometry();kg.setAttribute('position',new THREE.Float32BufferAttribute([0,1.5,0,-1,0,0,0,-1.8,0,1,0,0],3));kg.setIndex([0,1,2,0,2,3]);kg.computeVertexNormals();
+  const kite=new THREE.Mesh(kg,new THREE.MeshStandardMaterial({color:'#d8342c',side:THREE.DoubleSide,roughness:.6}));g.add(kite);
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12*3),3));const tail=new THREE.Line(tg,new THREE.LineBasicMaterial({color:'#f2c81c'}));tail.frustumCulled=false;g.add(tail);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(4*3),3));const kl=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#e8e2d4',transparent:true,opacity:.7}));kl.frustumCulled=false;g.add(kl);
+  return{g,bag,kite,tail,kl}})();
+function rigDraw(t){const on=G.rigOn&&!G.rigLoose&&['deploy','sink','wait','bite','retrieve'].includes(G.phase);rigG.g.visible=on;if(!on)return;const kite=G.rigOn==='kite';
+  const wy=waveH(G.hook.x,G.hook.z,t);rigG.bag.visible=!kite;rigG.bag.position.set(G.hook.x,wy+.1,G.hook.z);rigG.bag.scale.set(1,.7,1.15).multiplyScalar(1+(G.castDist||0)/110);rigG.bag.rotation.set(Math.sin(t*1.3)*.2,t*.3,Math.cos(t*1.1)*.2);
+  rigG.kite.visible=rigG.tail.visible=rigG.kl.visible=kite;if(!kite)return;
+  const up=22+(G.castDist||0)*.09,k=G.hook.clone().addScaledVector(G.rigDir||N0,10);k.y=up+Math.sin(t*.8)*1.2;k.x+=Math.sin(t*.53)*1.5;rigG.kite.position.copy(k);rigG.kite.scale.setScalar(1+(G.castDist||0)/90);rigG.kite.lookAt(A.x,A.y+4,A.z);rigG.kite.rotateZ(Math.sin(t*.7)*.25);
+  const P=rigG.tail.geometry.attributes.position.array;for(let i=0;i<12;i++){P[i*3]=k.x+Math.sin(t*2+i*.6)*.4*(i/11);P[i*3+1]=k.y-1.8-i*.45;P[i*3+2]=k.z}rigG.tail.geometry.attributes.position.needsUpdate=true;
+  const L=rigG.kl.geometry.attributes.position.array,h=A.clone().add(v3(0,1,0));L.set([h.x,h.y,h.z,k.x,k.y,k.z,k.x,k.y,k.z,G.hook.x,wy,G.hook.z]);rigG.kl.geometry.attributes.position.needsUpdate=true}
+function startRig(){const it=CAT_BY[G.rig],R=RIG(),need=CAT_BY[it.needRod];
+  if(rod().lift<need.lift){toast(`The ${it.id==='kite'?'kite':'bag'} needs a stronger pole`,`Rig the ${need.name} or heavier. A fish hooked that far out pulls too hard for this one.`,3.4);return}
+  if(G.windKt<it.minWind){toast('Not enough wind',`The ${it.id==='kite'?'kite':'bag'} needs ${it.minWind} kt or more`,2.6);return}
+  const max=Math.round(Math.min(it.reach*clamp(G.windKt/20,.75,1.2),R.cap-80));
+  if(max<90){toast('Not enough line on your reel',`You need line left to fight a fish that far out. Put braid on a bigger reel.`,3.4);return}
+  // downwind of the point, out over the drop-off; if the water isn't there, straight out
+  let dir=N0.clone().multiplyScalar(.55).addScaledVector(CAST_WIND[0],.45).setY(0).normalize();const far=A.clone().addScaledVector(dir,max);if(!seaAt(far.x,far.z))dir=N0.clone();
+  G.rigDir=dir;G.rigMax=max;G.rigD=6;G.rigOn=G.rig;G.rigLoose=false;G.phase='deploy';G.hookDepth=0;G.castDist=G.rigD;G.castErr=0;G.castDrift=0;G.hook.copy(A).addScaledVector(dir,G.rigD+1.7);G.hook.y=0;
+  showPanel('pWait');$('bRigStop').style.display='';$('bStrike').style.display='none';AU.burst(700,'bandpass',.4,.12,1);
+  CUT.play(G.rig==='kite'?'kiteout':'bagout',()=>{},{once:true});
+  hint('rig_'+G.rig,G.rig==='kite'?'Kite going out':'Bag drifting out',`The trades carry it out. Tap Stop here to hold it, or let it run to ${max} m. The release clip lets go when a fish strikes.`)}
+function rigSet(){if(G.phase!=='deploy')return;$('bRigStop').style.display='none';G.castDist=G.rigD;G.bottom=bottomAt(G.rigD);G.slack=G.slack0=.5;G.phase='sink';G.target=G.rigOn==='kite'?1.5:4;G.sinkRate=2;
+  toast(G.rigOn==='kite'?'Kite set':'Bag set',`Bait ${Math.round(G.rigD)} m out over the drop-off`,1.8)}
+$('bRigStop').onclick=()=>{if(G.phase!=='deploy')return;if(G.rigD<45){toast('Let it go out more','Get it past the whitewater first',1.6);return}rigSet()};
+function deployStep(dt,t){const it=CAT_BY[G.rigOn];G.rigD=Math.min(G.rigMax,G.rigD+it.speed*clamp(G.windKt/20,.6,1.3)*dt);const sw=it.sway*Math.sin(t*.5)*Math.min(1,G.rigD/60)*4,side=v3(-G.rigDir.z,0,G.rigDir.x);
+  G.hook.copy(A).addScaledVector(G.rigDir,G.rigD+1.7).addScaledVector(side,sw);G.hook.y=waveH(G.hook.x,G.hook.z,t)-.3;G.castDist=G.rigD;G.lineTarget=G.hook;
+  $('waitTxt').textContent=`${G.rigOn==='kite'?'Kite':'Bag'} going out · ${Math.round(G.rigD)} m of ${G.rigMax} m · wind ${G.windKt} kt`;if(Math.random()<dt*9)AU.click();if(G.rigD>=G.rigMax-.01)rigSet()}
+rigUI();
 function setTarget(){G.target=G.depth==='surface'?(G.bait==='lure'?.5:2.5):G.depth==='mid'?Math.min(G.spot==='waa'?60:22,G.bottom*.5):G.bottom-1}
 function landed(){UWS.splash={p:v3(G.flyTo.x,-1.5,G.flyTo.z),t:U.time.value+2.5};splash(G.flyTo.x,G.flyTo.z,.8);AU.splash(.6);if(Math.abs(G.castErr||0)>.2)toast(G.castErr>0?'Hooked left':'Pushed right','Flick straight up fo one clean cast',1.8);else if((G.castDrift||0)>6)toast(`Wind wen push um ${Math.round(G.castDrift)} m`,'Aim little bit into da wind',1.8);G.hook.copy(G.flyTo);G.bottom=bottomAt(G.castDist);G.slack=G.slack0=G.spot==='waa'?1:2.5+G.castDist*.05;G.phase='sink';setTarget();G.sinkRate=Math.max(G.bait==='lure'?.8:1.3,G.target/7);showPanel('pWait');
   if(G.bait==='lure'&&G.depth==='surface')hint('lure','Lure on top. Let it work','Strikes come fast on a popper')}
 function startWait(){G.phase='wait';G.jigGain=0;G.t0=U.time.value;schedule()}
-function weights(){const tod=SAVE.tod,d=G.hookDepth;return FISH.map(f=>{if(f.hand)return 0;let w=(LOC.stars[f.id]||0)*(f.bait[G.bait]||0)*(f.tod[tod]||1);const[a,b]=f.dep;w*=d<a?Math.exp(-(a-d)/10):d>b?Math.exp(-(d-b)/14):1;if(G.bait==='lure'&&d>40)w*=.2;return w})}
+function weights(){const tod=SAVE.tod,d=G.hookDepth,offM=G.rigOn?G.castDist:0;return FISH.map(f=>{if(f.hand)return 0;let w=(LOC.stars[f.id]||0)*(f.bait[G.bait]||0)*(f.tod[tod]||1)*FC.offW(f,offM);const[a,b]=f.dep;w*=d<a?Math.exp(-(a-d)/10):d>b?Math.exp(-(d-b)/14):1;if(G.bait==='lure'&&d>40)w*=.2;return w})}
 function schedule(){const w=weights(),tot=w.reduce((a,b)=>a+b,0);G.tot=tot;if(tot<.03){G.biteAt=Infinity;return}
   let r=rnd()*tot,i=0;for(;i<w.length-1;i++){r-=w[i];if(r<=0)break}G.fish=FISH[i];const mean=clamp((G.bait==='little'?12:20)/(tot+.15),3.5,32);G.biteAt=U.time.value+3+(-Math.log(1-rnd()*.98))*mean;G.nib=[G.biteAt-1.6,G.biteAt-.8];G.approach=false}
-function rollSize(f){return FC.rollSize(f,G.bait,rnd)}
+function rollSize(f){return FC.rollSize(f,G.rigOn&&f.big?'big':G.bait,rnd)}
 function strike(){if(G.phase!=='bite')return;useBait();endBiteFx();buzz([60,30,60]);startFight();VO.say('hook_set',null,{cut:true,maxWait:900})}
 $('bStrike').onclick=strike;
 function endBiteFx(){$('pWait').classList.remove('biting');$('bStrike').classList.remove('hot');document.body.classList.remove('biteflash')}
 
 function retrieve(msg){endBiteFx();G.phase='retrieve';G.rt=0;showPanel('pWait');G.fish=null;disposeFish(G.fishObj);G.fishObj=null;$('bStrike').style.display='none';if(msg)$('waitTxt').textContent=msg}
-function toReady(){endBiteFx();G.phase='ready';G.F=null;G.tens=0;G.lineTarget=null;showPanel('pReady');$('bStrike').style.display='none';castBtn.classList.remove('hot');finM.visible=false}
+function toReady(){endBiteFx();G.rigOn=null;G.rigLoose=false;$('bRigStop').style.display='none';G.phase='ready';G.F=null;G.tens=0;G.lineTarget=null;showPanel('pReady');$('bStrike').style.display='none';castBtn.classList.remove('hot');finM.visible=false;castLabel()}
 function startFight(){const f=G.fish,s=rollSize(f);LINE_BREAK=RIG().breakKg;G.sideK=0;G.tiltBase=G.tilt;updDrag(true);const trophyFish=lbOf(s.kg)>=f.trophy;buzz([60,40,120]);AU.bell(1.2);
-  G.F=FC.newFight(f,s,{dist:G.hook.distanceTo(tip),depth:G.hookDepth});G.fishPos=null;G.phase='fight';showPanel('pFight');$('fightTxt').textContent='Fish on!';G.fightView=G.view;
+  G.F=FC.newFight(f,s,{dist:G.hook.distanceTo(tip),depth:G.hookDepth,off:!!G.rigOn});if(G.rigOn){G.rigLoose=true;toast('Clip popped!',`It's running with your bait ${Math.round(G.castDist)} m out`,2.2)}G.fishPos=null;G.phase='fight';showPanel('pFight');$('fightTxt').textContent='Fish on!';G.fightView=G.view;
   if(!G.fishObj){G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}else{const o=G.fishObj;disposeFish(o);G.fishObj=fishMesh(f,s.cm/100);scene.add(G.fishObj)}
   hint('fight','Fight the fish',`Crank to gain line. Line strain at 100% snaps your ${RIG().lb} lb line, and the white mark is your drag: past it the fish takes line. Tilt the phone or swipe up-left or up-right to pull its head around.`)}
 function lost(t,sub){MUS.lose();VO.lastAct=U.time.value;if(G.missed){G.missed=false;VO.say('hook_miss',null,{cut:true})}else{VO.flags.add('lost_fish');VO.guess=null;const big=G.F&&lbOf(G.F.kg)>=30,say=()=>VO.say(big?'lost_big':'lost',null,{cut:true});if(G.F&&lbOf(G.F.kg)>=15&&/Snap|lava/.test(t))CUT.play('snap',say,{once:true});else say()}toast(t,sub,3);buzz(200);AU.burst(500,'lowpass',.3,.3);finM.visible=false;retrieve('');G.F=null;G.tens=0}
@@ -2131,7 +2205,7 @@ function crocCatch(){G.crocCaught=true;const c=crocMesh();c.scale.setScalar(2.4)
 const CUTS={intro:'art/cut/01-ka-lae-flyover.mp4',gaff:'art/cut/02-ulua-cliff-gaff.mp4',snap:'art/cut/03-snapped-line.mp4',payout:'art/cut/04-sunset-payout.mp4',shop:'art/cut/05-bait-shop.mp4'};
 // Wide videos play on desktop and sideways phones. A phone held upright plays only the vertical version:
 // drop NAME-vertical.mp4 into art/video/ (or art/cut/) and it is picked up; until then that scene is skipped upright.
-const CUTNAME={intro:'01-ka-lae-flyover',gaff:'02-ulua-cliff-gaff',snap:'03-snapped-line',payout:'04-sunset-payout',shop:'05-bait-shop',walk_ryan:'06-ryan-walkup',walk_dave:'07-dave-walkup',walk_skippy:'08-skippy-walkup',walk_ipo:'09-ipo-walkup',walk_rich:'24-rich-walkup',rod:'10-rod-shop',weigh:'11-trophy-weigh-in',livebait:'12-live-bait',tako:'13-tako-hunt',reel:'14-reel-shop',kalae_cliff:'15-ka-lae-cliff',jump:'21-ka-lae-jump'};
+const CUTNAME={intro:'01-ka-lae-flyover',gaff:'02-ulua-cliff-gaff',snap:'03-snapped-line',payout:'04-sunset-payout',shop:'05-bait-shop',walk_ryan:'06-ryan-walkup',walk_dave:'07-dave-walkup',walk_skippy:'08-skippy-walkup',walk_ipo:'09-ipo-walkup',walk_rich:'24-rich-walkup',rod:'10-rod-shop',weigh:'11-trophy-weigh-in',livebait:'12-live-bait',tako:'13-tako-hunt',reel:'14-reel-shop',kalae_cliff:'15-ka-lae-cliff',jump:'21-ka-lae-jump',bagout:'25-bag-out',kiteout:'26-kite-out'};
 // Scenes with only a vertical version (the walk-ups, the rod shop) skip on desktop until a wide NAME.mp4 is added.
 // art/cut holds phone-sized copies of his originals in art/video. CUTMAN records each original's size when it was shrunk:
 // if the original in art/video has a different size (a reshoot), the original plays until a new copy is made.
@@ -2178,10 +2252,12 @@ function renderShop(){const el=$('shopBody');el.innerHTML='';updKdu();
   const tabs=document.createElement('div');tabs.className='seg';tabs.style.margin='8px 0 4px';[['fish','Shore fishing'],['spear','Spearfishing'],['deep','Deep sea']].forEach(([g,t])=>{const b=document.createElement('button');b.textContent=g==='fish'?t:t+' · soon';if(g!=='fish'){b.disabled=true;b.style.opacity=.45}else b.className='on';tabs.append(b)});el.append(tabs);
   const stat={rod:i=>`${i.note} · drag up to ${Math.round(i.maxDrag*2.2046)} lb · ${i.shock<1?'soaks up surges':'stiff on surges'}${i.cast>1?` · casts ${Math.round((i.cast-1)*100)}% farther`:''}`,
     reel:i=>`${i.note} · ${i.mpt.toFixed(1)} m per crank · drag up to ${Math.round(i.maxDrag*2.2046)} lb · holds ${i.cap} m`,
-    line:i=>`${i.note} · snaps at ${i.lb} lb`};
+    line:i=>`${i.note} · snaps at ${i.lb} lb`,
+    rig:i=>`${i.note} · about ${i.reach} m out in 20 kt trades · needs the ${CAT_BY[i.needRod].name} or heavier · Ka Lae only`};
   [['rod','Rods','rods'],['reel','Reels','reels'],['line','Line','line']].forEach(([c,title,vid])=>{h(title,vid);CATALOG.filter(i=>i.game==='fish'&&i.cat===c).forEach(i=>{const own=!!SAVE.own[i.id],use=SAVE.eq[c]===i.id;
     row(i.name,stat[c](i),use?'In use':own?'Use':`${i.price} KDU`,()=>{if(use)return;if(!own){if(!buy(i.price))return;SAVE.own[i.id]=1;if(c==='rod'){if(!SAVE.rods.includes(i.id))SAVE.rods.push(i.id);const rl=()=>VO.say(i.id==='ulua'?'shop_rod_ulua':'shop_rod_biggame',null,{cut:true});CUT.play('rod',rl)}else if(c==='reel'&&i.id==='conv')CUT.play('reel',()=>{})}
       SAVE.eq[c]=i.id;if(c==='rod')SAVE.rod=i.id;persist();updDrag(true);renderShop();if(own)dinnyCard('rigged');toast(`${i.name} rigged`,`Rig snaps at ${RIG().lb} lb`)},use||own)})});
+  h('Kite and bag rigs');RIGS.forEach(i=>{const own=!!SAVE.own[i.id];row(i.name,stat.rig(i),own?'Owned':`${i.price} KDU`,()=>{if(own||!buy(i.price))return;SAVE.own[i.id]=1;persist();G.rig=i.id;rigUI();renderShop();toast(`${i.name} ready`,SPOT.id==='kalae'?'Pick it next to your bait on the ledge':'Use it on the Ka Lae ledge, where the trades blow offshore')},own)});
   h('Bait','bait');PACKS.forEach(([k,q,price])=>{const B=BAITS.find(b=>b[0]===k);row(`${B[1]} × ${q}`,`${B[2]} · you have ${SAVE.bait[k]||0}`,`${price} KDU`,()=>{if(!buy(price))return;VO.say(k==='little'?'shop_little':k==='big'?'shop_big':'shop_bait',null,{cut:true});SAVE.bait[k]=(SAVE.bait[k]||0)+q;persist();updBait();renderShop()})});
   const r=document.createElement('p');r.className='stat';r.textContent=`Live bait: ${SAVE.bait.live||0}. Keep a small fish as live bait from its catch card. Big predators like ulua and ʻōmilu go for it.`;el.append(r)}
 $('bShop').onclick=()=>{CUT.play('shop',()=>{renderShop();dinnyCard('open');$('sShop').classList.add('on')},{once:true})};$('xShop').onclick=()=>{storeStop();$('sShop').classList.remove('on')};$('dinnyI').onclick=e=>{e.stopPropagation();storePlay(storeBase('dinny','welcome'),'Dinny')};$('xVid').onclick=e=>{e.stopPropagation();storeStop()};$('sVid').onclick=e=>{if(e.target.id==='sVid')storeStop()};$('sVidV').onended=()=>{};$('sShop').addEventListener('click',e=>{if(e.target.id==='sShop')$('sShop').classList.remove('on')});
@@ -2258,11 +2334,12 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
   if(G.phase==='charge'||G.phase==='whip'){G.lineTarget=tip.clone().add(v3(0,-1.1,0))}
   G.kv=(G.kv||0)+(-170*(G.kick||0)-12*G.kv)*dt;G.kick=(G.kick||0)+G.kv*dt;if(G.handT>0)G.handT-=dt;
   if(G.phase==='fly'){G.ftT=(G.ftT||0)+dt;G.flyT+=dt/(.85+G.castDist/75);const k=Math.min(1,G.flyT),kx=1-Math.pow(1-k,1.5);G.hook.lerpVectors(G.flyFrom,G.flyTo,kx);G.hook.y=G.flyFrom.y+(G.flyTo.y-G.flyFrom.y)*k+Math.sin(k*Math.PI)*(5+G.castDist*.2)*(1-.25*k);G.lineTarget=G.hook;if(k>=1)landed()}
+  if(G.phase==='deploy')deployStep(dt,t);
   if(G.phase==='sink'){const drift=v3(-1,0,-.15).normalize().multiplyScalar(dt*.25);G.hook.add(drift);const wy=waveH(G.hook.x,G.hook.z,t);G.hookDepth=Math.min(G.target,(G.hookDepth||0)+G.sinkRate*dt);G.hook.y=wy-G.hookDepth;G.lineTarget=G.hook;
     $('waitTxt').innerHTML='';const s=document.createElement('span');s.textContent=`Sinking · ${G.hookDepth.toFixed(0)} m of ${G.target.toFixed(0)} m`;$('waitTxt').append(s);if(G.hookDepth>=G.target-.01)startWait()}
   if(G.jigT>0)G.jigT-=dt;const jl=G.jigT>0?Math.sin(Math.PI*(1-G.jigT/.55))*.9:0;if(G.jigMsgT>0)G.jigMsgT-=dt;
   if(G.phase==='wait'||G.phase==='bite'){const wy=waveH(G.hook.x,G.hook.z,t);G.hook.y=wy-G.hookDepth+jl;G.lineTarget=G.hook;
-    if(G.phase==='wait'){const line=G.spot==='waa'?G.hookDepth:G.castDist;$('waitTxt').textContent=`${BNAME[G.bait]} at ${G.hookDepth.toFixed(0)} m · line out ${(Math.hypot(line,G.hookDepth+(G.spot==='waa'?0:12))).toFixed(0)} m · waiting for the bell`;if(G.jigMsgT>0)$('waitTxt').textContent=G.jigMsg;
+    if(G.phase==='wait'){const line=G.spot==='waa'?G.hookDepth:G.castDist;$('waitTxt').textContent=G.rigOn?`${BNAME[G.bait]} under the ${G.rigOn==='kite'?'kite':'bag'}, ${Math.round(G.castDist)} m out · waiting for the clip to pop`:`${BNAME[G.bait]} at ${G.hookDepth.toFixed(0)} m · line out ${(Math.hypot(line,G.hookDepth+(G.spot==='waa'?0:12))).toFixed(0)} m · waiting for the bell`;if(G.jigMsgT>0)$('waitTxt').textContent=G.jigMsg;
       if(G.tot<.03&&t-G.t0>12){$('waitTxt').textContent='Nothing is feeding on this here. Try another bait, depth or spot.'}
       if(G.fish&&!G.approach&&t>G.biteAt-3.5){G.approach=true;const s=rollSize(G.fish);G.fishObj=fishMesh(G.fish,Math.min(s.cm/100,1.4));scene.add(G.fishObj);G.fishObj.position.copy(G.hook).add(v3(rnd()*8-4,-2,rnd()*8-4))}
       if(G.fishObj&&G.approach){const o=G.fishObj,to=v3().subVectors(G.hook,o.position);const d=to.length();if(d>.4){o.position.addScaledVector(to.normalize(),Math.min(d,dt*2.2));const tq2=new THREE.Object3D();tq2.position.copy(o.position);tq2.lookAt(G.hook);o.quaternion.slerp(tq2.quaternion,.1)}o.userData.sw.uPh.value+=dt*8}
@@ -2271,11 +2348,11 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
     else{if(rnd()<dt*6)AU.bell(.6);if(t-G.lastBuzz>1.1){G.lastBuzz=t;buzz([90,50,90])}if(t>G.biteEnd){endBiteFx();useBait();G.missed=true;lost('Missed it','The fish stole the bait. Next time tap anywhere when the bell rings.')}}}
   if(G.out&&(G.phase==='wait'||G.phase==='sink')){const k=Math.min(G.outK,1.3);
     if(G.spot==='waa'){if(G.phase==='wait')G.hookDepth=Math.min(G.bottom-1,G.hookDepth+k*2*dt)}
-    else{const h=v3(G.hook.x-A.x,0,G.hook.z-A.z);if(G.castDist<130&&h.lengthSq()>1){const st=k*3*dt;h.normalize();G.hook.addScaledVector(h,st);G.castDist+=st;G.bottom=bottomAt(G.castDist);if(G.depth==='bottom'||G.depth==='mid')setTarget()}
+    else{const h=v3(G.hook.x-A.x,0,G.hook.z-A.z);if(G.castDist<(G.rigOn?G.rigMax:130)&&h.lengthSq()>1){const st=k*3*dt;h.normalize();G.hook.addScaledVector(h,st);G.castDist+=st;G.bottom=bottomAt(G.castDist);if(G.depth==='bottom'||G.depth==='mid')setTarget()}
       if(G.phase==='wait')G.hookDepth=Math.min(G.depth==='bottom'?G.target:G.bottom-1,G.hookDepth+k*.8*dt)}
     if(Math.random()<dt*10)AU.click()}
   if(G.nibble>0)G.nibble-=dt;
-  if(G.phase==='retrieve'){const to=v3().subVectors(tip,G.hook);const d=to.length();G.rt=(G.rt||0)+dt;G.idle=G.reel?0:(G.idle||0)+dt;const tf=Math.max(0,G.turnsF||0)+(G.rtTurns||0);G.rtTurns=0;const step=tf*(G.spot==='waa'?3:5);G.hook.addScaledVector(to.normalize(),Math.min(d,step));
+  if(G.phase==='retrieve'){const to=v3().subVectors(tip,G.hook);const d=to.length();G.rt=(G.rt||0)+dt;G.idle=G.reel?0:(G.idle||0)+dt;const tf=Math.max(0,G.turnsF||0)+(G.rtTurns||0);G.rtTurns=0;const step=tf*(G.spot==='waa'?3:G.rigOn?11:5);G.hook.addScaledVector(to.normalize(),Math.min(d,step));
     if(G.idle>2.2&&d>15&&!G.out){const hz=v3(G.hook.x-A.x,0,G.hook.z-A.z).length();G.castDist=Math.max(8,hz-(G.spot==='waa'?0:4));G.bottom=bottomAt(G.castDist);G.hookDepth=Math.max(0,waveH(G.hook.x,G.hook.z,t)-G.hook.y);G.phase='sink';setTarget();G.slack=G.slack0=1.5;$('waitTxt').textContent='Bait sinking back';}
     if(G.phase==='retrieve'){if(G.spot!=='waa'&&d>14){const wy=waveH(G.hook.x,G.hook.z,t);G.hook.y=Math.min(G.hook.y+dt*1.6,wy-.15)}G.lineTarget=G.hook;if(Math.random()<dt*6)AU.click();if(d<1.2||G.rt>90){G.rt=0;const croc=JUMP&&!G.crocCaught&&(G.castDist||0)>20&&d<1.2&&rnd()<.06;toReady();if(croc)crocCatch()}}}
   if(G.phase==='fight'){fightStep(dt);if(G.F)VO.fightTick(G.F)}
@@ -2287,7 +2364,7 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
   // rig
   if(G.spot==='waa'){const c=G.canoe;c.y=waveH(c.x,c.z,t)-.05;canoe.position.copy(c);const hx=waveH(c.x+1.5,c.z,t)-waveH(c.x-1.5,c.z,t),hz=waveH(c.x,c.z+3,t)-waveH(c.x,c.z-3,t);canoe.rotation.set(0,Math.atan2(N0.x,N0.z),0);canoe.rotateX(-hz*.12);canoe.rotateZ(hx*.15);
     const rp=rope.geometry.attributes.position.array,a=mooring[1].position,b=c.clone().addScaledVector(v3().subVectors(A,c).setY(0).normalize(),3.1).add(v3(0,.3,0));for(let i=0;i<40;i++){const s=i/39,p=v3().lerpVectors(a,b,s);p.y-=Math.sin(s*Math.PI)*12;const wy=waveH(p.x,p.z,t);if(s>.08&&p.y<wy)p.y=wy;rp.set([p.x,p.y,p.z],i*3)}rope.geometry.attributes.position.needsUpdate=true}
-  jumpStep(dt);rodPose(dt);syncCrew();
+  rigDraw(t);jumpStep(dt);rodPose(dt);syncCrew();
   const showLine=!['ready','trophy','load','title','jump'].includes(G.phase);line.visible=showLine;sinker.visible=showLine&&G.phase!=='fight'&&G.phase!=='gaff';
   if(showLine){const sk=['sink','wait','bite'].includes(G.phase)&&G.slack0?clamp(1-(G.slack||0)/G.slack0,0,1):1;drawLine(G.lineTarget||G.hook,G.phase==='fight'?clamp(G.tens/12,0,1):G.phase==='fly'?.2:.15+.5*sk);sinker.position.copy(G.hook)}
   // camera
@@ -2319,7 +2396,7 @@ let t0c=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.
   // auto battery saver if the phone struggles
   if(!autoQ&&G.phase!=='load'){frames++;acc+=dt;if(acc>5){const fps=frames/acc;autoQ=true;if(fps<26&&SAVE.q==='high'){SAVE.q='low';applyQuality();toast('Switched to battery saver','For a smoother frame rate. Change it in Settings.',3)}}}
 }
-function setCond(){const w=18+Math.round(rnd()*8),c=(1.4+rnd()*1.2).toFixed(1);const sw=(2+rnd()*4).toFixed(0),tt=TIMES[SAVE.tod].haw;$('cond').textContent={kalae:`Wind ENE ${w} kt · Halaea current west ${c} kt`,opihikao:`Trades ENE ${w-4} kt · swell E ${sw} ft`,makuu:`Trades ENE ${w-4} kt · swell E ${sw} ft`,hilo:`Trades ENE ${w-8} kt · bay calm`,laupahoehoe:`Trades NE ${w-4} kt · swell N ${sw} ft`,kawaihae:`Wind NE ${w-6} kt off the Kohala Mountains · harbor calm`,kailua:`Light sea breeze ${Math.max(4,w-14)} kt · bay calm`}[SPOT.id]+` · ${tt}`}
+function setCond(){const w=18+Math.round(rnd()*8);G.windKt=SPOT.id==='kalae'?w:Math.max(4,w-10);const c=(1.4+rnd()*1.2).toFixed(1);const sw=(2+rnd()*4).toFixed(0),tt=TIMES[SAVE.tod].haw;$('cond').textContent={kalae:`Wind ENE ${w} kt · Halaea current west ${c} kt`,opihikao:`Trades ENE ${w-4} kt · swell E ${sw} ft`,makuu:`Trades ENE ${w-4} kt · swell E ${sw} ft`,hilo:`Trades ENE ${w-8} kt · bay calm`,laupahoehoe:`Trades NE ${w-4} kt · swell N ${sw} ft`,kawaihae:`Wind NE ${w-6} kt off the Kohala Mountains · harbor calm`,kailua:`Light sea breeze ${Math.max(4,w-14)} kt · bay calm`}[SPOT.id]+` · ${tt}`}
 
 /* =================== BOOT =================== */
 function start(data){

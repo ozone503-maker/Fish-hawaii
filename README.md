@@ -7,7 +7,7 @@ Shore fishing game off the cliffs at Ka Lae (South Point, Kaʻū, Hawaiʻi Islan
 - `index.html`: the playable game (single file, opens in a browser). Same build as the Claude artifact, Dec 21 2026.
 - `docs/species-chart.md`: species, spots and trophy weights.
 - `docs/cutscenes.md`: the 20 cut scenes.
-- `docs/cutscene-prompts.md`: video prompts for the cut scenes.
+- `grok/`: every brief for Grok bot (videos, art, cut scene prompts). `muse/`: every list for Muse.
 - `art/fishermen/`: fishermen art goes here (ryan, dave, skippy, ipo).
 - **[docs/audits/README.md](docs/audits/README.md)**: collected bot and human audits / improvement lists (start here for the current 20-area list).
 
