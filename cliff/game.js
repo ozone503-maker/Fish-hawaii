@@ -430,7 +430,7 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
 const CREW = [{ id: 'jessie', name: 'Jessie', pron: ['he', 'him', 'his'] }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 // 3D models: each jumper loads /cliff/models/<id>.glb (Ipo's river-gear model is separate from the fishing game's art/models/ipo.glb).
-const GLB = { ipo: 'cliff/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
+const GLB = { ipo: 'cliff/models/ipo.glb', jessie: 'cliff/models/jessie-rig.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
 // colors and build taken from each person's BroBots fighter art
 const LOOKS = {
   jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: '#93c7e6', head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
@@ -441,6 +441,40 @@ const LOOKS = {
   ipo: { skin: '#e88aa8', top: '#f2efe8', sleeve: '#f2efe8', pants: '#f2efe8', feet: '#ff7fb0', head: 'cap', hair: '#f5f3ee', h: 1.88, bulk: 1 },
   vidu: { skin: '#b07a55', top: '#b9b9b9', sleeve: null, pants: '#2f7f8f', shorts: true, feet: '#b07a55', head: 'long', hair: '#141414', beard: '#1a1a1a', h: 1.82, bulk: 1 } };
 // Same rig as the shore game: a still T-pose TRELLIS mesh gets hips, knees and shoulders.
+// a model that comes with its own skeleton (spine, neck, shoulders, elbows, wrists, hips, knees, ankles), rigged in Blender.
+// Poses are written in body space, the same numbers as the simple rig, and turned into each joint's own frame here.
+function rigSkeleton(gltf, opt) {
+  let sm = null; gltf.scene.traverse(o => { if (o.isSkinnedMesh && !sm) sm = o }); if (!sm) return null;
+  const B = n => { let f = null; sm.skeleton.bones.forEach(b => { if (!f && b.name.replace(/[._]/g, '').toLowerCase() === n) f = b }); return f };
+  const need = ['hips', 'spine', 'spine1', 'chest', 'thighl', 'shinl', 'thighr', 'shinr', 'upperarml', 'forearml', 'upperarmr', 'forearmr', 'footl', 'footr'];
+  const J = {}; for (const n of need) { J[n] = B(n); if (!J[n]) return null }
+  const wrap = new THREE.Group(); wrap.add(gltf.scene); wrap.updateMatrixWorld(true); sm.skeleton.update();
+  const box = new THREE.Box3(), P = sm.geometry.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); sm.applyBoneTransform(i, v); v.applyMatrix4(sm.matrixWorld); box.expandByPoint(v) }
+  const HT = 1.76, sc = HT / (box.max.y - box.min.y); gltf.scene.scale.multiplyScalar(sc); gltf.scene.position.set(-(box.max.x + box.min.x) / 2 * sc, -box.min.y * sc, -(box.max.z + box.min.z) / 2 * sc); wrap.updateMatrixWorld(true); sm.skeleton.update();
+  sm.frustumCulled = false; sm.castShadow = sm.receiveShadow = true;
+  const wq = new THREE.Quaternion(), rest = {};
+  for (const [k, b] of Object.entries(J)) { b.parent.getWorldQuaternion(wq); rest[k] = { q: b.quaternion.clone(), pw: wq.clone(), pwi: wq.clone().invert() } }
+  const wp = n => J[n].getWorldPosition(new THREE.Vector3());
+  const armDirL = wp('forearml').sub(wp('upperarml')).normalize(), armDirR = wp('forearmr').sub(wp('upperarmr')).normalize();
+  const hipY = wp('thighl').y;
+  if (opt && opt.crocs) for (const [sg, f] of [[1, 'footl'], [-1, 'footr']]) {   // Jessie's light blue Crocs, fitted to each foot and carried by the ankle
+    let x = 0, z = 0, c = 0, z0 = 9, z1 = -9; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); sm.applyBoneTransform(i, v); v.applyMatrix4(sm.matrixWorld); if (v.y < .09 && v.x * sg > .02) { x += v.x; z += v.z; c++; z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z) } }
+    if (!c) continue; const cr = croc(Math.max(.24, (z1 - z0) * 1.08)); J[f].updateWorldMatrix(true, false);
+    new THREE.Matrix4().copy(J[f].matrixWorld).invert().multiply(new THREE.Matrix4().makeTranslation(x / c, .045, (z0 + z1) / 2)).decompose(cr.position, cr.quaternion, cr.scale); J[f].add(cr) }
+  const e = new THREE.Euler(), rq = new THREE.Quaternion(), tq = new THREE.Quaternion();
+  const turn = (k, R) => { const r = rest[k]; J[k].quaternion.copy(r.pwi).multiply(R).multiply(r.pw).multiply(r.q) };   // R is a turn in body space, applied at that joint
+  const eul = (x, y, z) => rq.setFromEuler(e.set(x, y, z));
+  function apply(p, aP, aN) {
+    const ln = p.lean || 0, el = p.elbow != null ? p.elbow : .12;
+    turn('spine', eul(ln * .3, 0, 0)); turn('spine1', eul(ln * .35, 0, 0)); turn('chest', eul(ln * .35, 0, 0));   // a real curl through the back
+    turn('thighl', eul(p.hP + ln, 0, p.sP)); turn('thighr', eul(p.hN + ln, 0, -p.sN)); turn('shinl', eul(p.kP, 0, 0)); turn('shinr', eul(p.kN, 0, 0));
+    turn('upperarml', tq.setFromUnitVectors(armDirL, aP)); turn('upperarmr', tq.setFromUnitVectors(armDirR, aN));
+    turn('forearml', eul(0, -el, 0)); turn('forearmr', eul(0, el, 0));
+    const toe = p.toe || 0; turn('footl', eul(toe, 0, 0)); turn('footr', eul(toe, 0, 0));
+  }
+  return { mesh: wrap, b: {}, apply, spine: true, com: hipY + .05, height: HT };
+}
 function rigCrew(gltf, opt) {
   let src = null; gltf.scene.updateWorldMatrix(true, true); gltf.scene.traverse(m => { if (m.isMesh && !src) src = m }); if (!src) return null;
   const geo = src.geometry.clone(); geo.applyMatrix4(src.matrixWorld); geo.computeBoundingBox(); const bb = geo.boundingBox, HT = 1.76, s = HT / (bb.max.y - bb.min.y);
@@ -499,23 +533,24 @@ function builtFigure(id) {
   return { mesh: g, b: { hipP, kneeP, hipN, kneeN, armP, armN }, com: 1.0 * k, height: L.h };
 }
 const loader = new GLTFLoader(), MODELS = {};
-function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { const fb = () => builtFigure(id); if (!GLB[id]) return res(fb()); loader.load(ROOT + GLB[id], g => { try { res(rigCrew(g, { crocs: id === 'jessie' }) || fb()) } catch (e) { res(fb()) } }, undefined, () => res(fb())) }); return MODELS[id] }
+function loadCrew(id) { if (MODELS[id]) return MODELS[id]; MODELS[id] = new Promise(res => { const fb = () => builtFigure(id); if (!GLB[id]) return res(fb()); loader.load(ROOT + GLB[id], g => { try { res(rigSkeleton(g, { crocs: id === 'jessie' }) || rigCrew(g, { crocs: id === 'jessie' }) || fb()) } catch (e) { res(fb()) } }, undefined, () => res(fb())) }); return MODELS[id] }
 
 // A person: outer group sits at the body's middle so flips and twists spin around it
 class Person {
   constructor(rig) { this.rig = rig; this.g = new THREE.Group(); this.inner = new THREE.Group(); this.inner.add(rig.mesh); rig.mesh.position.y = -rig.com; this.g.add(this.inner); scene.add(this.g);
     this.pose = poseOf('stand'); this.target = poseOf('stand'); this.yaw = 0; this.pitch = 0; this.twist = 0; this.rate = 10 }
-  setPose(name, rate = 10) { this.target = typeof name === 'string' ? poseOf(name) : name; this.rate = rate }
+  setPose(name, rate = 10) { this.target = typeof name === 'string' ? poseOf(name, this.rig.spine) : name; this.rate = rate }
   update(dt, t) {
     const k = 1 - Math.exp(-dt * this.rate), p = this.pose, q = this.target;
-    for (const key of ['hP', 'kP', 'hN', 'kN', 'sP', 'sN', 'lean']) p[key] = lerp(p[key], q[key], k);
-    this.inner.rotation.x = p.lean;   // the upper body folds forward at the hips for a tuck or a pike
+    for (const key of ['hP', 'kP', 'hN', 'kN', 'sP', 'sN', 'lean', 'elbow', 'toe']) p[key] = lerp(p[key], q[key], k);
+    this.inner.rotation.x = this.rig.spine ? 0 : p.lean;   // the upper body folds forward at the hips for a tuck or a pike (a real skeleton bends its own spine)
     p.aP.lerp(q.aP, k).normalize(); p.aN.lerp(q.aN, k).normalize();
     let { hP, kP, hN, kN, sP, sN } = p;
     if (q.cycle) { const c = Math.sin(t * q.cycle); hP += c * q.amp; hN -= c * q.amp; kP += Math.max(0, -c) * q.amp * 1.4; kN += Math.max(0, c) * q.amp * 1.4 }
+    if (this.rig.apply) { let aP = p.aP, aN = p.aN; if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() } this.rig.apply({ hP, kP, hN, kN, sP, sN, lean: p.lean, elbow: p.elbow, toe: p.toe }, aP, aN) } else {
     const b = this.rig.b; b.hipP.rotation.set(hP, 0, sP); b.hipN.rotation.set(hN, 0, -sN); b.kneeP.rotation.x = kP; b.kneeN.rotation.x = kN;
     let aP = p.aP, aN = p.aN; if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() }
-    b.armP.quaternion.setFromUnitVectors(v3(1, 0, 0), aP); b.armN.quaternion.setFromUnitVectors(v3(-1, 0, 0), aN);
+    b.armP.quaternion.setFromUnitVectors(v3(1, 0, 0), aP); b.armN.quaternion.setFromUnitVectors(v3(-1, 0, 0), aN); }
     const qy = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.yaw), qx = new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), this.pitch), qt = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.twist);
     this.g.quaternion.copy(qy).multiply(qx).multiply(qt);
   }
@@ -543,7 +578,14 @@ const POSES = {
   flop: [-.1, .2, -.1, .2, .4, .4, [1, .2, 0], [-1, .2, 0]],
   hang: [-.45, .35, -.45, .35, .06, .06, [.12, 1, .05], [-.12, 1, .05]],
 };
-function poseOf(n) { const a = POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0 } }
+// a jumper with a real skeleton can curl the back and bend the elbows, so these moves go all the way (same numbers as POSES, plus elbow bend and pointed toes)
+const SKEL_POSES = {
+  tuck: [-3.15, 2.6, -3.15, 2.6, .1, .1, [.2, -.55, .8], [-.2, -.55, .8], 0, 0, 0, .75, .9, .5],   // knees pulled up to the chest, arms wrapped round the shins, back curled
+  pike: [-2.9, 0, -2.9, 0, .06, .06, [.18, .75, .65], [-.18, .75, .65], 0, 0, 0, 1.15, .1, .9],   // folded flat at the hips, legs straight out, hands to the toes
+  grab: [-2.55, 2.45, -.25, .1, .05, .05, [.25, -.75, .6], [-1, .15, .1], 0, 0, 0, .35, .45, .6],   // one knee hugged up high with that hand, the other leg long, free arm out
+  lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0], 0, 0, 0, 0, .05, .9],   // straight as a pencil, toes pointed
+};
+function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0, elbow: a[12] != null ? a[12] : .12, toe: a[13] || 0 } }
 
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
