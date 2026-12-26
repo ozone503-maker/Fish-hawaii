@@ -430,7 +430,7 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
 const CREW = [{ id: 'jessie', name: 'Jessie', pron: ['he', 'him', 'his'] }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 // 3D models: each jumper loads /cliff/models/<id>.glb (Ipo's river-gear model is separate from the fishing game's art/models/ipo.glb).
-const GLB = { ipo: 'cliff/models/ipo.glb', jessie: 'cliff/models/jessie-rig.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
+const GLB = { ipo: 'cliff/models/ipo-rig.glb', jessie: 'cliff/models/jessie-rig.glb', gavin: 'cliff/models/gavin-rig.glb', jason: 'cliff/models/jason-rig.glb', '4waze': 'cliff/models/4waze-rig.glb', rich: 'cliff/models/rich-rig.glb', vidu: 'cliff/models/vidu-rig.glb' };   // each rigged in Blender with a full skeleton
 // colors and build taken from each person's BroBots fighter art
 const LOOKS = {
   jessie: { skin: '#d29a78', top: null, sleeve: null, pants: '#3fa6d8', shorts: true, feet: '#93c7e6', head: 'topknot', hair: '#5b4532', beard: '#b9b2a6', h: 1.84, bulk: 1 },
@@ -701,7 +701,7 @@ function tourStart() {
   addKdu(-TL.entry);
   const rivals = CREW.filter(c => c.id !== S.who).sort(() => Math.random() - .5).slice(0, 3);
   const skill = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997; return (h / 997 - .5) * .12 };   // each of the crew is a little better or worse, the same every time
-  T = { me: [], cpu: rivals.map(c => ({ id: c.id, name: c.name, k: skill(c.id), s: [] })) };
+  T = { me: [], fresh: true, cpu: rivals.map(c => ({ id: c.id, name: c.name, k: skill(c.id), s: [] })) };
   G.hearts = 3; G.points = 0; G.jumpsDone = 0; hearts(); points(); tourBar(); return true;
 }
 function tourJump(total) {
@@ -728,7 +728,7 @@ function tourEnd() {
   const li = document.createElement('li'); li.textContent = next ? (place <= 2 ? `${SPOTNAME(next.spot)} is open: entry ${next.entry} Kudoken.` : `Place 1st or 2nd here to open ${SPOTNAME(next.spot)}.`) : place === 1 ? 'Champion of the river. Every tournament is yours to defend.' : 'Win here to be champion.'; ul.append(li);
   T.over = { place, next: next && place <= 2 ? next.spot : null };
   $('bAgain').textContent = T.over.next ? `Go to ${SPOTNAME(T.over.next)}` : 'Back to the title';
-  if (place <= 2) BROLL.play(place === 1 ? 'win' : 'place', () => $('sResult').classList.add('on')); else $('sResult').classList.add('on');
+  BROLL.play(place === 1 ? 'win' : place === 2 ? 'place' : 'lose', () => $('sResult').classList.add('on'));
 }
 tourTitle();
 
@@ -798,7 +798,9 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 
 /* title, picker, settings */
 $('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
-{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; if (LOOK.titleImage) $('title').style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}${LOOK.titleImage})`; $('title').style.backgroundSize = 'cover'; $('title').style.backgroundPosition = '62% 35%' }
+{ const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; const tb = $('title'); tb.style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}cliff/art/title-crocs.webp)`; tb.style.backgroundSize = 'cover'; tb.style.backgroundPosition = '50% 40%';
+  // looking down past Jessie's Crocs into the pool: a still shows at once, the short loop plays over it unless the phone is saving data
+  if (!(navigator.connection && navigator.connection.saveData)) { const v = document.createElement('video'); v.id = 'titleVid'; Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto', poster: ROOT + 'cliff/art/title-crocs.webp', src: ROOT + 'cliff/broll/web/title-crocs.mp4' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); tb.prepend(v); v.play?.().catch(() => { }) } }
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) })
   const mx = document.createElement('button'); mx.className = 'soon'; mx.disabled = true; const mi = new Image(); mi.src = ROOT + 'cliff/art/maxwell.jpg'; mi.alt = 'Maxwell Edison'; const mn = document.createElement('b'); mn.textContent = 'Maxwell · soon'; mx.append(mi, mn); w.append(mx) }   // Maxwell Edison joins once his profile is in
 buildWho();
@@ -837,9 +839,13 @@ $('bGo').onclick = async () => {
 // 540x960 with no sound, about 0.4 to 1.2 MB each, and the phone keeps it after the first play.
 // The game waits underneath while a clip plays. If a clip is slow to start, the game just carries on without it.
 const BROLL = (() => {
-  const SET = { intro: ['edge-peek', 'edge-peek-2', 'title-crocs', 'title-crocs-2', 'wet-rock-run', 'wet-rock-run-2', 'waterfall-drift', 'waterfall-drift-2'], ropeswing: ['rope-swing'], ocean: ['ka-lae-ocean'],
-    clean: ['perfect-dive', 'perfect-dive-2', 'underwater-punch', 'underwater-punch-2'], ten: ['judges-ten'], cannon: ['cannonball', 'cannonball-2'], flop: ['belly-flop', 'belly-flop-2'], dud: ['judges-wince'],
-    win: ['crowd-cheer', 'crowd-cheer-2', 'high-five', 'high-five-2'], place: ['high-five', 'high-five-2'] };
+  const SET = { intro: ['edge-peek', 'edge-peek-2', 'edge-peek-3', 'title-crocs', 'title-crocs-2', 'title-crocs-3', 'wet-rock-run', 'wet-rock-run-2', 'wet-rock-run-3', 'waterfall-drift', 'waterfall-drift-2', 'waterfall-drift-3'],
+    jungle: ['jungle-intro', 'jungle-intro-2', 'jungle-intro-3'], tea: ['tea-intro', 'tea-intro-2', 'tea-intro-3'], ropeswing: ['rope-swing', 'rope-swing-2', 'rope-swing-3'], ocean: ['ka-lae-ocean', 'ka-lae-ocean-2', 'ka-lae-ocean-3'],
+    clean: ['perfect-dive', 'perfect-dive-2', 'perfect-dive-3', 'underwater-punch', 'underwater-punch-2', 'underwater-punch-3'], great: ['judge-dia', 'judge-erv'],
+    ten: ['judges-ten', 'judges-ten-2', 'judges-ten-3', 'judge-buffbot', 'judge-shockbot'], cannon: ['cannonball', 'cannonball-2', 'cannonball-3'], flop: ['belly-flop', 'belly-flop-2', 'belly-flop-3'],
+    dud: ['judges-wince', 'judges-wince-2', 'judges-wince-3', 'climb-out', 'climb-out-2', 'climb-out-3'], swept: ['swept', 'swept-2', 'swept-3'],
+    win: ['crowd-cheer', 'crowd-cheer-2', 'crowd-cheer-3', 'high-five', 'high-five-2', 'high-five-3'], place: ['high-five', 'high-five-2', 'high-five-3'],
+    tourstart: ['tour-start', 'tour-start-2', 'tour-start-3'], lose: ['tour-lose', 'tour-lose-2', 'tour-lose-3'] };
   const box = $('cut'), v = $('broll'), bag = {}, recent = []; let on = false, after = null, wait = 0, shown = false;
   const off = (navigator.connection && navigator.connection.saveData) || !v;
   function end() { if (!on) return; on = false; clearTimeout(wait); box.classList.remove('on'); v.pause(); setTimeout(() => { if (!on) { v.removeAttribute('src'); v.load() } }, 300); const f = after; after = null; f && f(shown) }   // tells the caller whether the clip really showed
@@ -874,7 +880,8 @@ function toReady() {
   $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
   $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
-  if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : 'intro'), 600) }   // one clip when you first walk up to a spot
+  if (T && T.fresh) { T.fresh = false; G.introClip = true; setTimeout(() => BROLL.play('tourstart'), 600) }   // the crew lines up when a tournament starts
+  else if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : SPOT.id === 'jungle' ? 'jungle' : SPOT.id === 'tea' ? 'tea' : 'intro'), 600) }   // one clip when you first walk up to a spot
 }
 const bRun = $('bRun');
 // tap to start running, hold to bend the knees, let go to leap
@@ -1037,7 +1044,7 @@ function entry() {
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
-  const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
+  const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : total >= 40 && Math.random() < .5 ? 'great' : Math.random() < .6 ? 'clean' : null) : null;   // a near-perfect jump can get Dia or Erv holding up 9.5
   const res = J.result, snap = (kind === 'pencil' || kind === 'dive' || kind === 'cannon') ? 'good' : (hurt || kind === 'dud') ? 'bad' : null;   // a still only when no clip plays
   setTimeout(() => { if (!clip) { showCards(res); SNAP.show(snap); return } if (JREC.rec) JREC.stop(); BROLL.play(clip, played => { if (played) cutBack(res); else { showCards(res); SNAP.show(snap) } }) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
 }
@@ -1114,7 +1121,7 @@ function swimStep(dt) {
   if (G.swimHold && Math.random() < dt * 4) spray(v3(P.x, 0, P.z), 2, .5);
   const total = J.from.distanceTo(tgt); $('swI').style.width = clamp((1 - d / total) * 100, 0, 100) + '%'; $('swV').textContent = `${d.toFixed(0)} m to the rock`;
   if (d < .9) { J.st = 'climb'; J.t = 0; J.from = P.clone(); me.setPose('climb', 8); $('swimTxt').textContent = 'Up on the rock.'; G.phase = 'walk' }
-  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'The current took you past the rock.'; VO.say('swept', { cut: true }); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
+  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'The current took you past the rock.'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
 }
 // walk back along the worn path to the run-up
 const PATHW = PATH.map(([x, dz]) => { const z = edgeNear(x, topNear(x)) + dz; return v3(x, groundY(x, z), z) });
