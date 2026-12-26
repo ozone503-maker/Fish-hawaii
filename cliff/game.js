@@ -508,7 +508,8 @@ class Person {
   setPose(name, rate = 10) { this.target = typeof name === 'string' ? poseOf(name) : name; this.rate = rate }
   update(dt, t) {
     const k = 1 - Math.exp(-dt * this.rate), p = this.pose, q = this.target;
-    for (const key of ['hP', 'kP', 'hN', 'kN', 'sP', 'sN']) p[key] = lerp(p[key], q[key], k);
+    for (const key of ['hP', 'kP', 'hN', 'kN', 'sP', 'sN', 'lean']) p[key] = lerp(p[key], q[key], k);
+    this.inner.rotation.x = p.lean;   // the upper body folds forward at the hips for a tuck or a pike
     p.aP.lerp(q.aP, k).normalize(); p.aN.lerp(q.aN, k).normalize();
     let { hP, kP, hN, kN, sP, sN } = p;
     if (q.cycle) { const c = Math.sin(t * q.cycle); hP += c * q.amp; hN -= c * q.amp; kP += Math.max(0, -c) * q.amp * 1.4; kN += Math.max(0, c) * q.amp * 1.4 }
@@ -526,12 +527,12 @@ const POSES = {
   ready: [-.25, .45, -.25, .45, .05, .05, [.4, -.7, -.5], [-.4, -.7, -.5]],
   open: [-.05, .1, -.05, .1, .12, .12, [1, .1, .15], [-1, .1, .15]],
   lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0]],
-  tuck: [-2.1, 2.3, -2.1, 2.3, .1, .1, [.3, -.3, 1], [-.3, -.3, 1]],
+  tuck: [-2.7, 2.6, -2.7, 2.6, .1, .1, [.2, -.85, .5], [-.2, -.85, .5], 0, 0, 0, .5],   // knees to the chest, hands on the shins, back rounded
   crouch: [-1.05, 1.8, -1.05, 1.8, .05, .05, [.35, -.45, -.8], [-.35, -.45, -.8]],
   dive: [0, 0, 0, 0, 0, 0, [.08, 1, 0], [-.08, 1, 0]],
-  pike: [-1.6, 0, -1.6, 0, .08, .08, [.15, -.55, 1], [-.15, -.55, 1]],
+  pike: [-2, 0, -2, 0, .08, .08, [.15, -.7, .7], [-.15, -.7, .7], 0, 0, 0, .8],   // folded at the hips, legs straight, reaching for the toes
   spread: [-.1, 0, -.1, 0, .75, .75, [1, .7, 0], [-1, .7, 0]],
-  grab: [-1.7, 2, .15, .1, .05, .05, [.15, -.35, 1], [-1, .5, 0]],
+  grab: [-2.5, 2.5, .15, .1, .05, .05, [.1, -.55, .83], [-1, .4, 0], 0, 0, 0, .15],   // one knee up with that hand on it, the other arm out
   kick: [-.6, .6, -.6, .6, .05, .05, [1, .3, .3], [-1, .3, .3], 9, .9],
   cheer: [0, 0, 0, 0, .1, .1, [.4, 1, .1], [-.4, 1, .1]],
   swim: [.1, .2, .1, .2, 0, 0, [.3, 1, 0], [-.3, 1, 0], 7, .35, 5],
@@ -542,7 +543,7 @@ const POSES = {
   flop: [-.1, .2, -.1, .2, .4, .4, [1, .2, 0], [-1, .2, 0]],
   hang: [-.45, .35, -.45, .35, .06, .06, [.12, 1, .05], [-.12, 1, .05]],
 };
-function poseOf(n) { const a = POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0 } }
+function poseOf(n) { const a = POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0 } }
 
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
@@ -907,7 +908,7 @@ function airStep(dt) {
   if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .3) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
   if (J.spin) { const s = J.spin, S = s.S; s.t += dt; const k = Math.min(1, s.t / S.dur), v = s.from + S.dir * TAU * k; if (S.ax === 'p') me.pitch = v; else me.twist = v;
     if (k >= 1) { J.spin = null; addMove(S.name, S.pts, s.m, S.diff); if (!J.line && !J.cannon) { J.pose = 'open'; me.setPose('open', 12) }
-      if (S.ax === 'p') { J.L = S.dir * (.3 + Math.random() * .8) * (1.2 - .5 * (J.power || 0)); pop(S.dir < 0 ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') } } }   // a flip never stops dead: a little over rotation to fix on the last beat
+      if (S.ax === 'p') { J.L = S.dir * .3; pop(S.dir < 0 ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') } } }   // a flip carries a little steady over-rotation, the same every time, to fix on the last beat
   else if (J.line) { const l = J.line; l.t += dt; const k = Math.min(1, l.t / l.dur); me.pitch = l.from + (l.to - l.from) * (1 - (1 - k) * (1 - k)) }
   else { me.pitch += (J.L / (INERTIA[J.pose] || 1)) * dt; me.twist += (J.Lt / (TW_I[J.pose] || 1)) * dt }
   if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.line = null; J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
@@ -982,7 +983,7 @@ function entry() {
   if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, Math.round((dn.score + 2.5) * 10) / 10); dn.note = 'CAPSIZED!'; setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'tube' ? ' · bounced off a tube' : ' · bounced off a raft' } }
   const total = Math.min(50, Math.round(cards.reduce((a, c) => a + c.score, 0) * J5.mult * 10) / 10), pts = hurt ? 0 : Math.round((tricks + bonus + total * 34) * (J.how === 'stumble' ? .5 : 1));
   tourJump(total);
-  J.result = { kduCap, verdict, kind, pts, tricks, cards, total, mult: J5.mult, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
+  J.result = { kduCap, verdict, kind, pts, tricks, cards, total, mult: J5.mult, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(hurt ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
@@ -1003,35 +1004,30 @@ function entry() {
 // Buffbot Bro creativity, ShockBot hype. The landing gates the other four; a clean landing earns a small difficulty bonus.
 const LANES = { wailuku: { diff: 1.6, kinds: 3, air: 2.05 }, ocean: { diff: 1.6, kinds: 3, air: 1.95 }, jungle: { diff: 1.2, kinds: 2, air: 1.74 }, tea: { diff: 1.2, kinds: 2, air: 1.56 }, ropeswing: { diff: .7, kinds: 1, air: 1.38 } };
 function judge(r) {
-  const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, mv = r.mv;
+  // Jessie's order, most important first: clean landing 15, clean jump 10, height and distance 10, tricks 10, different tricks 5 = 50.
+  // The judges all score that same jump; each leans half a point at most toward the part they care about.
+  const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, mv = r.mv;
   const clean = K === 'pencil' || K === 'dive', hurt = K === 'flop' || K === 'neck';
-  const d = mv.reduce((a, m) => a + m.diff, 0), kinds = new Set(mv.map(m => m.kind)).size, reps = mv.length - new Set(mv.map(m => m.name)).size;
-  // Erv, technique: the line of the body into the water, every move finished, nothing clipped
-  let erv = clean ? 10 - Math.max(0, r.errD - 5) * .2 : K === 'safe' ? 6 - (r.errD - 15) * .2 : K === 'cannon' ? 3 : K === 'dud' ? 1 : 0;
-  if (clean || K === 'safe') { if (r.messy) erv -= 1.5; if (r.bonked) erv -= 2 }
-  // Dinny, the show: how close to the edge, how much power, and the splash (huge for a cannonball, none at all for a rip)
-  const show = K === 'cannon' ? clamp(r.splash / 2.6, 0, 1) : r.rip ? 1 : clean ? .7 : .45;
-  let din = 10 * (.45 * r.edge + .25 * r.power + .3 * show);
-  // Dia, difficulty: the finished moves against what this spot has room for
-  let dia = K === 'cannon' ? 0 : 10 * Math.pow(clamp(d / sp.diff, 0, 1), .8);
-  // Buffbot Bro, creativity: different kinds of moves, each repeat costs a fifth
-  let buf = K === 'cannon' ? .5 : mv.length ? 10 * clamp(kinds / sp.kinds, 0, 1) * Math.max(0, 1 - .2 * reps) : 1;
-  // ShockBot, hype: power, air time and a full set of moves
-  let sho = 10 * (.35 * r.power + .25 * clamp(r.air / sp.air, 0, 1) + .4 * clamp(mv.length / 3, 0, 1)); if (K === 'cannon') sho *= .3;
-  if (hurt) erv = din = dia = buf = sho = 0;
-  else if (K === 'dud') [din, dia, buf, sho] = [din, dia, buf, sho].map(v => Math.min(1, v * .3));   // a dud gets 1 at most from anyone
-  else if (K === 'safe') { din *= .8; dia *= .6; buf *= .6; sho *= .6 }
-  if (r.ranOff) { erv *= .5; din *= .5; dia *= .5; buf *= .5; sho *= .5 }
-  const mult = clean ? 1 + .1 * clamp(d / sp.diff, 0, 1) : 1;   // small bonus for hard moves, only on a clean landing
+  const names = mv.map(m => m.name), uniq = new Set(names).size, reps = names.length - uniq, count = uniq + .5 * reps;
+  let land = clean ? 15 - .2 * r.errD : K === 'safe' ? 6 - .2 * (r.errD - 15) : K === 'cannon' ? 7 : K === 'dud' ? 1 : 0;
+  if (clean && r.rip) land = Math.min(15, land + .5);
+  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 10 * (.55 * r.edge + .45 * form);
+  let high = 10 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1));
+  let trick = [0, 4, 7, 10, 10][Math.min(4, Math.floor(count))] + (count % 1 ? ([4, 3, 3, 0, 0][Math.min(4, Math.floor(count))]) * .5 : 0);
+  let vary = [0, 2, 4, 5, 5][Math.min(4, uniq)];
+  if (K === 'safe') { trick *= .5; vary *= .5 } else if (K === 'dud') { jump *= .2; high *= .2; trick *= .2; vary *= .2 } else if (K === 'cannon') { trick = 0; vary = 0 }
+  if (r.ranOff) { jump = 0; high *= .5; trick *= .5; vary *= .5 }
+  if (hurt) land = jump = high = trick = vary = 0;
+  const parts = { land: r1(land), jump: r1(jump), high: r1(high), trick: r1(trick), vary: r1(vary) }, base = land + jump + high + trick + vary, br = base / 50;
+  const lean = x => clamp(x - br, -.5, .5) * (hurt ? 0 : 1), card = x => c10(base / 5 + lean(x));
   const cards = [
-    { id: 'erv', name: 'Erv', lane: 'Technique', score: c10(erv), note: hurt ? 'No.' : K === 'cannon' ? 'Cannonball. Fine.' : K === 'dud' ? 'Way off line.' : r.bonked ? 'You hit the rock.' : r.messy ? 'Finish your moves.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
-    { id: 'dinny', name: 'Dinny', lane: 'The show', score: c10(din), note: hurt ? 'OOF' : K === 'cannon' ? 'SPLASH!' : r.ranOff ? 'RAN OFF' : r.rip ? 'NO SPLASH!' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'OK', sign: true },
-    { id: 'dia', name: 'Dia', lane: 'Difficulty', score: c10(dia), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : d >= sp.diff ? 'Now THAT is hard.' : d >= sp.diff * .5 ? 'Good difficulty.' : 'Try a flip.' },
-    { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: c10(buf), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : kinds >= sp.kinds ? 'Love the variety!' : 'Nice. Add a new one.' },
-    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: c10(sho), note: hurt ? 'Ooh, that hurt!' : K === 'cannon' ? 'Big splash, low hype.' : sho >= 7 ? (mv.length >= 3 ? 'What a combo! Hype!' : 'Huge power! Hype!') : mv.length < 2 ? 'More moves, more hype!' : 'Crank up the hype!' },
+    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 15), note: hurt ? 'No.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
+    { id: 'dinny', name: 'Dinny', lane: 'The show', score: card(jump / 10), note: hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.messy ? 'MESSY' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN', sign: true },
+    { id: 'dia', name: 'Dia', lane: 'Difficulty', score: card(trick / 10), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : count >= 3 ? 'Now THAT is a lot.' : 'Fit in another one.' },
+    { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: card(vary / 5), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : uniq >= 3 ? 'Love the variety!' : 'Nice. Add a new one.' },
+    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: card(high / 10), note: hurt ? 'Ooh, that hurt!' : high >= 8 ? 'Huge air! Hype!' : high >= 5 ? 'Good height!' : 'Run harder, fly higher!' },
   ];
-  if (K === 'safe' || K === 'dud') { const N = K === 'dud' ? { dia: 'Not landed.', buffbot: 'Line it up!', shockbot: 'That almost stung!' } : { dia: 'Past 15 degrees.', buffbot: 'So close. Line it up.', shockbot: 'Stick the landing!' }; cards.forEach(c => { if (N[c.id]) c.note = N[c.id] }) }
-  return { cards, mult };
+  return { cards, mult: 1, parts };
 }
 // after a clip you're already back up top: the clip stands in for the swim, the climb out and the walk back
 function cutBack(r) {
@@ -1043,7 +1039,7 @@ function cutBack(r) {
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
   r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = c.auto ? 'jc auto' : 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.lane ? `${c.name} · ${c.lane}` : c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
-  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'}${r.mult > 1.005 ? ` · +${Math.round((r.mult - 1) * 100)}% hard moves` : ''} · ${r.total.toFixed(1)} / 50`; el.append(tot);
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'} · ${r.total.toFixed(1)} / 50${r.parts ? ` (landing ${r.parts.land} · jump ${r.parts.jump} · height ${r.parts.high} · tricks ${r.parts.trick} · variety ${r.parts.vary})` : ''}`; el.append(tot);
   el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
