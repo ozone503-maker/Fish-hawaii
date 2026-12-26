@@ -60,7 +60,8 @@
      "#9aab5a"
     ],
     "titleImage": "cliff/art/spots/wailuku/title.jpg",
-    "foliageImage": null
+    "foliageImage": "cliff/art/spots/wailuku/foliage.png",
+    "backgroundImage": "cliff/art/backgrounds/bg-main-cliff-wide.webp"
    },
    "crew": {
     "cast": [
@@ -69,7 +70,8 @@
      "jason",
      "4waze",
      "rich",
-     "ipo"
+     "ipo",
+     "vidu"
     ],
     "guide": "ipo"
    },
@@ -156,7 +158,8 @@
      "fogFar": 220,
      "foliage": 2,
      "vines": 2.4
-    }
+    },
+    "backgroundImage": "cliff/art/spots/jungle/background.webp"
    },
    "crew": {
     "cast": [
@@ -165,7 +168,8 @@
      "jason",
      "4waze",
      "rich",
-     "ipo"
+     "ipo",
+     "vidu"
     ],
     "guide": "ipo"
    },
@@ -242,7 +246,8 @@
      "foliage": 0.15,
      "vines": 0.1
     },
-    "green": "#7f8250"
+    "green": "#7f8250",
+    "backgroundImage": "cliff/art/spots/ocean/background.webp"
    },
    "crew": {
     "cast": [
@@ -251,7 +256,8 @@
      "jason",
      "4waze",
      "rich",
-     "ipo"
+     "ipo",
+     "vidu"
     ],
     "guide": "ipo"
    },
@@ -331,7 +337,8 @@
      "fog": "#cdd0b8"
     },
     "bed": "#2b2119",
-    "bed2": "#3a2a1a"
+    "bed2": "#3a2a1a",
+    "backgroundImage": "cliff/art/spots/tea/background.webp"
    },
    "crew": {
     "cast": [
@@ -340,7 +347,8 @@
      "jason",
      "4waze",
      "rich",
-     "ipo"
+     "ipo",
+     "vidu"
     ],
     "guide": "ipo"
    },
@@ -411,7 +419,8 @@
      "#9aab5a"
     ],
     "titleImage": "cliff/art/spots/wailuku/title.jpg",
-    "foliageImage": null
+    "foliageImage": null,
+    "backgroundImage": "cliff/art/spots/ropeswing/background.webp"
    },
    "crew": {
     "cast": [
@@ -420,7 +429,8 @@
      "jason",
      "4waze",
      "rich",
-     "ipo"
+     "ipo",
+     "vidu"
     ],
     "guide": "ipo"
    },

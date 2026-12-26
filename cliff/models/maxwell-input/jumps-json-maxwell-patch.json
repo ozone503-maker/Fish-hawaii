@@ -1,0 +1,52 @@
+{
+  "_about": "PROPOSED patch for cliff/jumps.json, not applied. Add maxwell to crew.cast at each spot and add the jumpers block only after a real cliff/models/maxwell.glb lands, on Jessie word. Stats are placeholders for tuning, not canon.",
+  "crew_cast_add": "maxwell",
+  "crew_cast_result": [
+    "jessie",
+    "gavin",
+    "jason",
+    "4waze",
+    "rich",
+    "ipo",
+    "vidu",
+    "maxwell"
+  ],
+  "jumpers": {
+    "maxwell": {
+      "name": "Maxwell Edison",
+      "heightFt": 6.0,
+      "weightLb": 200,
+      "outfit": "shirtless, plain black board shorts, barefoot, silver chain",
+      "art": {
+        "riverTransparent": "cliff/models/maxwell-input/maxwell-river-outfit-transparent.png",
+        "turnaround": "cliff/models/maxwell-input/maxwell-turnaround-front-side-back-transparent.png",
+        "tpose": "cliff/models/maxwell-input/maxwell-tpose-transparent-existing.png",
+        "actionGood": [
+          "cliff/art/snapshots/maxwell-good-1.webp",
+          "cliff/art/snapshots/maxwell-good-2.webp",
+          "cliff/art/snapshots/maxwell-good-3.webp"
+        ],
+        "actionBad": [
+          "cliff/art/snapshots/maxwell-bad-1.webp",
+          "cliff/art/snapshots/maxwell-bad-2.webp",
+          "cliff/art/snapshots/maxwell-bad-3.webp"
+        ],
+        "modelGlb": null,
+        "modelGlbNote": "BLOCKED: no image-to-3D generator in workspace. Prep art at cliff/models/maxwell-input/, see its README.md. No GLB was faked."
+      },
+      "statsPlaceholder": {
+        "_placeholder": true,
+        "airControl": 0.45,
+        "rotationSpeed": 0.5,
+        "entryCleanliness": 0.7,
+        "splashSize": 1.3,
+        "styleBonus": {
+          "pencil": 0.1,
+          "cannon": 0.25,
+          "flip": -0.2
+        },
+        "note": "Heaviest jumper: biggest splash, slow rotation, cannonball scores, flip is his risk move. Tune against the 1000-jump sim before locking."
+      }
+    }
+  }
+}

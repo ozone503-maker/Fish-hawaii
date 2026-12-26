@@ -104,3 +104,12 @@ Buffbot Bro, full body, river clothes, standing on black lava rock by a waterfal
 ShockBot, full body, river clothes, standing on black lava rock by a waterfall, vertical
 
 - River outfit stills landed Dec 24, 2026: all 14 Muse stills in `cliff/art/river-outfits/` (jessie, gavin, jason, 4waze, rich, ipo, erv, dinny, dia, buffbot, shockbot, ryan, dave, skippy), Jessie QC passed.
+
+## Missing art drop, Dec 25, 2026
+
+Done in one commit, see the missing art section in `cliff/README.md` and `cliff/art/contact-missing-art.webp`: cover, wailuku foliage (wired in jumps.json), 4 backgrounds plus 4 spot backgrounds (backgroundImage recorded per spot, not read by game.js yet), Vidu river outfit and 6 portrait snapshots (cast updated in jumps.json, Vidu already playable), Dinny judge 1 to 6 plus judge-dinny.mp4 slideshow and web copy, Maxwell 3D input package with notes and jumps patch, 3D quality pass notes, movie scene still and brief.
+
+Still open:
+- Maxwell GLB: blocked, no image-to-3D generator in the workspace. Input package is ready at `cliff/models/maxwell-input/`. Do not add Maxwell to the cast or enable his button until `cliff/models/maxwell.glb` is real.
+- Cover verdict: Jessie on the cover reads very lean and aged, hair wild and brown, beard small, Ipo short and poodle-like. Jessie calls keep, fix or park before public use.
+- Claude wiring when ready: read `look.backgroundImage` for spot title or loading backdrops, place judge-dinny in a BROLL set, check wailuku foliage cards in game for density.
