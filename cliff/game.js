@@ -636,14 +636,17 @@ const LINES = {
   short: [['jason', 'You chickened out a whole step early!', 'cliff_short_0_jason'], ['gavin', 'Commit, soldier. The edge is not a suggestion.', 'cliff_short_1_gavin'], ['rich', 'Let go at the edge, not the parking lot.'], ['ipo', 'Eh, da cliff stay right there, brah.'], ['4waze', 'Closer. Way closer.', 'cliff_short_4_4waze']],
   clip: [['jason', 'Whoa! You forgot to actually jump!', 'cliff_clip_0_jason'], ['rich', 'You gotta clear that ledge. Run it out.'], ['gavin', 'Release the run, soldier! Release it!', 'cliff_clip_2_gavin'], ['ipo', 'Brah, let go da button already!']],
   cold: [['jason', 'Cold! Oh man, that is cold!', 'cliff_cold_0_jason'], ['jessie', 'Mauna Kea water wakes you up. Woo!', 'cliff_cold_1_jessie'], ['rich', 'Brr. That one gets you in the chest.'], ['ipo', 'Ho, so cold, brah!'], ['4waze', 'Cold. Good cold.', 'cliff_cold_4_4waze'], ['gavin', 'Cold builds character.', 'cliff_cold_5_gavin']],
-  swim: [['rich', 'Swim for the flat rock downstream. Let the current help you.']],
+  swim: [['rich', 'Swim for the flat rock downstream. Let the current help you.'], ['gavin', 'Flat rock, downstream. Move it, soldier.'], ['jason', 'Swim to the flat rock! The current does half the work!'],
+    ['4waze', 'Flat rock. Downstream. Go.'], ['ipo', 'Eh, swim fo da flat rock, brah. Current going help you.'], ['jessie', 'Ride the current down to the flat rock.']],
   swept: [['gavin', 'Current took you. Walk it back, soldier.'], ['rich', 'River gave you a free ride. Hike on up.'], ['ipo', 'Ho, the current wen take you!'], ['jason', 'Bye! See you at the bottom!']],
-  done: [['rich', "That's enough for today. Ice your back, champ."]],
+  done: [['rich', "That's enough for today. Ice your back, champ."], ['gavin', 'Session over. Hit the showers, soldier.'], ['jason', "That's a wrap! Same time tomorrow?"],
+    ['4waze', 'Done. Good session.'], ['ipo', 'Pau for today, brah. Go eat.'], ['jessie', 'The river will be here tomorrow. Rest up.']],
 };
-const VO = { busy: 0, last: {}, cache: {}, bag: {}, prev: {},
+const VO = { busy: 0, last: {}, cache: {}, bag: {}, prev: {}, lastT: '',
+  hush() { if (this.src) try { this.src.stop() } catch (e) { } this.src = null; this.busy = 0; clearTimeout(sayT); $('say').style.display = 'none' },   // clear whatever is being said before the next jump
   async say(kind, o = {}) { const L = LINES[kind]; if (!L) return; const now = performance.now(); if (!o.cut && now < this.busy) return; if (o.cd && now - (this.last[kind] || 0) < o.cd * 1000) return; this.last[kind] = now;
-    const PR = (CREW.find(c => c.id === who()) || {}).pron, pool = L.filter(l => l[0] !== who() && (PR || !l[1].includes('{'))); let bag = this.bag[kind]; if (!bag || !bag.length) { bag = this.bag[kind] = pool.slice().sort(() => Math.random() - .5); if (bag.length > 1 && bag[bag.length - 1] === this.prev[kind]) bag.unshift(bag.pop()) }   // every line once, shuffled, before any repeats
-    let l = bag.pop() || L[0]; this.prev[kind] = l;
+    const PR = (CREW.find(c => c.id === who()) || {}).pron, pool = L.filter(l => l[0] !== who() && (PR || !l[1].includes('{'))), key = kind + '|' + who(); if (!pool.length) return; let bag = this.bag[key]; if (!bag || !bag.length) { bag = this.bag[key] = pool.slice().sort(() => Math.random() - .5); if (bag.length > 1 && (bag[bag.length - 1] === this.prev[key] || bag[bag.length - 1][1] === this.lastT)) bag.unshift(bag.pop()) }   // every line once, shuffled, before any repeats
+    let l = bag.pop(); this.prev[key] = l; this.lastT = l[1];
     if (PR && l[1].includes('{')) { const cap = w => w[0].toUpperCase() + w.slice(1); l = [l[0], l[1].replace(/\{he\}/g, PR[0]).replace(/\{him\}/g, PR[1]).replace(/\{his\}/g, PR[2]).replace(/\{His\}/g, cap(PR[2])), l[2]] }   // the jumper's own pronouns
     let dur = Math.max(2.2, l[1].split(' ').length * .38);
     if (l[2] && AU.ctx && S.vo === 'on' && AU.on) { try { if (!this.cache[l[2]]) this.cache[l[2]] = fetch(ROOT + 'voice/' + l[2] + '.mp3').then(r => r.arrayBuffer()).then(b => AU.ctx.decodeAudioData(b)); const buf = await this.cache[l[2]]; if (this.src) try { this.src.stop() } catch (e) { } const s = AU.ctx.createBufferSource(); s.buffer = buf; s.connect(AU.out); s.start(); this.src = s; dur = buf.duration + .3 } catch (e) { } }
@@ -879,6 +882,7 @@ function toReady() {
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
   $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
+  VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t);   // nothing said or shown on the last jump carries into this one
   $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
   if (T && T.fresh) { T.fresh = false; G.introClip = true; setTimeout(() => BROLL.play('tourstart'), 600) }   // the crew lines up when a tournament starts
   else if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : SPOT.id === 'jungle' ? 'jungle' : SPOT.id === 'tea' ? 'tea' : 'intro'), 600) }   // one clip when you first walk up to a spot
