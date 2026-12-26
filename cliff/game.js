@@ -758,7 +758,7 @@ function cpuDrive(dt) {
       const flipOk = tw > SPINS.back.dur + LINE * .5 + .15 && Math.random() < .25 + C.sk * .5;
       const m = flipOk ? (Math.random() < .5 ? 'back' : 'front') : Math.random() < .3 * C.sk ? 'twist' : ['tuck', 'pike', 'spread', 'grab', 'kick'][Math.floor(Math.random() * 5)];
       C.beats++; move(m) }
-    else if (free && C.beats >= C.plan && vy < 0 && tw > .6 && tw < 1 && Math.random() < dt * (C.sk > .7 ? .6 : .2)) move(Math.random() < .5 ? 'divein' : 'cannon')
+    else if (free && C.beats >= C.plan && vy < 0 && tw > .6 && tw < 1 && Math.random() < dt * (C.sk > .7 ? .6 : .2)) move(Math.random() < .5 ? 'head' : Math.random() < .5 ? 'feet' : 'cannon')
   }
 }
 const sum = a => Math.round(a.reduce((x, y) => x + y, 0) * 10) / 10;
@@ -979,26 +979,29 @@ function runOff() {   // never let go: over the lip at a stumble
   const me = G.me; J.edgeD = 0; J.edge = 0; airInit(v3(0, .2, -(J.v * .35)), 'stumble'); J.L = (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2); me.setPose('flop', 10);
   pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
 }
-function comboShow() { $('combo').innerHTML = ''; const b = document.createElement('div'), cap = capMoves(); b.textContent = J.cannon ? 'Cannonball' : J.line ? 'Lined up' : `Move ${Math.min(J.presses, cap)} of ${cap}${J.great ? ' · great leap' : ''}`; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : ''; $('combo').append(b, s) }
+function comboShow() { document.querySelectorAll('#land button').forEach(b => b.classList.toggle('armed', !!J && J.arm === b.dataset.m)); $('combo').innerHTML = ''; const b = document.createElement('div'), cap = capMoves(); b.textContent = J.cannon ? 'Cannonball' : J.line ? 'Lined up' : `Move ${Math.min(J.presses, cap)} of ${cap}${J.great ? ' · great leap' : ''}${J.arm ? ' · ' + (J.arm === 'head' ? 'HEAD' : J.arm === 'feet' ? 'FEET' : 'CANNONBALL') : ''}`; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : ''; $('combo').append(b, s) }
 function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length, got = Math.round(pts * Math.pow(.5, rep)); J.raw += got; J.diff += diff; J.cnt++; J.kinds.add(kind); J.moves.push(name); J.mv.push({ name, kind, diff, pts: got }); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
+function enter(m) {   // the landing attempt itself: head first, feet first or a cannonball
+  const me = G.me; if (J.spin && J.spin.S.ax === 'p') return false;   // a flip finishes first, then the landing goes
+  buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0; J.arm = null;
+  if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', null, '#ffd27a'); comboShow(); return true }
+  const a = wrapA(me.pitch), head = m === 'head', to = head ? me.pitch - a + (a >= 0 ? Math.PI : -Math.PI) : me.pitch - a;
+  J.line = { from: me.pitch, to, t: 0, dur: clamp(toWater() * .85, .12, .45) }; J.pose = head ? 'dive' : 'lock'; me.setPose(J.pose, 22); pop(head ? 'Head first' : 'Feet first', null, '#7fe0b4'); comboShow(); return true
+}
 function move(m) {
   if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon || J.line || !J.pad) return;
-  const b = document.querySelector(`#pad [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
+  const b = document.querySelector(`#pad [data-m="${m}"],#land [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
   const me = G.me;
+  if (m === 'head' || m === 'feet' || m === 'cannon') {
+    if (toWater() >= LINE) { J.arm = m; buzz(8); comboShow(); return }   // picked: keep doing tricks, the body lines up on the last beat
+    enter(m); return
+  }
   if (toWater() < LINE) {   // the last beat: line up for the water
     if (J.spin && J.spin.S.ax === 'p') { pop('Still turning!', 'Finish the flip before the water', '#ff9a5e'); return }
     buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0;
     if (m === 'tuck') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', 'Knees to the chest', '#ffd27a'); comboShow(); return }
     const a = wrapA(me.pitch), head = Math.abs(a) > Math.PI / 2, to = me.pitch - a + (head ? Math.sign(a) * Math.PI : 0);
     J.line = { from: me.pitch, to, t: 0, dur: clamp(toWater() * .8, .1, .3) }; J.pose = head ? 'dive' : 'lock'; me.setPose(J.pose, 22); pop('Lined up', head ? 'Head first' : 'Feet first', '#7fe0b4'); comboShow(); return
-  }
-  if (m === 'cannon' || m === 'divein') {   // the two ways in: cannonball (knees to the chest, held to the water) or a head-first dive
-    if (J.spin) { pop('Still turning!', 'Finish the flip first', '#ff9a5e'); return }
-    buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0;
-    if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', 'Knees to the chest', '#ffd27a'); comboShow(); return }
-    const tw = toWater(); if (tw < .3) { pop('Too low to dive', 'Line up feet first', '#c9d3cf'); return }
-    const a = wrapA(me.pitch), to = me.pitch - a + Math.PI;   // tip forward over the top to head down
-    J.line = { from: me.pitch, to, t: 0, dur: clamp(tw * .7, .25, .7) }; J.pose = 'dive'; me.setPose('dive', 14); pop('Dive!', 'Head first', '#7fe0b4'); comboShow(); return
   }
   if (J.spin) return;   // one move at a time: a flip or twist finishes before the next one starts
   if (J.presses >= capMoves()) { pop('That\'s all your moves', 'Line up for the water', '#c9d3cf'); return }
@@ -1008,8 +1011,8 @@ function move(m) {
   else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
   comboShow();
 }
-document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
-addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'd': 'divein', 'c': 'cannon' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
+document.querySelectorAll('#pad button,#land button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
+addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'd': 'head', 'c': 'cannon', 'f': 'feet' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
 addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } });
 
 function airStep(dt) {
@@ -1018,6 +1021,7 @@ function airStep(dt) {
   if (SW && P.y > -.2 && P.z < edgeFar(P.x, Math.max(P.y, 0)) + .5) return bankCrash();   // over-cranked the swing all the way across the river
   if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel(G.cpu ? 'pWatch' : 'pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
   if (J.pad && !J.lastBeat && J.vel.y < 0 && toWater() < LINE) { J.lastBeat = true; comboShow() }
+  if (J.arm && J.lastBeat && !J.spin && !J.line && !J.cannon) enter(J.arm);   // the landing you picked goes now
   if (J.pad) { const late = toWater() < SPINS.back.dur + LINE * .5; if (late !== J.flipLate) { J.flipLate = late; document.querySelectorAll('#pad [data-m="back"],#pad [data-m="front"]').forEach(b => b.classList.toggle('late', late)) } }   // flips grey out when there's no time left to land one
   // let go too far back and you come down on the rock
   if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }

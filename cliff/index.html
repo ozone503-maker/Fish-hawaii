@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 #pad button{min-height:56px;border-radius:15px;background:rgba(10,40,44,.86);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px;line-height:1.1;padding:4px 2px}
 #pad button.late{opacity:.35}
-#pad button.entry{grid-column:span 2;background:rgba(14,70,58,.9);border-color:rgba(127,224,180,.45)}
+#land{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:7px;margin-top:7px}#land button{min-height:52px;border-radius:15px;background:rgba(14,70,58,.9);border:1px solid rgba(127,224,180,.45);font-weight:900;font-size:15px;letter-spacing:.5px}#land button.armed{background:#7fe0b4;color:#05302a}
 #pad button small{display:block;font-weight:500;font-size:10px;color:var(--dim)}
 #pad button.flash{background:#2f8f7a}
 #pad .land{min-height:54px;background:linear-gradient(#bff3dc,#69cfa5);color:#062b22;font-size:16px}#pad .land small{color:#1f5a46}#pad [data-m="feet"]{grid-column:span 2}#pad .bail{background:linear-gradient(#ffe3a6,#f0b44f);color:#3a2502}
@@ -135,9 +135,8 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
     <button data-m="back">Back flip<small>spin back</small></button>
     <button data-m="front">Front flip<small>spin forward</small></button>
     <button data-m="twist">Twist<small>spin around</small></button>
-    <button data-m="divein" class="entry">Dive<small>head first in</small></button>
-    <button data-m="cannon" class="entry">Cannonball<small>knees in, splash</small></button>
   </div>
+  <div id="land"><button data-m="head">HEAD</button><button data-m="cannon">CANNONBALL</button><button data-m="feet">FEET</button></div>
 </div>
 <div class="panel" id="pSwim">
   <div class="stat" id="swimTxt"></div>
@@ -186,6 +185,6 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
   <a href="/cliff/how-to-play/" style="display:block;text-align:center;margin-top:10px;color:#bff3dc;font-weight:700">How to play</a>
 </div>
 
-<script type="module" src="/cliff/game.js?v=12260748"></script>
+<script type="module" src="/cliff/game.js?v=12260753"></script>
 </body>
 </html>
