@@ -585,7 +585,7 @@ const LINES = {
     ['jessie', 'You fell like a lawn chair off a truck.'], ['ipo', 'Even the frogs stay laughing at you!'], ['rich', 'That splash had a sound effect. Bad one.'],
     ['gavin', 'Pathetic. Drop and give me twenty laps.'], ['jason', "I'm putting that on the blooper reel forever."], ['4waze', 'Flat. Like your jokes.'],
     ['jessie', 'Galactivism means flying, not that. Never that.'], ['ipo', 'Brah, you wen jump or fall?'], ['rich', 'Belly red as a stop sign. Fitting.'],
-    ['jason', 'The whole jungle heard that one!']],
+    ['jason', 'The whole jungle heard that one!'], ['jason', 'Bro you suck.'], ['4waze', 'You should just swim home.'], ['gavin', "We don't need you, sorry."], ['ipo', 'You flopped like a fish my guy!'], ['rich', 'Never do that again.'], ['jessie', 'Oh my gosh, what a dork.'], ['jason', "Now we know why you're single."], ['gavin', 'My grandma jumps higher than that.'], ['rich', "I've seen better landings in a plane crash."]],
   neck: [['gavin', 'Half a flip is a full disaster, soldier.'], ['rich', 'You quit that flip like a gym membership.'], ['jason', 'Bro forgot the second half of the flip!'],
     ['ipo', 'Eh! Finish da spin before da water!'], ['4waze', 'Flip loading... failed.'], ['jessie', 'Your neck just sent you a strongly worded letter.']],
   short: [['jason', 'You chickened out a whole step early!'], ['gavin', 'Commit, soldier. The edge is not a suggestion.'], ['rich', 'Let go at the edge, not the parking lot.'], ['ipo', 'Eh, da cliff stay right there, brah.'], ['4waze', 'Closer. Way closer.']],
