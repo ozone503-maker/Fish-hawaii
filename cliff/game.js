@@ -823,7 +823,7 @@ function swingUp() { if (J.st !== 'lean') return;
   bRun.textContent = 'Let go!'; buzz(15) }
 function swingStep(dt) {
   const me = G.me, P = me.g.position, Lp = ROPE.R + HOFF;
-  if (J.st === 'lean') { J.t += dt; const p = clamp(J.t / .9, 0, 1); $('pmI').style.width = (p * 100).toFixed(0) + '%'; $('pmV').textContent = 'leaning back · let go to swing'; P.copy(START); P.y += me.rig.com - .12 * p; P.z += .25 * p; me.pitch = 0; ropeTo(P.clone().add(v3(0, HOFF, 0))); return }
+  if (J.st === 'lean') { J.t += dt; const p = clamp(J.t / .9, 0, 1); $('pmI').style.width = (p * 100).toFixed(0) + '%'; $('pmV').textContent = 'Let go!'; P.copy(START); P.y += me.rig.com - .12 * p; P.z += .25 * p; me.pitch = 0; ropeTo(P.clone().add(v3(0, HOFF, 0))); return }
   if (J.st === 'swing') { J.w -= 9.8 / Lp * Math.sin(J.th) * dt; J.th += J.w * dt;
     const hand = ROPE.piv.clone().addScaledVector(ropeDir(J.th), ROPE.R); P.copy(ROPE.piv).addScaledVector(ropeDir(J.th), Lp); me.pitch = -J.th; ropeTo(hand);
     const ph = J.w > 0 ? J.th / J.A : 0; $('pmI').style.width = (clamp(ph, 0, 1) * 100).toFixed(0) + '%'; $('pmV').textContent = J.w > 0 ? 'let go near the top' : 'swinging back';
@@ -844,11 +844,11 @@ function ropeFree(dt) { if (!SW || !ROPE.free || (G.phase === 'ready' && J && J.
 function hearts() { $('hearts').textContent = '❤'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 3 - G.hearts)) }
 function points() { $('score').textContent = G.points.toLocaleString() }
 function panel(id) { ['pReady', 'pAir', 'pSwim', 'pWatch'].forEach(p => $(p).classList.toggle('on', p === id)) }
-function pop(t, sub, col) { const d = document.createElement('div'); d.innerHTML = ''; d.textContent = t; if (col) d.style.color = col; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s) } $('pop').append(d); setTimeout(() => d.remove(), 1150) }
+function pop(t, sub, col) { if (sub && !/^[+\d]/.test(sub)) sub = null; const d = document.createElement('div'); d.innerHTML = ''; d.textContent = t; if (col) d.style.color = col; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s) } $('pop').append(d); setTimeout(() => d.remove(), 1150) }
 function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') || 'null'); if (sv && sv.vib === false) return; navigator.vibrate && navigator.vibrate(p) } catch (e) { } }   // shared vibration setting
 
 /* title, picker, settings */
-$('today').textContent = `At the river today: water ${TODAY.tempF}°F, current ${TODAY.flow}.`;
+$('today').textContent = '';
 { const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; const tb = $('title'); tb.style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}cliff/art/title-crocs.webp)`; tb.style.backgroundSize = 'cover'; tb.style.backgroundPosition = '50% 40%';
   // looking down past Jessie's Crocs into the pool: a still shows at once, the short loop plays over it unless the phone is saving data
   if (!(navigator.connection && navigator.connection.saveData)) { const v = document.createElement('video'); v.id = 'titleVid'; Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto', poster: ROOT + 'cliff/art/title-crocs.webp', src: ROOT + 'cliff/broll/web/title-crocs.mp4' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); tb.prepend(v); v.play?.().catch(() => { }) } }
@@ -876,6 +876,7 @@ async function setJumper() {
   for (let k = 0; k < others.length; k++) { const p = new Person(await loadCrew(others[k])); p.id = others[k]; const s = spots[k]; s.y = groundY(s.x, s.z) + p.rig.com; p.g.position.copy(s); p.yaw = Math.atan2(LAUNCH.x - s.x, LAUNCH.z - 1 - s.z); G.crew.push(p) }
   toReady();
 }
+addEventListener('pointerdown', () => { AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); AU.music() }, { once: true });   // the soundtrack starts on your first tap anywhere (phones won't play sound before a tap)
 $('bGo').onclick = async () => {
   if (!tourStart()) { tourTitle(); return }
   AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); AU.music(); $('title').style.display = 'none'; $('bGo').disabled = true; $('bGo').textContent = 'Loading…';
@@ -932,7 +933,7 @@ function toReady() {
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
   J = { st: 'stand', t: 0, v: 0, crouch: 0 };
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
-  $('readyTxt').textContent = G.hearts > 0 ? (SW ? 'Hold to lean back on the rope, let go to swing out. Tap again to let go of the rope near the top.' : 'Tap to run. Hold to bend your knees, let go to leap. The closer to the edge, the better.') : '';
+  $('readyTxt').textContent = '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
   VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t);   // nothing said or shown on the last jump carries into this one
   $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
@@ -944,7 +945,7 @@ const bRun = $('bRun');
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
 const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
 function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return; if (SW) return swingDown();
-  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; if (!G.cpu) { JREC.start(); SNAP.prep() } buzz(15); return }
+  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap · hold to leap'; $('bReplayR').style.display = 'none'; G.cutBack = false; if (!G.cpu) { JREC.start(); SNAP.prep() } buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
 function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return; if (SW) return swingUp();
   if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
@@ -978,7 +979,7 @@ function runOff() {   // never let go: over the lip at a stumble
   const me = G.me; J.edgeD = 0; J.edge = 0; airInit(v3(0, .2, -(J.v * .35)), 'stumble'); J.L = (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2); me.setPose('flop', 10);
   pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
 }
-function comboShow() { $('combo').innerHTML = ''; const b = document.createElement('div'), cap = capMoves(); b.textContent = J.cannon ? 'Cannonball' : J.line ? 'Lined up' : `Move ${Math.min(J.presses, cap)} of ${cap}${J.great ? ' · great leap' : ''}`; const s = document.createElement('small'); s.textContent = J.lastBeat ? (J.cannon || J.line ? 'Here comes the water' : 'Line up! Any move straightens you, Tuck is a cannonball') : J.moves.length ? J.moves.slice(-4).join(' · ') : 'Finish every move before the water'; $('combo').append(b, s) }
+function comboShow() { $('combo').innerHTML = ''; const b = document.createElement('div'), cap = capMoves(); b.textContent = J.cannon ? 'Cannonball' : J.line ? 'Lined up' : `Move ${Math.min(J.presses, cap)} of ${cap}${J.great ? ' · great leap' : ''}`; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : ''; $('combo').append(b, s) }
 function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length, got = Math.round(pts * Math.pow(.5, rep)); J.raw += got; J.diff += diff; J.cnt++; J.kinds.add(kind); J.moves.push(name); J.mv.push({ name, kind, diff, pts: got }); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
 function move(m) {
   if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon || J.line || !J.pad) return;
@@ -1194,9 +1195,9 @@ function swimStep(dt) {
   P.addScaledVector(v, dt); P.y = -.35 + Math.sin(J.t * 2.4) * .04; J.t += dt;
   me.yaw = Math.atan2(v.x, v.z); me.pitch = lerp(me.pitch, G.swimHold ? 1.35 : .35, dt * 4); me.setPose(G.swimHold ? 'swim' : 'tread', 6);
   if (G.swimHold && Math.random() < dt * 4) spray(v3(P.x, 0, P.z), 2, .5);
-  const total = J.from.distanceTo(tgt); $('swI').style.width = clamp((1 - d / total) * 100, 0, 100) + '%'; $('swV').textContent = `${d.toFixed(0)} m to the rock`;
+  const total = J.from.distanceTo(tgt); $('swI').style.width = clamp((1 - d / total) * 100, 0, 100) + '%'; $('swV').textContent = `${d.toFixed(0)} m`;
   if (d < .9) { J.st = 'climb'; J.t = 0; J.from = P.clone(); me.setPose('climb', 8); $('swimTxt').textContent = 'Up on the rock.'; G.phase = 'walk' }
-  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'The current took you past the rock.'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
+  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'Swept!'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
 }
 // walk back along the worn path to the run-up
 const PATHW = PATH.map(([x, dz]) => { const z = edgeNear(x, topNear(x)) + dz; return v3(x, groundY(x, z), z) });
@@ -1294,8 +1295,8 @@ function step() {
         if (J.st === 'run' && J.press && performance.now() - J.press > TAP * 1000) { J.press = 0; J.st = 'crouch'; J.crouch = 0; J.vRun = J.v; me.setPose('crouch', 14) }   // held: bend the knees
         if (J.st === 'run') { const gap = (performance.now() - J.last) / 1000; if (J.rate > 0 && gap > 1.6 / J.rate) J.rate *= 1 - 2 * dt; const tgt = clamp(1.2 + J.rate * .9, 1.2, VMAX); J.v += (tgt - J.v) * (tgt > J.v ? 2.5 : 1.2) * dt } else J.v = Math.max(J.v * (1 - 1.8 * dt), .6); if (J.st === 'crouch') J.crouch += dt;
         P.z -= J.v * dt; P.x = JX; const ground = groundY(P.x, P.z); P.y = ground + me.rig.com - (J.st === 'crouch' ? .28 * clamp(J.crouch / .3, 0, 1) : 0);
-        const left = Math.max(0, P.z - LAUNCH.z); $('pmI').style.width = ((J.st === 'crouch' ? J.vRun : J.v) / VMAX * 100).toFixed(0) + '%'; $('pmV').textContent = J.st === 'crouch' ? 'knees bent · let go to leap' : 'speed = jump power';
-        $('readyTxt').textContent = `${(left * 3.281).toFixed(0)} ft to the edge`;
+        const left = Math.max(0, P.z - LAUNCH.z); $('pmI').style.width = ((J.st === 'crouch' ? J.vRun : J.v) / VMAX * 100).toFixed(0) + '%'; $('pmV').textContent = J.st === 'crouch' ? 'Let go!' : '';
+        $('readyTxt').textContent = `${(left * 3.281).toFixed(0)} ft`;
         if (Math.random() < rdt * .5) VO.say('heckle', { cd: 5 });
         if (P.z <= LAUNCH.z) runOff() }
       else { P.y = groundY(P.x, P.z) + me.rig.com }
