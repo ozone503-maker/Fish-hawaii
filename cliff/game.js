@@ -29,7 +29,7 @@ const H = (JM.heightFt || 18) * .3048, D = (JM.poolDepthFt || 15) * .3048;
 const OPEN = !!LOOK.open, FALLS = LOOK.falls !== false && !OPEN;   // open = sea in front instead of a far bank; falls false = no waterfall
 const WL = Object.assign({ clear: .14, alpha: .16, under: '#0b4430', swell: 0, moss: 0, light: 1.25, fog: '#c4d6d8', foliage: 1, vines: 1 }, LOOK.waterLook || {}, LOOK.mood || {});
 $('spotChip').querySelector('b').textContent = SPOT.name; $('spotChip').querySelector('small').textContent = SPOT.district;
-document.querySelector('#title h1').textContent = 'Big Island Cliff Jumping';
+document.title = 'BIG ASS CLIFF JUMPAH';
 document.querySelectorAll('#spotPick a').forEach(a => a.classList.toggle('on', a.dataset.s === SPOT.id));
 
 // today's river, rolled from the date so everyone gets the same day (summer swimming season)
@@ -598,6 +598,10 @@ const AU = {
     const src2 = c.createBufferSource(); src2.buffer = buf; src2.loop = true; src2.playbackRate.value = 1.7; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200; this.hiss = c.createGain(); this.hiss.gain.value = .008; src2.connect(hp); hp.connect(this.hiss); this.hiss.connect(this.lp); src2.start();
     this.wind = c.createGain(); this.wind.gain.value = 0; const src3 = c.createBufferSource(); src3.buffer = buf; src3.loop = true; src3.playbackRate.value = .6; const bw = c.createBiquadFilter(); bw.type = 'bandpass'; bw.frequency.value = 400; bw.Q.value = .7; src3.connect(bw); bw.connect(this.wind); this.wind.connect(this.out); src3.start();
   },
+  // the soundtrack: one looping song for now (a spot can name its own later in jumps.json "music"), loaded after the page opens and only once you tap Go
+  music() { if (!this.ctx || this.mus || S.mus === 'off' || (navigator.connection && navigator.connection.saveData)) return; const c = this.ctx; this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.lp);
+    fetch(ROOT + 'cliff/music/' + ((SPOT.music) || 'pier-walk.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(this.mus); s.start(); this.musSrc = s; this.mus.gain.setTargetAtTime(S.mus === 'off' ? 0 : .32, c.currentTime, .8) }).catch(() => { }) },
+  musSet(on) { if (on) { if (!this.mus) this.music(); else this.mus.gain.setTargetAtTime(.32, this.ctx.currentTime, .3) } else if (this.mus) this.mus.gain.setTargetAtTime(0, this.ctx.currentTime, .1) },
   set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? .6 : 0, this.ctx.currentTime, .05) },
   under(on) { if (!this.ctx) return; this.lp.frequency.setTargetAtTime(on ? 380 : 8000, this.ctx.currentTime, .05) },
   burst(f, q, dur, vol, type = 'bandpass', sweep = 0) { if (!this.ctx) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noise; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); if (sweep) fl.frequency.exponentialRampToValueAtTime(sweep, t + dur); s.connect(fl); fl.connect(g); g.connect(this.lp); s.start(t, Math.random() * 2); s.stop(t + dur + .05) },
@@ -708,11 +712,54 @@ function tourStart() {
   G.hearts = 3; G.points = 0; G.jumpsDone = 0; hearts(); points(); tourBar(); return true;
 }
 function tourJump(total) {
+  if (G.cpu) return cpuScored(total);   // a rival's jump
   if (!T || T.me.length >= TOUR.JUMPS) return;
   T.me.push(Math.round((total || 0) * 10) / 10);
-  const b = TOUR.base[TI] || .5;
-  T.cpu.forEach(c => { const flop = Math.random() < .1, p = flop ? .05 + Math.random() * .06 : clamp(b + c.k + (Math.random() + Math.random() + Math.random() - 1.5) * .16, .1, .97); c.s.push(Math.round(p * TOUR.MAX * 10) / 10) });
+  T.pend = T.cpu.slice();   // after your jump, each rival takes theirs and you can watch
   tourBar();
+}
+function cpuRand(c) { if (!T || c.s.length >= T.me.length) return; const b = TOUR.base[TI] || .5, flop = Math.random() < .1, p = flop ? .05 + Math.random() * .06 : clamp(b + c.k + (Math.random() + Math.random() + Math.random() - 1.5) * .16, .1, .97); c.s.push(Math.round(p * TOUR.MAX * 10) / 10) }
+function cpuScored(total) { const C = G.cpu; if (!C || C.scored) return; C.scored = true; C.c.s.push(Math.round((total || 0) * 10) / 10); tourBar(); setTimeout(() => { if (G.cpu === C) { finishRival(); watchNext() } }, 4600) }
+// watching the rivals: each one walks up and really jumps (same physics, same judges), driven by a simple pilot; Skip fills in the rest
+async function watchNext() {
+  const c = T && T.pend && T.pend.shift(); if (!c) return endWatch();
+  if (!G.player) { G.player = G.me; G.player.g.visible = false }
+  G.cpu = { c, loading: true };   // hold the turn while their model loads, so nothing else starts a jump meanwhile
+  let p = G.crew.find(q => q.id === c.id);
+  if (p) p.home = { pos: p.g.position.clone(), yaw: p.yaw };
+  else { G.rivP = G.rivP || {}; p = G.rivP[c.id]; if (!p) { p = new Person(await loadCrew(c.id)); p.id = c.id; G.rivP[c.id] = p } }
+  p.g.visible = true; G.me = p;
+  const sk = clamp(.55 + c.k * 4 + (Math.random() - .5) * .5, 0, 1);   // each rival has a steady skill, plus a little luck on the day
+  G.cpu = { c, sk, t: 0, next: 0, up: 0, hold: 0, lined: false, beats: 0, plan: Math.round(1 + sk * 2.4 + Math.random()), relD: .2 + (1 - sk) * 1.6 * Math.random(), gap: .26 - sk * .12, rel: .7 + sk * .22 };
+  G.phase = 'ready'; panel('pWatch'); $('watchTxt').textContent = `${c.name} is up · jump ${T.me.length} of ${TOUR.JUMPS}`;
+  p.g.position.copy(START).setY(START.y + p.rig.com); p.yaw = Math.PI; p.pitch = p.twist = 0; p.setPose('stand');
+  J = { st: 'stand', t: 0, v: 0, crouch: 0 };
+  VO.hush(); $('pop').innerHTML = ''; $('cards').classList.remove('on'); AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('combo').style.display = 'none';
+  if (SW) { ROPE.free = null; p.setPose('hang', 20); ropeTo(p.g.position.clone().add(v3(0, HOFF, 0))) }
+}
+function finishRival() { const p = G.me; if (!G.cpu || !G.player) return; if (G.cpu.loading) { G.cpu = null; return } if (p.home) { p.g.position.copy(p.home.pos); p.yaw = p.home.yaw; p.pitch = p.twist = 0; p.setPose('stand'); p.home = null } else p.g.visible = false; G.cpu = null }
+function endWatch() { if (G.cpu) finishRival(); if (G.player) { G.me = G.player; G.player = null; G.me.g.visible = true } if (T) T.pend = null; tourBar(); toReady() }
+function cpuDrive(dt) {
+  const C = G.cpu, P = G.me.g.position; if (C.loading) return; C.t += dt;
+  if (C.up && C.t >= C.up) { C.up = 0; runUp() }
+  if (G.phase === 'ready' && J) {
+    if (C.t < 1.4) return;   // a breath at the top before they go
+    if (SW) { if (J.st === 'stand' && !C.hold) { runDown(); C.hold = C.t + .7 } else if (C.hold > 0 && C.t >= C.hold) { C.hold = -1; runUp() } else if (J.st === 'swing' && J.w > 0 && J.th / J.A > C.rel) runDown(); return }
+    if (C.hold > 0) { if (C.t >= C.hold) { C.hold = -1; runUp() } return }
+    if (C.hold < 0) return;
+    const dz = P.z - LAUNCH.z;
+    if (J.st === 'run' && dz <= C.relD + J.v * .42 + .3) { runDown(); C.hold = C.t + .42; return }
+    if (C.t >= C.next) { runDown(); C.up = C.t + .04; C.next = C.t + C.gap * (.85 + Math.random() * .3) }
+    return }
+  if (G.phase === 'air' && J && J.pad && !J.cannon && !J.line) {
+    const tw = toWater(), vy = J.vel.y, free = !J.spin && !(J.poseT > 0);
+    if (tw < LINE && vy < 0) { if (!C.lined && free) { C.lined = true; if (Math.random() < .55 + C.sk * .4) move(Math.random() < .12 ? 'tuck' : 'lock') } return }
+    if (free && C.beats < C.plan && Math.random() < dt * 3) {
+      const flipOk = tw > SPINS.back.dur + LINE * .5 + .15 && Math.random() < .25 + C.sk * .5;
+      const m = flipOk ? (Math.random() < .5 ? 'back' : 'front') : Math.random() < .3 * C.sk ? 'twist' : ['tuck', 'pike', 'spread', 'grab', 'kick'][Math.floor(Math.random() * 5)];
+      C.beats++; move(m) }
+    else if (free && C.beats >= C.plan && vy < 0 && tw > .6 && tw < 1 && Math.random() < dt * (C.sk > .7 ? .6 : .2)) move(Math.random() < .5 ? 'divein' : 'cannon')
+  }
 }
 const sum = a => Math.round(a.reduce((x, y) => x + y, 0) * 10) / 10;
 function tourTable() { return [{ name: 'You', me: true, t: sum(T.me) }, ...T.cpu.map(c => ({ name: c.name, t: sum(c.s) }))].sort((a, b) => b.t - a.t) }
@@ -721,6 +768,7 @@ function tourBar() { const el = $('tourBar'); if (!T) { el.style.display = 'none
   tourTable().forEach((r, i) => { const d = document.createElement('div'); d.textContent = `${i + 1}. ${r.name} ${r.t.toFixed(1)}`; if (r.me) d.style.color = '#7fe0b4'; el.append(d) }) }
 function tourEnd() {
   while (T.me.length < TOUR.JUMPS) tourJump(0);   // out of stings: the rest of your jumps score nothing
+  T.cpu.forEach(c => { while (c.s.length < T.me.length) cpuRand(c) }); T.pend = null;   // rivals you didn't watch
   const tab = tourTable(), place = tab.findIndex(r => r.me) + 1, prize = TL.prize[place - 1] || 0;
   addKdu(prize); S.tour = S.tour || {}; S.tour[SPOT.id] = Math.min(S.tour[SPOT.id] || 9, place); persist();
   G.phase = 'over'; panel(null); $('tourBar').style.display = 'none';
@@ -766,7 +814,7 @@ if (SW) {
 const ropeDir = th => v3(0, -Math.cos(th), -Math.sin(th));
 function ropeTo(end) { if (!ROPE.mesh) return; const d = end.clone().sub(ROPE.piv), L = d.length(); ROPE.mesh.position.copy(ROPE.piv); ROPE.mesh.quaternion.setFromUnitVectors(v3(0, -1, 0), d.normalize()); ROPE.mesh.scale.set(1, L, 1); ROPE.knot.scale.set(1, 1 / L, 1) }
 function swingDown() {
-  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); SNAP.prep(); buzz(10); return }
+  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; $('bReplayR').style.display = 'none'; G.cutBack = false; if (!G.cpu) { JREC.start(); SNAP.prep() } buzz(10); return }
   if (J.st === 'swing') return ropeRelease();
 }
 function swingUp() { if (J.st !== 'lean') return;
@@ -795,7 +843,7 @@ function ropeFree(dt) { if (!SW || !ROPE.free || (G.phase === 'ready' && J && J.
 
 function hearts() { $('hearts').textContent = '❤'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 3 - G.hearts)) }
 function points() { $('score').textContent = G.points.toLocaleString() }
-function panel(id) { ['pReady', 'pAir', 'pSwim'].forEach(p => $(p).classList.toggle('on', p === id)) }
+function panel(id) { ['pReady', 'pAir', 'pSwim', 'pWatch'].forEach(p => $(p).classList.toggle('on', p === id)) }
 function pop(t, sub, col) { const d = document.createElement('div'); d.innerHTML = ''; d.textContent = t; if (col) d.style.color = col; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s) } $('pop').append(d); setTimeout(() => d.remove(), 1150) }
 function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') || 'null'); if (sv && sv.vib === false) return; navigator.vibrate && navigator.vibrate(p) } catch (e) { } }   // shared vibration setting
 
@@ -809,11 +857,13 @@ function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { 
 buildWho();
 function seg(el, opts, get, set) { el.innerHTML = ''; opts.forEach(([k, l]) => { const b = document.createElement('button'); b.textContent = l; b.className = get() === k ? 'on' : ''; b.onclick = () => { set(k); persist(); seg(el, opts, get, set) }; el.append(b) }) }
 seg($('segSnd'), [['on', 'On'], ['off', 'Off']], () => S.snd ? 'on' : 'off', k => { S.snd = k === 'on'; AU.set(S.snd) });
+seg($('segMus'), [['on', 'On'], ['off', 'Off']], () => S.mus === 'off' ? 'off' : 'on', k => { S.mus = k; AU.musSet(k === 'on') });
 seg($('segVo'), [['on', 'On'], ['off', 'Captions only']], () => S.vo, k => S.vo = k);
 seg($('segSlow'), [['normal', 'Normal'], ['more', 'More'], ['off', 'Real speed']], () => S.slow, k => S.slow = k);
 const CAMS = [['auto', 'Auto'], ['side', 'Across the pool'], ['pov', 'GoPro'], ['water', 'From the water'], ['drone', 'Drone']];
 seg($('segCam'), CAMS, () => G.camMode, k => { G.camMode = k; S.cam = k });
 $('bCam').onclick = () => { const i = CAMS.findIndex(c => c[0] === G.camMode); G.camMode = CAMS[(i + 1) % CAMS.length][0]; S.cam = G.camMode; persist(); pop(CAMS.find(c => c[0] === G.camMode)[1] + ' camera') };
+$('bWatchSkip').onclick = () => { if (!T) return; if (G.cpu && !G.cpu.scored) cpuRand(G.cpu.c); (T.pend || []).forEach(cpuRand); T.pend = []; endWatch() };
 $('bSet').onclick = () => $('sSet').classList.add('on');
 $('bWho').onclick = () => { $('sSet').classList.remove('on'); $('title').style.display = 'flex'; G.phase = 'title'; panel(null) };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('on'));
@@ -828,9 +878,9 @@ async function setJumper() {
 }
 $('bGo').onclick = async () => {
   if (!tourStart()) { tourTitle(); return }
-  AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); $('title').style.display = 'none'; $('bGo').disabled = true; $('bGo').textContent = 'Loading…';
+  AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); AU.music(); $('title').style.display = 'none'; $('bGo').disabled = true; $('bGo').textContent = 'Loading…';
   if (!G.me || G.me.id !== S.who) await setJumper(); else toReady();
-  $('bGo').disabled = false; $('bGo').textContent = SW ? 'Go swing' : 'Go jump'; if (MODE === 'tour') tourTitle();
+  $('bGo').disabled = false; $('bGo').textContent = 'PLAY'; if (MODE === 'tour') tourTitle();
   if (G.first) { G.first = false; setTimeout(() => VO.say('arrive', { cut: true }), 500) }
 };
 
@@ -876,6 +926,8 @@ const SNAP = (() => {
   return { prep, show };
 })();
 function toReady() {
+  if (G.cpu) return;
+  if (T && !T.over && T.pend && T.pend.length && G.hearts > 0) return watchNext();
   if (T && !T.over && T.me.length >= TOUR.JUMPS) return tourEnd();
   G.phase = 'ready'; panel('pReady'); const me = G.me; me.g.position.copy(START).setY(START.y + me.rig.com); me.yaw = Math.PI; me.pitch = me.twist = 0; me.setPose('stand');
   J = { st: 'stand', t: 0, v: 0, crouch: 0 };
@@ -892,7 +944,7 @@ const bRun = $('bRun');
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
 const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
 function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return; if (SW) return swingDown();
-  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); SNAP.prep(); buzz(15); return }
+  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; if (!G.cpu) { JREC.start(); SNAP.prep() } buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
 function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return; if (SW) return swingUp();
   if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
@@ -908,7 +960,7 @@ const SPINS = { back: { pts: 500, dur: .52, name: 'Back flip', diff: .6, ax: 'p'
 const LINE = .45;   // the last beat, in seconds before the water
 const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
 const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
-const TEN = 15 * Math.PI / 180;           // within 15 degrees of straight up and down is a good head or feet entry (his call: the goal is not breaking your back)
+const TEN = 30 * Math.PI / 180;           // within 30 degrees of straight up and down is a clean head or feet entry (his call: the goal is not breaking your back)
 const capMoves = () => J.great ? 4 : 3;   // three moves a jump, four on a great leap
 function toWater() { const P = G.me.g.position, h = Math.max(0, P.y - .55), vy = J.vel.y; return (vy + Math.sqrt(vy * vy + 2 * 9.8 * h)) / 9.8 }
 function airInit(vel, how) {
@@ -939,6 +991,14 @@ function move(m) {
     const a = wrapA(me.pitch), head = Math.abs(a) > Math.PI / 2, to = me.pitch - a + (head ? Math.sign(a) * Math.PI : 0);
     J.line = { from: me.pitch, to, t: 0, dur: clamp(toWater() * .8, .1, .3) }; J.pose = head ? 'dive' : 'lock'; me.setPose(J.pose, 22); pop('Lined up', head ? 'Head first' : 'Feet first', '#7fe0b4'); comboShow(); return
   }
+  if (m === 'cannon' || m === 'divein') {   // the two ways in: cannonball (knees to the chest, held to the water) or a head-first dive
+    if (J.spin) { pop('Still turning!', 'Finish the flip first', '#ff9a5e'); return }
+    buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0;
+    if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', 'Knees to the chest', '#ffd27a'); comboShow(); return }
+    const tw = toWater(); if (tw < .3) { pop('Too low to dive', 'Line up feet first', '#c9d3cf'); return }
+    const a = wrapA(me.pitch), to = me.pitch - a + Math.PI;   // tip forward over the top to head down
+    J.line = { from: me.pitch, to, t: 0, dur: clamp(tw * .7, .25, .7) }; J.pose = 'dive'; me.setPose('dive', 14); pop('Dive!', 'Head first', '#7fe0b4'); comboShow(); return
+  }
   if (J.spin) return;   // one move at a time: a flip or twist finishes before the next one starts
   if (J.presses >= capMoves()) { pop('That\'s all your moves', 'Line up for the water', '#c9d3cf'); return }
   if (SPINS[m] && SPINS[m].ax === 'p' && toWater() < SPINS[m].dur + LINE * .5) { pop('Not enough air', 'No time left for a full flip', '#c9d3cf'); return }   // a flip you can't finish never starts, so a late tap can't give you a neck breaker
@@ -948,15 +1008,16 @@ function move(m) {
   comboShow();
 }
 document.querySelectorAll('#pad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
-addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
+addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'd': 'divein', 'c': 'cannon' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
 addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } });
 
 function airStep(dt) {
   const me = G.me, P = me.g.position;
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
   if (SW && P.y > -.2 && P.z < edgeFar(P.x, Math.max(P.y, 0)) + .5) return bankCrash();   // over-cranked the swing all the way across the river
-  if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel('pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
+  if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel(G.cpu ? 'pWatch' : 'pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
   if (J.pad && !J.lastBeat && J.vel.y < 0 && toWater() < LINE) { J.lastBeat = true; comboShow() }
+  if (J.pad) { const late = toWater() < SPINS.back.dur + LINE * .5; if (late !== J.flipLate) { J.flipLate = late; document.querySelectorAll('#pad [data-m="back"],#pad [data-m="front"]').forEach(b => b.classList.toggle('late', late)) } }   // flips grey out when there's no time left to land one
   // let go too far back and you come down on the rock
   if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }
   if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .3) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
@@ -970,7 +1031,7 @@ function airStep(dt) {
   if (P.y <= .55) entry();
 }
 function bankCrash() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); const me = G.me; me.setPose('flop', 8); J.vel.set(0, 0, 0);
-  G.hearts--; hearts(); flashRed(); AU.sting(); buzz([80, 40, 120]); pop('Into the far bank!', 'Way too much swing. No score.', '#ff6b5e'); VO.say('bank', { cut: true });
+  if (!G.cpu) { G.hearts--; hearts(); flashRed() } AU.sting(); buzz([80, 40, 120]); pop('Into the far bank!', 'Way too much swing. No score.', '#ff6b5e'); VO.say('bank', { cut: true });
   setTimeout(() => { if (G.phase !== 'short') return; if (G.hearts <= 0) endSession(); else toReady() }, 2200) }
 function cameShort() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 /* =================== TUBERS AND RAFTERS =================== */
@@ -1020,8 +1081,8 @@ function entry() {
   let kind, verdict, gate, rip = false;
   if (flipping) { kind = 'neck'; verdict = 'Neck breaker!'; gate = 0 }
   else if (J.cannon) { kind = 'cannon'; verdict = 'Cannonball'; gate = .5 }
-  else if (errD <= 15) { kind = headDown ? 'dive' : 'pencil'; rip = errD <= 6 && (pose === 'lock' || pose === 'dive') && !messy; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil'; gate = 1 }
-  else if (errD <= 30) { kind = 'safe'; verdict = 'Safe, not clean'; gate = .6 }
+  else if (errD <= 30) { kind = headDown ? 'dive' : 'pencil';   // his rule: finish your turns and go in head or feet first within 30 degrees, and that's a clean landing
+    rip = errD <= 6 && (pose === 'lock' || pose === 'dive') && !messy; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil'; gate = 1 }
   else if (errD <= 60) { kind = 'dud'; verdict = 'Dud: too crooked'; gate = .3 }
   else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; gate = 0 }
   const hurt = kind === 'flop' || kind === 'neck';
@@ -1034,10 +1095,14 @@ function entry() {
   // landed on river traffic: a cannonball flips them, anything else just bounces off the tube
   const fl = FLOAT.hit(P), capsize = !!fl && kind === 'cannon', bonus = !fl ? 0 : capsize ? (fl.type === 'raft' ? 800 : 500) : 150;
   // capsizes pay Kudoken by how much damage: a raft beats a tube, every rider dumped counts, and a harder hit pays more (a 30 lb ulua pays about 30)
-  let kduCap = 0; if (capsize) { const imp = clamp(J.vel.length() / 18, .5, 1.2); kduCap = Math.round(((fl.type === 'raft' ? 25 : 10) + 6 * fl.riders.length) * imp); addKdu(kduCap) }
-  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, Math.round((dn.score + 2.5) * 10) / 10); dn.note = 'CAPSIZED!'; setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'tube' ? ' · bounced off a tube' : ' · bounced off a raft' } }
+  let kduCap = 0; if (capsize) { const imp = clamp(J.vel.length() / 18, .5, 1.2); kduCap = Math.round(((fl.type === 'raft' ? 25 : 10) + 6 * fl.riders.length) * imp); if (!G.cpu) addKdu(kduCap) }
+  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, Math.round((dn.score + 2.5) * 10) / 10); dn.note = 'CAPSIZED!'; if (!G.cpu) setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'tube' ? ' · bounced off a tube' : ' · bounced off a raft' } }
   const total = Math.min(50, Math.round(cards.reduce((a, c) => a + c.score, 0) * J5.mult * 10) / 10), pts = hurt ? 0 : Math.round((tricks + bonus + total * 34) * (J.how === 'stumble' ? .5 : 1));
   tourJump(total);
+  if (G.cpu) { J.result = { kduCap: 0, verdict: `${G.cpu.c.name}: ${verdict}`, kind, pts: 0, tricks, cards, total, mult: J5.mult, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI };
+    P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); AU.splash(Math.min(1.6, .5 + pw * .35)); if (hurt) AU.sting();
+    pop(`${G.cpu.c.name}: ${verdict}`, `${total.toFixed(1)} / 50`, hurt ? '#ff6b5e' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
+    me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8); J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y)); const res = J.result; setTimeout(() => { if (G.cpu) showCards(res) }, 1300); return }
   J.result = { kduCap, verdict, kind, pts, tricks, cards, total, mult: J5.mult, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
@@ -1045,7 +1110,7 @@ function entry() {
   if (hurt) { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  const realTen = (kind === 'pencil' || kind === 'dive') && total >= 45;
+  const realTen = (kind === 'pencil' || kind === 'dive') && total >= 46;
   VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
@@ -1059,28 +1124,32 @@ function entry() {
 // Buffbot Bro creativity, ShockBot hype. The landing gates the other four; a clean landing earns a small difficulty bonus.
 const LANES = { wailuku: { diff: 1.6, kinds: 3, air: 2.05 }, ocean: { diff: 1.6, kinds: 3, air: 1.95 }, jungle: { diff: 1.2, kinds: 2, air: 1.74 }, tea: { diff: 1.2, kinds: 2, air: 1.56 }, ropeswing: { diff: .7, kinds: 1, air: 1.38 } };
 function judge(r) {
-  // Jessie's order, most important first: clean landing 15, clean jump 10, height and distance 10, tricks 10, different tricks 5 = 50.
+  // Jessie's order, most important first: clean landing 22, clean jump 7, height and distance 7, tricks 10, different tricks 4 = 50.
+  // Any head or feet entry inside 30 degrees is clean and scores in the 30s with no tricks. Flips are the big payoff when you time them
+  // and still land clean: a flip is worth 5 trick points (a double flip fills the tricks, his anchor: a clean double back flip is about 9.9 a judge),
+  // a twist 3, a tuck, pike, starfish, knee grab or kick 1.5 and a repeated pose half that. Flips never lose value for repeating.
   // The judges all score that same jump; each leans half a point at most toward the part they care about.
   const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, mv = r.mv;
   const clean = K === 'pencil' || K === 'dive', hurt = K === 'flop' || K === 'neck';
   const names = mv.map(m => m.name), uniq = new Set(names).size, reps = names.length - uniq, count = uniq + .5 * reps;
-  let land = clean ? 15 - .2 * r.errD : K === 'safe' ? 6 - .2 * (r.errD - 15) : K === 'cannon' ? 7 : K === 'dud' ? 1 : 0;
-  if (clean && r.rip) land = Math.min(15, land + .5);
-  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 10 * (.55 * r.edge + .45 * form);
-  let high = 10 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1));
-  let trick = [0, 4, 7, 10, 10][Math.min(4, Math.floor(count))] + (count % 1 ? ([4, 3, 3, 0, 0][Math.min(4, Math.floor(count))]) * .5 : 0);
-  let vary = [0, 2, 4, 5, 5][Math.min(4, uniq)];
+  let land = clean ? 22 - .1 * r.errD :  K === 'cannon' ? 10 : K === 'dud' ? 1 : 0;
+  if (clean && (r.rip || K === 'dive')) land = Math.min(22, land + 1);   // a rip, or going in head first, is the hardest clean entry there is
+  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 7 * (.6 + .4 * (.55 * r.edge + .45 * form));   // any real leap earns most of these; a perfect takeoff earns the rest
+  let high = 7 * (.6 + .4 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1)));
+  const seen = {}, isFlip = m => m.kind === 'back' || m.kind === 'front', flips = mv.filter(isFlip).length;
+  let trick = Math.min(10, mv.reduce((t, m) => { const u = isFlip(m) ? 5 : m.kind === 'twist' ? 3 : 1.5, rep = seen[m.name] = (seen[m.name] || 0) + 1; return t + (rep > 1 && !isFlip(m) ? u * .5 : u) }, 0));
+  let vary = [0, 1.5, 3, 4, 4][Math.min(4, uniq + (flips >= 2 ? 2 : 0))];   // linking flips is a combo in itself
   if (K === 'safe') { trick *= .5; vary *= .5 } else if (K === 'dud') { jump *= .2; high *= .2; trick *= .2; vary *= .2 } else if (K === 'cannon') { trick = 0; vary = 0 }
   if (r.ranOff) { jump = 0; high *= .5; trick *= .5; vary *= .5 }
   if (hurt) land = jump = high = trick = vary = 0;
   const parts = { land: r1(land), jump: r1(jump), high: r1(high), trick: r1(trick), vary: r1(vary) }, base = land + jump + high + trick + vary, br = base / 50;
   const lean = x => clamp(x - br, -.5, .5) * (hurt ? 0 : 1), card = x => c10(base / 5 + lean(x));
   const cards = [
-    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 15), note: hurt ? 'No.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
-    { id: 'dinny', name: 'Dinny', lane: 'The show', score: card(jump / 10), note: hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.messy ? 'MESSY' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN', sign: true },
+    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 22), note: hurt ? 'No.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
+    { id: 'dinny', name: 'Dinny', lane: 'The show', score: card(jump / 7), note: hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.messy ? 'MESSY' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN', sign: true },
     { id: 'dia', name: 'Dia', lane: 'Difficulty', score: card(trick / 10), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : count >= 3 ? 'Now THAT is a lot.' : 'Fit in another one.' },
-    { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: card(vary / 5), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : uniq >= 3 ? 'Love the variety!' : 'Nice. Add a new one.' },
-    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: card(high / 10), note: hurt ? 'Ooh, that hurt!' : high >= 8 ? 'Huge air! Hype!' : high >= 5 ? 'Good height!' : 'Run harder, fly higher!' },
+    { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: card(vary / 4), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : uniq >= 3 ? 'Love the variety!' : 'Nice. Add a new one.' },
+    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: card(high / 7), note: hurt ? 'Ooh, that hurt!' : high >= 8 ? 'Huge air! Hype!' : high >= 5 ? 'Good height!' : 'Run harder, fly higher!' },
   ];
   return { cards, mult: 1, parts };
 }
@@ -1108,7 +1177,7 @@ function underStep(dt) {
     if (J.t > 1.1) { J.st = 'rise'; J.t = 0; me.setPose('swim', 6) }
     if (JREC.rec && J.t > .9) JREC.stop();
   } else if (J.st === 'rise') { const k = clamp(J.t / 1.3, 0, 1); P.y = lerp(P.y, -.35, k * k * .2 + dt); if (Math.random() < dt * 30) spray(P, 1, 0, 1); me.pitch = lerp(me.pitch, 0, dt * 3);
-    if (P.y > -.5 && J.t > .8) { AU.under(false); $('under').style.opacity = 0; shafts.visible = false; startSwim() } }
+    if (P.y > -.5 && J.t > .8) { AU.under(false); $('under').style.opacity = 0; shafts.visible = false; if (!G.cpu) startSwim() } }
 }
 /* swim back: the current runs downstream; the shelf is downstream too, but miss it and you ride into the rapids */
 function startSwim() {
@@ -1145,7 +1214,7 @@ $('bSkip').onclick = () => { if (G.hearts <= 0) return endSession(); AU.under(fa
 $('bReplayR').onclick = () => $('bReplay').onclick();
 $('bReplay').onclick = () => { if (!JREC.url) return; const v = $('rv'); v.src = JREC.url; $('sReplay').classList.add('on'); v.play().catch(() => { }) };
 $('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `${SPOT.id}-jump.${ext}`, { type: JREC.blob.type });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 50 on Big Island Cliff Jumping. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 50 on BIG ASS CLIFF JUMPAH. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
   const a = document.createElement('a'); a.href = JREC.url; a.download = f.name; a.click() };
 
 function endSession() {
@@ -1216,6 +1285,7 @@ function step() {
   if (G.phase === 'air' || (G.phase === 'splash' && J && J.t < .5)) ts = S.slow === 'more' ? .3 : S.slow === 'off' ? 1 : .45;
   G.slow = lerp(G.slow, ts, 1 - Math.exp(-rdt * 6)); const dt = rdt * G.slow; G.t += dt; WU.uTime.value += rdt;
   if (G.me) {
+    if (G.cpu) cpuDrive(rdt);   // a rival's turn drives itself
     const me = G.me, P = me.g.position;
     ropeFree(dt);
     if (G.phase === 'ready' && J && SW) swingStep(dt);

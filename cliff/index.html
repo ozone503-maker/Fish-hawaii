@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Big Island Cliff Jumping</title>
+<title>BIG ASS CLIFF JUMPAH</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d2a2c">
 <style>
@@ -33,6 +33,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
 #pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 #pad button{min-height:56px;border-radius:15px;background:rgba(10,40,44,.86);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px;line-height:1.1;padding:4px 2px}
+#pad button.late{opacity:.35}
+#pad button.entry{grid-column:span 2;background:rgba(14,70,58,.9);border-color:rgba(127,224,180,.45)}
 #pad button small{display:block;font-weight:500;font-size:10px;color:var(--dim)}
 #pad button.flash{background:#2f8f7a}
 #pad .land{min-height:54px;background:linear-gradient(#bff3dc,#69cfa5);color:#062b22;font-size:16px}#pad .land small{color:#1f5a46}#pad [data-m="feet"]{grid-column:span 2}#pad .bail{background:linear-gradient(#ffe3a6,#f0b44f);color:#3a2502}
@@ -68,7 +70,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #title{position:fixed;inset:0;z-index:10;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%)}
 #titleVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-1;pointer-events:none}
 #title::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%);pointer-events:none}
-#title h1{font:italic 800 40px/1.05 Georgia,serif;margin:0;text-shadow:0 3px 10px rgba(0,0,0,.5)}
+#title h1{font:900 clamp(52px,17vw,112px)/.86 Impact,'Arial Black','Helvetica Neue',sans-serif;margin:0;letter-spacing:.5px;text-transform:uppercase;color:#fff;text-shadow:0 4px 0 #0a4a4a,0 8px 22px rgba(0,0,0,.6)}
+#title h1 span{display:block}#title h1 span:nth-child(2){color:#7fe8ff}#title h1 span:nth-child(3){color:var(--gold)}
+#brand{padding-top:calc(env(safe-area-inset-top) + 8px)}#brand .url{margin-top:10px;font-weight:800;letter-spacing:1px;color:#e8fff8;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+#title .spacer{flex:1}
+#bGo{font-size:22px;min-height:62px;letter-spacing:1px}
 #title .sub{color:var(--gold);font-weight:700;margin:6px 0 2px}
 #title p{color:var(--dim);margin:6px 0 14px;max-width:520px}
 #today{font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:12px;max-width:520px}
@@ -109,6 +115,10 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 <div id="tourBar"></div>
 <div id="under"></div>
 
+<div class="panel" id="pWatch">
+  <div class="stat" id="watchTxt"></div>
+  <div class="row"><button class="ghost" id="bWatchSkip">Skip to my jump</button></div>
+</div>
 <div class="panel" id="pReady">
   <div class="stat" id="readyTxt">Tap to run.</div>
   <div class="meter" id="pm"><i id="pmI"></i><span id="pmV"></span></div>
@@ -125,6 +135,8 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
     <button data-m="back">Back flip<small>spin back</small></button>
     <button data-m="front">Front flip<small>spin forward</small></button>
     <button data-m="twist">Twist<small>spin around</small></button>
+    <button data-m="divein" class="entry">Dive<small>head first in</small></button>
+    <button data-m="cannon" class="entry">Cannonball<small>knees in, splash</small></button>
   </div>
 </div>
 <div class="panel" id="pSwim">
@@ -143,6 +155,7 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 <div class="sheet" id="sSet"><div class="card"><button class="x" data-close="sSet">×</button>
   <h2>Settings</h2>
   <div class="lbl">Sound</div><div class="seg" id="segSnd"></div>
+  <div class="lbl">Music</div><div class="seg" id="segMus"></div>
   <div class="lbl">Crew voices</div><div class="seg" id="segVo"></div>
   <div class="lbl">Slow motion in the air</div><div class="seg" id="segSlow"></div>
   <div class="lbl">Camera</div><div class="seg" id="segCam"></div>
@@ -153,7 +166,7 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
     <li>Tap to start running. Drag to swing the camera either way, pinch to zoom, double tap to reset. The faster you tap, the faster you run, and your speed at the edge is your jump power.</li>
     <li>Press and hold to bend your knees, let go to leap. The closer to the edge you let go, the better. Never let go and you run off the edge.</li>
     <li>In the air you get three moves, four on a great leap: one off the lip, one at the top, one on the way down. A flip is one full turn and a twist one full twist, and each has to finish before the water. The same move again counts half.</li>
-    <li>The last beat before the water is for lining up. Press any move and you straighten out feet first or head first, whichever is closer. Press Tuck and it’s a cannonball. Within 15 degrees of straight up and down is a clean landing, 15 to 30 is safe but scores low, past 30 is a dud, and a flip still turning when you hit is a neck breaker. A rip barely splashes and scores best.</li>
+    <li>The last beat before the water is for lining up. Press any move and you straighten out feet first or head first, whichever is closer. Press Tuck, or the Cannonball button any time, for a cannonball, and Dive to tip over and go in head first. Within 30 degrees of straight up and down, head or feet first, is a clean landing, and the straighter the better. Past 30 is a dud, and a flip still turning when you hit is a neck breaker. A rip barely splashes and scores best.</li>
     <li>Tubers and rafters float through the pool. Land a cannonball on one to flip it and dump the riders for bonus points and Kudoken: the bigger the wreck, the more it pays (a raft beats a tube, every rider dumped and a harder hit pay more). Any other entry just bounces off.</li>
     <li>Cannonball is the safe bail out: Tuck on the last beat, knees to your chest, and you go in fine, for fewer points. Dinny loves the splash; the other judges don’t.</li>
     <li>A belly flop, a back slap or a neck breaker costs a sting. Three stings ends the day. Points pay out in Kudoken.</li>
@@ -162,15 +175,15 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 </div></div>
 
 <div id="title">
-  <h1>Big Island Cliff Jumping</h1>
+  <div id="brand"><h1><span>BIG ASS</span><span>CLIFF</span><span>JUMPAH</span></h1><div class="url">jumphawaii.space</div></div>
+  <div class="spacer"></div>
   <div class="sub">Wailuku River, Hilo</div>
-  <p>Cold mountain river water off a lava rock ledge. Chain as many moves as you can in the air and still go in clean.</p>
   <div id="today"></div>
   <div class="row" id="modePick" style="max-width:560px;margin-bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px"><a class="ghost" data-m="free">Free play</a><a class="ghost" data-m="tour">Tournament</a></div>
   <div id="tourBox" style="display:none;max-width:560px;margin-bottom:10px;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px"></div>
   <div class="row" id="spotPick" style="max-width:560px;margin-bottom:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px"><a class="ghost" href="/cliff" data-s="wailuku">Gorge</a><a class="ghost" href="/cliff?spot=jungle" data-s="jungle">Jungle</a><a class="ghost" href="/cliff?spot=ocean" data-s="ocean">Ocean</a><a class="ghost" href="/cliff?spot=tea" data-s="tea">Tea river</a><a class="ghost" href="/cliff?spot=ropeswing" data-s="ropeswing">Rope swing</a></div>
   <div id="who"></div>
-  <button class="big" id="bGo">Go jump</button>
+  <button class="big" id="bGo">PLAY</button>
   <a href="/cliff/how-to-play/" style="display:block;text-align:center;margin-top:10px;color:#bff3dc;font-weight:700">How to play videos</a>
 </div>
 
