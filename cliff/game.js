@@ -94,14 +94,15 @@ scene.add(sun, sun.target);
 // River runs toward +x. The jump rock is on the +z side, its face looking at the pool toward -z.
 // Whitewater pours in through a notch upstream (-x), rapids spill past the rock downstream (+x).
 const JX = 0;                                    // where the jumper launches
-const POOL = { x: 3, z: -7.5, rx: 10, rz: 6.5 };    // the round pool
+const WIDE = !!JM.swing;   // the rope swing throws you far: its river is wider, so a normal or strong swing lands in deep water
+const POOL = WIDE ? { x: 3, z: -9.5, rx: 11, rz: 8.5 } : { x: 3, z: -7.5, rx: 10, rz: 6.5 };    // the round pool
 function topNear(x) {                             // height of the dome's lip along the river
   const dome = H * (1 - .45 * sstep(4, 12, Math.abs(x - 1)) ) - .25 * sstep(0, 5, Math.abs(x - JX));
   const up = lerp(1.6, dome, sstep(-15, -9, x)), down = lerp(dome, .75, sstep(7, 13.5, x));
   return x < 1 ? up : down;
 }
 function baseNear(x) { return -3.6 * sstep(-10, -15, x) + 1.2 * sstep(12, 20, x) }   // walls pinch in upstream at the notch
-function baseFar(x) { if (OPEN) return -140; return -16 + 8.5 * sstep(-10, -15, x) - 5 * sstep(10, 22, x) }
+function baseFar(x) { if (OPEN) return -140; return (WIDE ? -18.5 : -16) + 8.5 * sstep(-10, -15, x) - 5 * sstep(10, 22, x) }
 function topFar(x) { return 1.5 + .6 * fbm(x * .08, 3) - .5 * sstep(10, 20, x) + .6 * sstep(-10, -15, x) }
 function colOff(x, y, s) {                         // rough black lava: lumpy blocks and knobs, like the Wailuku gorge
   return (fbm(x * .32 + s * 7.3, y * .38 + s) - .45) * 1.25 + (fbm(x * 1.4 + 3 + s, y * 1.6 + 11) - .45) * .6 + (vn(x * 4.1 + s, y * 4.3) - .5) * .15;
@@ -586,6 +587,7 @@ const LINES = {
     ['gavin', 'Pathetic. Drop and give me twenty laps.'], ['jason', "I'm putting that on the blooper reel forever."], ['4waze', 'Flat. Like your jokes.'],
     ['jessie', 'Galactivism means flying, not that. Never that.'], ['ipo', 'Brah, you wen jump or fall?'], ['rich', 'Belly red as a stop sign. Fitting.'],
     ['jason', 'The whole jungle heard that one!'], ['jason', 'Bro you suck.'], ['4waze', 'You should just swim home.'], ['gavin', "We don't need you, sorry."], ['ipo', 'You flopped like a fish my guy!'], ['rich', 'Never do that again.'], ['jessie', 'Oh my gosh, what a dork.'], ['jason', "Now we know why you're single."], ['gavin', 'My grandma jumps higher than that.'], ['rich', "I've seen better landings in a plane crash."], ['gavin', 'If that gets a 1 this thing is rigged.'], ['4waze', 'Oh jeez, can you score zero?'], ['jason', 'Someone put butter on {him}, {he} is toast.'], ['ipo', '{His} mom just texted {him} crying.']],
+  bank: [['jason', 'You hit the wrong side of the river!'], ['rich', 'The pool is in the middle, friend.'], ['ipo', 'Ho! You wen fly right ovah da water!'], ['4waze', 'Too much rope. Way too much.'], ['jessie', "You found the other bank. Congrats."], ['gavin', 'Swing harder, they said. Not that hard.']],
   neck: [['gavin', 'Half a flip is a full disaster, soldier.'], ['rich', 'You quit that flip like a gym membership.'], ['jason', 'Bro forgot the second half of the flip!'],
     ['ipo', 'Eh! Finish da spin before da water!'], ['4waze', 'Flip loading... failed.'], ['jessie', 'Your neck just sent you a strongly worded letter.']],
   short: [['jason', 'You chickened out a whole step early!'], ['gavin', 'Commit, soldier. The edge is not a suggestion.'], ['rich', 'Let go at the edge, not the parking lot.'], ['ipo', 'Eh, da cliff stay right there, brah.'], ['4waze', 'Closer. Way closer.']],
@@ -737,6 +739,7 @@ function swingStep(dt) {
 function ropeRelease() {
   const me = G.me, Lp = ROPE.R + HOFF, th = J.th, w = J.w;
   const vel = v3(0, Math.sin(th), -Math.cos(th)).multiplyScalar(Lp * w);
+  if (J.power >= .95 && w > 0 && th / J.A < .62) vel.multiplyScalar(1.3);   // fully cranked and let go way early: you fly clear across the river
   const ph = w > 0 ? th / J.A : -1, q = w > 0 ? clamp(1 - Math.abs(ph - .85) / .55, 0, 1) : 0;
   J.edge = q; J.edgeD = 0; J.power = clamp(J.power * .5 + q * .5, 0, 1); ROPE.free = { th: th + .02, w: w * .9 };
   airInit(vel, 'leap'); J.great = q > .8; me.setPose('open', 14); buzz(20);
@@ -896,6 +899,7 @@ addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') r
 function airStep(dt) {
   const me = G.me, P = me.g.position;
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
+  if (SW && P.y > -.2 && P.z < edgeFar(P.x, Math.max(P.y, 0)) + .5) return bankCrash();   // over-cranked the swing all the way across the river
   if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel('pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
   if (J.pad && !J.lastBeat && J.vel.y < 0 && toWater() < LINE) { J.lastBeat = true; comboShow() }
   // let go too far back and you come down on the rock
@@ -910,6 +914,9 @@ function airStep(dt) {
   AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.12, Math.abs(J.vel.y) * .015), AU.ctx.currentTime, .05);
   if (P.y <= .55) entry();
 }
+function bankCrash() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); const me = G.me; me.setPose('flop', 8); J.vel.set(0, 0, 0);
+  G.hearts--; hearts(); flashRed(); AU.sting(); buzz([80, 40, 120]); pop('Into the far bank!', 'Way too much swing. No score.', '#ff6b5e'); VO.say('bank', { cut: true });
+  setTimeout(() => { if (G.phase !== 'short') return; if (G.hearts <= 0) endSession(); else toReady() }, 2200) }
 function cameShort() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 /* =================== TUBERS AND RAFTERS =================== */
 // river traffic floats through the pool; land a cannonball on one and it flips, riders dumped in laughing
