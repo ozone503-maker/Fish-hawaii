@@ -426,7 +426,7 @@ const shafts = new THREE.Group(); shafts.visible = false; scene.add(shafts);
   seed = 5; for (let k = 0; k < 26; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35 + rnd() * .6, 6), mat); m.position.set(POOL.x - 8 + rnd() * 14, -3, POOL.z - 5 + rnd() * 9); m.rotation.set(SUN.z * .3, rnd() * 3, -SUN.x * .3); shafts.add(m) } }
 
 /* =================== THE CREW: Ryan, Dave, Skippy, Ipo (3D) and Rich =================== */
-const CREW = [{ id: 'jessie', name: 'Jessie' }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
+const CREW = [{ id: 'jessie', name: 'Jessie', pron: ['he', 'him', 'his'] }, { id: 'gavin', name: 'Gavin' }, { id: 'jason', name: 'Jason' }, { id: '4waze', name: '4Waze' }, { id: 'rich', name: 'Rich' }, { id: 'ipo', name: 'Ipo' }, { id: 'vidu', name: 'Vidu' }];
 if (!CREW.some(c => c.id === S.who)) S.who = 'jessie';
 // 3D models: each jumper loads /cliff/models/<id>.glb (Ipo's river-gear model is separate from the fishing game's art/models/ipo.glb).
 const GLB = { ipo: 'cliff/models/ipo.glb', jessie: 'cliff/models/jessie.glb', gavin: 'cliff/models/gavin.glb', jason: 'cliff/models/jason.glb', '4waze': 'cliff/models/4waze.glb', rich: 'cliff/models/rich.glb', vidu: 'cliff/models/vidu.glb' };
@@ -585,7 +585,7 @@ const LINES = {
     ['jessie', 'You fell like a lawn chair off a truck.'], ['ipo', 'Even the frogs stay laughing at you!'], ['rich', 'That splash had a sound effect. Bad one.'],
     ['gavin', 'Pathetic. Drop and give me twenty laps.'], ['jason', "I'm putting that on the blooper reel forever."], ['4waze', 'Flat. Like your jokes.'],
     ['jessie', 'Galactivism means flying, not that. Never that.'], ['ipo', 'Brah, you wen jump or fall?'], ['rich', 'Belly red as a stop sign. Fitting.'],
-    ['jason', 'The whole jungle heard that one!'], ['jason', 'Bro you suck.'], ['4waze', 'You should just swim home.'], ['gavin', "We don't need you, sorry."], ['ipo', 'You flopped like a fish my guy!'], ['rich', 'Never do that again.'], ['jessie', 'Oh my gosh, what a dork.'], ['jason', "Now we know why you're single."], ['gavin', 'My grandma jumps higher than that.'], ['rich', "I've seen better landings in a plane crash."]],
+    ['jason', 'The whole jungle heard that one!'], ['jason', 'Bro you suck.'], ['4waze', 'You should just swim home.'], ['gavin', "We don't need you, sorry."], ['ipo', 'You flopped like a fish my guy!'], ['rich', 'Never do that again.'], ['jessie', 'Oh my gosh, what a dork.'], ['jason', "Now we know why you're single."], ['gavin', 'My grandma jumps higher than that.'], ['rich', "I've seen better landings in a plane crash."], ['gavin', 'If that gets a 1 this thing is rigged.'], ['4waze', 'Oh jeez, can you score zero?'], ['jason', 'Someone put butter on {him}, {he} is toast.'], ['ipo', '{His} mom just texted {him} crying.']],
   neck: [['gavin', 'Half a flip is a full disaster, soldier.'], ['rich', 'You quit that flip like a gym membership.'], ['jason', 'Bro forgot the second half of the flip!'],
     ['ipo', 'Eh! Finish da spin before da water!'], ['4waze', 'Flip loading... failed.'], ['jessie', 'Your neck just sent you a strongly worded letter.']],
   short: [['jason', 'You chickened out a whole step early!'], ['gavin', 'Commit, soldier. The edge is not a suggestion.'], ['rich', 'Let go at the edge, not the parking lot.'], ['ipo', 'Eh, da cliff stay right there, brah.'], ['4waze', 'Closer. Way closer.']],
@@ -597,8 +597,9 @@ const LINES = {
 };
 const VO = { busy: 0, last: {}, cache: {}, bag: {}, prev: {},
   async say(kind, o = {}) { const L = LINES[kind]; if (!L) return; const now = performance.now(); if (!o.cut && now < this.busy) return; if (o.cd && now - (this.last[kind] || 0) < o.cd * 1000) return; this.last[kind] = now;
-    const pool = L.filter(l => l[0] !== who()); let bag = this.bag[kind]; if (!bag || !bag.length) { bag = this.bag[kind] = pool.slice().sort(() => Math.random() - .5); if (bag.length > 1 && bag[bag.length - 1] === this.prev[kind]) bag.unshift(bag.pop()) }   // every line once, shuffled, before any repeats
-    const l = bag.pop() || L[0]; this.prev[kind] = l;
+    const PR = (CREW.find(c => c.id === who()) || {}).pron, pool = L.filter(l => l[0] !== who() && (PR || !l[1].includes('{'))); let bag = this.bag[kind]; if (!bag || !bag.length) { bag = this.bag[kind] = pool.slice().sort(() => Math.random() - .5); if (bag.length > 1 && bag[bag.length - 1] === this.prev[kind]) bag.unshift(bag.pop()) }   // every line once, shuffled, before any repeats
+    let l = bag.pop() || L[0]; this.prev[kind] = l;
+    if (PR && l[1].includes('{')) { const cap = w => w[0].toUpperCase() + w.slice(1); l = [l[0], l[1].replace(/\{he\}/g, PR[0]).replace(/\{him\}/g, PR[1]).replace(/\{his\}/g, PR[2]).replace(/\{His\}/g, cap(PR[2])), l[2]] }   // the jumper's own pronouns
     let dur = Math.max(2.2, l[1].split(' ').length * .38);
     if (l[2] && AU.ctx && S.vo === 'on' && AU.on) { try { if (!this.cache[l[2]]) this.cache[l[2]] = fetch(ROOT + 'voice/' + l[2] + '.mp3').then(r => r.arrayBuffer()).then(b => AU.ctx.decodeAudioData(b)); const buf = await this.cache[l[2]]; if (this.src) try { this.src.stop() } catch (e) { } const s = AU.ctx.createBufferSource(); s.buffer = buf; s.connect(AU.out); s.start(); this.src = s; dur = buf.duration + .3 } catch (e) { } }
     this.busy = now + dur * 1000; sayShow(NAME[l[0]], l[1], dur) } };
