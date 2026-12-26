@@ -748,7 +748,7 @@ function cpuDrive(dt) {
     if (C.hold > 0) { if (C.t >= C.hold) { C.hold = -1; runUp() } return }
     if (C.hold < 0) return;
     const dz = P.z - LAUNCH.z;
-    if (J.st === 'run' && dz <= C.relD + J.v * .42 + .3) { runDown(); C.hold = C.t + .42; return }
+    if (J.st === 'run' && dz <= C.relD + J.v * .6 + .6) { C.up = 0; runDown(); C.hold = C.t + .38; return }   // bend and leap with room to spare, never run off
     if (C.t >= C.next) { runDown(); C.up = C.t + .04; C.next = C.t + C.gap * (.85 + Math.random() * .3) }
     return }
   if (G.phase === 'air' && J && J.pad && !J.cannon && !J.line) {
@@ -1090,6 +1090,7 @@ function entry() {
     rip = errD <= 6 && (pose === 'lock' || pose === 'dive') && !messy; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil'; gate = 1 }
   else if (errD <= 60) { kind = 'dud'; verdict = 'Dud: too crooked'; gate = .3 }
   else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; gate = 0 }
+  if (J.how === 'stumble' && kind !== 'flop' && kind !== 'neck') verdict = 'Fell off the edge';
   const hurt = kind === 'flop' || kind === 'neck';
   const vm = 1 + .25 * Math.max(0, J.kinds.size - 1), tricks = kind === 'cannon' ? 0 : Math.round(J.mv.reduce((t, m) => t + m.pts, 0) * vm * gate);   // moves before a cannonball don't count
   J.st = 'splash'; J.t = 0; G.phase = 'splash'; panel(null); $('combo').style.display = 'none';
@@ -1116,7 +1117,7 @@ function entry() {
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
   const realTen = (kind === 'pencil' || kind === 'dive') && total >= 46;
-  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
+  VO.say(J.how === 'stumble' && !hurt ? 'clip' : capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
@@ -1139,18 +1140,18 @@ function judge(r) {
   const names = mv.map(m => m.name), uniq = new Set(names).size, reps = names.length - uniq, count = uniq + .5 * reps;
   let land = clean ? 22 - .1 * r.errD :  K === 'cannon' ? 10 : K === 'dud' ? 1 : 0;
   if (clean && (r.rip || K === 'dive')) land = Math.min(22, land + 1);   // a rip, or going in head first, is the hardest clean entry there is
-  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 7 * (.6 + .4 * (.55 * r.edge + .45 * form));   // any real leap earns most of these; a perfect takeoff earns the rest
-  let high = 7 * (.6 + .4 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1)));
+  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 7 * (Math.min(.6, r.power) + .4 * (.55 * r.edge + .45 * form));   // a real leap earns most of these; a weak one doesn't   // any real leap earns most of these; a perfect takeoff earns the rest
+  let high = 7 * (Math.min(.6, r.power) + .4 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1)));
   const seen = {}, isFlip = m => m.kind === 'back' || m.kind === 'front', flips = mv.filter(isFlip).length;
   let trick = Math.min(10, mv.reduce((t, m) => { const u = isFlip(m) ? 5 : m.kind === 'twist' ? 3 : 1.5, rep = seen[m.name] = (seen[m.name] || 0) + 1; return t + (rep > 1 && !isFlip(m) ? u * .5 : u) }, 0));
   let vary = [0, 1.5, 3, 4, 4][Math.min(4, uniq + (flips >= 2 ? 2 : 0))];   // linking flips is a combo in itself
   if (K === 'safe') { trick *= .5; vary *= .5 } else if (K === 'dud') { jump *= .2; high *= .2; trick *= .2; vary *= .2 } else if (K === 'cannon') { trick = 0; vary = 0 }
-  if (r.ranOff) { jump = 0; high *= .5; trick *= .5; vary *= .5 }
+  if (r.ranOff) { land *= .3; jump = 0; high = 0; trick *= .3; vary *= .3 }   // fell off the edge: whatever happened after barely counts
   if (hurt) land = jump = high = trick = vary = 0;
   const parts = { land: r1(land), jump: r1(jump), high: r1(high), trick: r1(trick), vary: r1(vary) }, base = land + jump + high + trick + vary, br = base / 50;
   const lean = x => clamp(x - br, -.5, .5) * (hurt ? 0 : 1), card = x => c10(base / 5 + lean(x));
   const cards = [
-    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 22), note: hurt ? 'No.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
+    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 22), note: hurt ? 'No.' : r.ranOff ? 'You fell off.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
     { id: 'dinny', name: 'Dinny', lane: 'The show', score: card(jump / 7), note: hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.messy ? 'MESSY' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN', sign: true },
     { id: 'dia', name: 'Dia', lane: 'Difficulty', score: card(trick / 10), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : count >= 3 ? 'Now THAT is a lot.' : 'Fit in another one.' },
     { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: card(vary / 4), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : uniq >= 3 ? 'Love the variety!' : 'Nice. Add a new one.' },
