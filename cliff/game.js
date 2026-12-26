@@ -567,24 +567,27 @@ const AU = {
 // Crew lines. Rich's four jump lines are voiced (voice/rich_jump_*.mp3); the rest show as captions until they are voiced.
 const LINES = {
   arrive: [['rich', "Mountain water, straight off Mauna Kea. It's colder than you think, so breathe before you go.", ''], ['jessie', 'Fresh water, lava rock, rainforest. Galactivism!'], ['gavin', 'Alright, troops. Feet first, eyes on the water.'], ['jason', 'This is the spot? Oh, I am so in.'], ['4waze', 'Look at that pool. Deep and green.'], ['ipo', "I'm keeping score. Clean entries only count."]],
-  heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…']],
-  ten: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27']],
-  sloppy: [['jason', 'Too crooked to count, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.']],
-  clean: [['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."]],
-  capsize: [['jason', 'You flipped their whole ride!'], ['jessie', 'Sorry folks! Aloha!'], ['4waze', 'Cannonball delivery.'], ['gavin', 'Direct hit. Outstanding.'], ['ipo', 'Bruddah, they wen go swimming!']],
-  cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.']],
-  flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.']],
-  short: [['jason', 'Too early! Run it to the lip.'], ['gavin', 'Commit, soldier. All the way to the edge.']],
-  clip: [['jason', 'Whoa! Push off the rock!'], ['rich', 'You gotta clear that ledge. Run it out.']],
-  big: [['ipo', 'Five moves and still clean? Who are you?'], ['jessie', 'Somebody film that!']],
-  cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Mauna Kea water wakes you up. Woo!']],
+  heckle: [['rich', "Come on. The water's soft. The rocks, not so much.", 'rich_jump_heckle_26'], ['gavin', "On my count. Don't make me come up there."], ['jason', 'Just send it! You got this!'], ['4waze', 'Breathe. Then go.'], ['jessie', "Don't think about it. Jump."], ['ipo', 'Count three. One, two…'],
+    ['rich', "Water's not getting any warmer, friend."], ['gavin', 'Daylight is burning, soldier.'], ['jason', "The river's waiting on you!"], ['4waze', 'Edge is right there.'], ['jessie', 'Trust the run. The run knows.'], ['ipo', 'Eh, you gonna jump or what?'], ['jason', "Everybody's watching. No pressure!"], ['ipo', 'Run um to the lip, then fly.']],
+  ten: [['rich', 'Clean entry! The judges give that a ten!', 'rich_jump_good_27'], ['jason', "That's a ten! I'm losing my mind!"], ['gavin', 'Perfect execution. Medal-worthy, soldier.'], ['4waze', 'That one goes on the wall.'], ['jessie', 'Galactivism! That was the real deal!'], ['ipo', 'Ho! Dinny pulling out the ten!'], ['rich', 'Forty-five plus. I need to sit down.'], ['jason', 'Somebody frame that jump!'], ['ipo', 'That was mean, bruddah. Choke points!'], ['gavin', 'Flawless. I have nothing to correct.']],
+  sloppy: [['jason', 'Too crooked to count, but you lived!'], ['gavin', 'Straighten that line out, soldier.'], ['4waze', 'Almost. Tighten up.'], ['rich', 'Bit sideways there. Squeeze your legs together.'], ['jessie', 'Close! Point your toes at the water.'], ['ipo', 'Little bit crooked, but still good.'], ['jason', 'You were so close to clean!'], ['gavin', 'Body tight on the way down. Again.'], ['4waze', 'Line it up sooner.'], ['rich', 'Arms in, legs straight, and you got it.'], ['ipo', 'Next one, line up early.'], ['jessie', 'Shake it off. Run it back.']],
+  clean: [['gavin', 'Textbook. Outstanding.'], ['jason', "Oh, that was clean!"], ['ipo', "Beautiful. That one's going viral."], ['rich', 'Now that is how you go in.'], ['4waze', 'Clean. Respect.'], ['jessie', 'Like a knife through warm water.'], ['jason', 'Barely a ripple! How?'], ['gavin', 'Squared away. Good work, soldier.'], ['ipo', 'Ho, so smooth, brah.'], ['rich', "Didn't even splash my coffee."], ['4waze', 'That was tidy.'], ['jessie', 'The river liked that one.'], ['jason', "Okay, okay, you're good at this!"], ['gavin', 'That is the standard. Hold it.'], ['ipo', 'Straight in. Nice one.'], ['rich', 'Feet together, nice and tall. Good.'], ['4waze', 'Smooth landing.'], ['jessie', 'Pure Wailuku style right there.'], ['jason', 'You went in like a pencil!'], ['ipo', 'Garans the judges like that.']],
+  big: [['ipo', 'Four moves and still clean? Who are you?'], ['jessie', 'Somebody film that!'], ['jason', 'How many moves was that?!'], ['gavin', 'Full set and stuck the landing. Outstanding.'], ['4waze', 'All of that, then clean. Wow.'], ['rich', 'Busy in the air and still tidy.'], ['ipo', 'Ho, the combo on that!'], ['jason', 'You spun, you flipped, you nailed it!']],
+  capsize: [['jason', 'You flipped their whole ride!'], ['jessie', 'Sorry folks! Aloha!'], ['4waze', 'Cannonball delivery.'], ['gavin', 'Direct hit. Outstanding.'], ['ipo', 'Bruddah, they wen go swimming!'], ['rich', 'Somebody owes those folks a soda.'], ['jason', 'Tubers overboard!']],
+  cannon: [['rich', "Cannonball! That's how the big man does it!", 'rich_jump_cannon_28'], ['jason', 'Cannonball! Everybody got wet!'], ['4waze', 'Big splash. Respect.'], ['gavin', 'Payload delivered.'], ['jessie', 'The whole pool just jumped!'], ['ipo', 'Ho, you wen soak the judges!'], ['rich', 'Classic. My mom would be proud.'], ['jason', 'I felt that splash from here!'], ['4waze', 'Tidal wave.'], ['gavin', 'Maximum displacement. Well done.'], ['ipo', 'Choke water everywhere!'], ['jessie', 'Splash first, style later. Love it.']],
+  flop: [['rich', 'Ooh. Belly slap. I felt that from up here.', 'rich_jump_slap_29'], ['gavin', 'That one is going to leave a mark.'], ['jessie', 'Ooh. Red belly. Shake it off.'], ['jason', 'Oh no. Oh no no no.'], ['4waze', 'That sound. Ouch.'], ['ipo', 'Ho, that one going sting.'], ['rich', "Water's hard when you hit it flat."], ['gavin', 'Walk it off, soldier.'], ['jason', 'You okay? Blink twice!'], ['jessie', 'The river slapped back.'], ['ipo', 'Next time feet first, yeah?'], ['4waze', 'Flat. Very flat.'], ['rich', 'That echo is going to stick with me.'], ['jason', 'The whole jungle heard that one!']],
+  neck: [['gavin', 'Never land mid-flip. Finish it or stop it.'], ['rich', 'Whoa, finish the flip before the water!'], ['jason', 'That one scared me!'], ['ipo', 'Eh, careful! Finish the spin first.'], ['4waze', 'Too late on that flip.'], ['jessie', 'Easy! Your neck needs you.']],
+  short: [['jason', 'Too early! Run it to the lip.'], ['gavin', 'Commit, soldier. All the way to the edge.'], ['rich', "Let go at the edge, not before."], ['ipo', 'Go all the way, then jump.'], ['4waze', 'Closer. Use the whole rock.']],
+  clip: [['jason', 'Whoa! Push off the rock!'], ['rich', 'You gotta clear that ledge. Run it out.'], ['gavin', 'Release the run, soldier!'], ['ipo', 'Let go of the button, brah!']],
+  cold: [['jason', 'Cold! Oh man, that is cold!'], ['jessie', 'Mauna Kea water wakes you up. Woo!'], ['rich', 'Brr. That one gets you in the chest.'], ['ipo', 'Ho, so cold, brah!'], ['4waze', 'Cold. Good cold.'], ['gavin', 'Cold builds character.']],
   swim: [['rich', 'Swim for the flat rock downstream. Let the current help you.']],
-  swept: [['gavin', 'Current took you. Walk it back, soldier.']],
+  swept: [['gavin', 'Current took you. Walk it back, soldier.'], ['rich', 'River gave you a free ride. Hike on up.'], ['ipo', 'Ho, the current wen take you!'], ['jason', 'Bye! See you at the bottom!']],
   done: [['rich', "That's enough for today. Ice your back, champ."]],
 };
-const VO = { busy: 0, last: {}, cache: {},
+const VO = { busy: 0, last: {}, cache: {}, bag: {}, prev: {},
   async say(kind, o = {}) { const L = LINES[kind]; if (!L) return; const now = performance.now(); if (!o.cut && now < this.busy) return; if (o.cd && now - (this.last[kind] || 0) < o.cd * 1000) return; this.last[kind] = now;
-    const pool = L.filter(l => l[0] !== who()), l = (o.rich && pool.find(x => x[2])) || pool[Math.floor(Math.random() * pool.length)] || L[0];
+    const pool = L.filter(l => l[0] !== who()); let bag = this.bag[kind]; if (!bag || !bag.length) { bag = this.bag[kind] = pool.slice().sort(() => Math.random() - .5); if (bag.length > 1 && bag[bag.length - 1] === this.prev[kind]) bag.unshift(bag.pop()) }   // every line once, shuffled, before any repeats
+    const l = bag.pop() || L[0]; this.prev[kind] = l;
     let dur = Math.max(2.2, l[1].split(' ').length * .38);
     if (l[2] && AU.ctx && S.vo === 'on' && AU.on) { try { if (!this.cache[l[2]]) this.cache[l[2]] = fetch(ROOT + 'voice/' + l[2] + '.mp3').then(r => r.arrayBuffer()).then(b => AU.ctx.decodeAudioData(b)); const buf = await this.cache[l[2]]; if (this.src) try { this.src.stop() } catch (e) { } const s = AU.ctx.createBufferSource(); s.buffer = buf; s.connect(AU.out); s.start(); this.src = s; dur = buf.duration + .3 } catch (e) { } }
     this.busy = now + dur * 1000; sayShow(NAME[l[0]], l[1], dur) } };
@@ -703,7 +706,7 @@ if (SW) {
 const ropeDir = th => v3(0, -Math.cos(th), -Math.sin(th));
 function ropeTo(end) { if (!ROPE.mesh) return; const d = end.clone().sub(ROPE.piv), L = d.length(); ROPE.mesh.position.copy(ROPE.piv); ROPE.mesh.quaternion.setFromUnitVectors(v3(0, -1, 0), d.normalize()); ROPE.mesh.scale.set(1, L, 1); ROPE.knot.scale.set(1, 1 / L, 1) }
 function swingDown() {
-  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); buzz(10); return }
+  if (J.st === 'stand') { J.st = 'lean'; J.t = 0; G.me.setPose('ready', 10); bRun.textContent = 'Let go to swing out'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); SNAP.prep(); buzz(10); return }
   if (J.st === 'swing') return ropeRelease();
 }
 function swingUp() { if (J.st !== 'lean') return;
@@ -779,19 +782,31 @@ const BROLL = (() => {
   const SET = { intro: ['edge-peek', 'edge-peek-2', 'title-crocs', 'title-crocs-2', 'wet-rock-run', 'wet-rock-run-2', 'waterfall-drift', 'waterfall-drift-2'], ropeswing: ['rope-swing'], ocean: ['ka-lae-ocean'],
     clean: ['perfect-dive', 'perfect-dive-2', 'underwater-punch', 'underwater-punch-2'], ten: ['judges-ten'], cannon: ['cannonball', 'cannonball-2'], flop: ['belly-flop', 'belly-flop-2'], dud: ['judges-wince'],
     win: ['crowd-cheer', 'crowd-cheer-2', 'high-five', 'high-five-2'], place: ['high-five', 'high-five-2'] };
-  const box = $('cut'), v = $('broll'), last = {}; let on = false, after = null, wait = 0, shown = false;
+  const box = $('cut'), v = $('broll'), bag = {}, recent = []; let on = false, after = null, wait = 0, shown = false;
   const off = (navigator.connection && navigator.connection.saveData) || !v;
   function end() { if (!on) return; on = false; clearTimeout(wait); box.classList.remove('on'); v.pause(); setTimeout(() => { if (!on) { v.removeAttribute('src'); v.load() } }, 300); const f = after; after = null; f && f(shown) }   // tells the caller whether the clip really showed
   function play(key, then) {
     if (off || !SET[key]) { then && then(false); return }
     if (on) end();
-    const L = SET[key]; let f = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && f === last[key]) f = L[(L.indexOf(f) + 1) % L.length]; last[key] = f;
+    const L = SET[key]; let b = bag[key]; if (!b || !b.length) b = bag[key] = L.slice().sort(() => Math.random() - .5);   // every take once, shuffled, before any repeats
+    let i = b.length - 1; while (i >= 0 && recent.includes(b[i])) i--; if (i < 0) { then && then(false); return }   // all of them just played: skip the clip this time
+    const f = b.splice(i, 1)[0]; recent.push(f); if (recent.length > 2) recent.shift();
     after = then || null; on = true; shown = false; v.src = ROOT + 'cliff/broll/web/' + f + '.mp4'; v.currentTime = 0; box.classList.add('on');
     wait = setTimeout(() => { if (v.paused || v.readyState < 3) end() }, 3000);   // slow connection: skip it rather than make anyone wait
     const pr = v.play(); pr && pr.catch(() => end());
   }
   if (v) { v.addEventListener('playing', () => { clearTimeout(wait); shown = true }); v.addEventListener('ended', end); v.addEventListener('error', end); box.addEventListener('pointerdown', e => { e.preventDefault(); end() }) }
   return { play, end, active: () => on };
+})();
+// snapshots: Muse stills of the current jumper, good ones after a good jump, bad ones after a bad one.
+// Only the next good and next bad still are fetched, during the run-up; if one isn't loaded by the landing it's skipped.
+const SNAP = (() => {
+  const off = !!(navigator.connection && navigator.connection.saveData), bags = {}, pre = {}; let list = null, hide = 0;
+  const load = () => list ? Promise.resolve(list) : fetch(ROOT + 'cliff/art/snaps/list.json').then(r => r.ok ? r.json() : []).catch(() => []).then(l => list = Array.isArray(l) ? l : []);
+  function next(kind) { const key = who() + '-' + kind, pool = (list || []).filter(f => f.startsWith(key + '-')); if (!pool.length) return null; let b = bags[key]; if (!b || !b.length) b = bags[key] = pool.slice().sort(() => Math.random() - .5); return b[b.length - 1] }   // every still once, shuffled, before any repeats
+  function prep() { if (off) return; load().then(() => ['good', 'bad'].forEach(k => { const f = next(k); if (!f || (pre[k] && pre[k].f === f)) return; const im = new Image(); im.decoding = 'async'; im.src = ROOT + 'cliff/art/snaps/' + f; pre[k] = { f, im } })) }
+  function show(kind) { const p = pre[kind]; if (!kind || !p || !p.im.complete || !p.im.naturalWidth) return; const b = bags[who() + '-' + kind]; if (b) b.pop(); pre[kind] = null; const el = $('snap'); el.querySelector('img').src = p.im.src; el.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => el.classList.remove('on'), 3600) }
+  return { prep, show };
 })();
 function toReady() {
   if (T && !T.over && T.me.length >= TOUR.JUMPS) return tourEnd();
@@ -808,7 +823,7 @@ const bRun = $('bRun');
 // while running, the faster you tap the faster you run, and run speed is jump power; press and hold to crouch, let go to leap
 const TAP = .3, VMAX = 7.5, EARLY = 3;   // a press has to be held a real moment before the knees bend; letting go more than 3 m back just keeps you running
 function runDown(e) { e && e.preventDefault(); if (G.phase !== 'ready' || !J || G.hearts <= 0) return; if (SW) return swingDown();
-  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); buzz(15); return }
+  if (J.st === 'stand') { J.st = 'run'; J.t = 0; J.v = 1.2; J.vRun = 0; J.rate = 0; J.last = performance.now(); G.me.setPose('run', 12); bRun.textContent = 'Tap fast to run faster · hold to crouch'; $('bReplayR').style.display = 'none'; G.cutBack = false; JREC.start(); SNAP.prep(); buzz(15); return }
   if (J.st === 'run') { J.press = performance.now(); bRun.classList.add('hot') } }
 function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) return; if (SW) return swingUp();
   if (J.st === 'crouch') { if (G.me.g.position.z - LAUNCH.z > EARLY) { J.st = 'run'; J.press = 0; J.last = performance.now(); G.me.setPose('run', 12); pop('Too far back', 'Keep running, bend your knees near the edge', '#ffd27a'); return } return leap() }
@@ -955,11 +970,14 @@ function entry() {
   if (hurt) { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : cards.some(c => c.score >= 10) ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true, rich: true });
+  const realTen = (kind === 'pencil' || kind === 'dive') && total >= 45;
+  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? 'neck' : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
-  const top = cards.some(c => c.score >= 10), clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? 'dud' : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
-  const res = J.result; setTimeout(() => { if (!clip) return showCards(res); if (JREC.rec) JREC.stop(); BROLL.play(clip, played => played ? cutBack(res) : showCards(res)) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
+  const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
+  const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : Math.random() < .6 ? 'clean' : null) : null;
+  const res = J.result, snap = (kind === 'pencil' || kind === 'dive' || kind === 'cannon') ? 'good' : (hurt || kind === 'dud') ? 'bad' : null;   // a still only when no clip plays
+  setTimeout(() => { if (!clip) { showCards(res); SNAP.show(snap); return } if (JREC.rec) JREC.stop(); BROLL.play(clip, played => { if (played) cutBack(res); else { showCards(res); SNAP.show(snap) } }) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
 }
 // five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
 // gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
