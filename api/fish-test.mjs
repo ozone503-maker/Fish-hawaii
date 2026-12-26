@@ -22,6 +22,7 @@ Parameters, all optional:
   style  ${Object.keys(STYLES).join(', ')}, or all (default smart)
   drag   drag in lb, overrides the style's own setting
   cast   cast distance in metres (default 45)
+  rigm   kite or bag rig distance in metres, Ka Lae only (bag about 150, kite about 260); fights start that far out with the clip popped
   depth  bottom, mid, surface (default bottom)
   tod    dawn, day, dusk, night (default dusk)
   runs   how many fights, 1 to 500 (default 100)
@@ -36,6 +37,7 @@ function batch(q, style, seed) {
   const spot = DATA.spots[q.spot] || DATA.spots.kalae, spotId = DATA.spots[q.spot] ? q.spot : 'kalae';
   const rig = rigOf(q.rod, q.reel, q.line), bait = q.bait || 'hee', depth = ['mid', 'surface'].includes(q.depth) ? q.depth : 'bottom', tod = q.tod || 'dusk';
   const castM = Math.max(5, Math.min(130, +q.cast || 45));
+  const rigM = spotId === 'kalae' && +q.rigm > 0 ? Math.max(60, Math.min(320, +q.rigm)) : 0;
   const runs = Math.max(1, Math.min(500, Math.round(+q.runs || 100)));
   const rnd = rng(seed);
   const bottom = spot.bed[0] + spot.bed[1] * castM + spot.bed[2] * castM * castM;
@@ -43,11 +45,11 @@ function batch(q, style, seed) {
   const fixed = q.fish && q.fish !== 'any' ? DATA.fish.find(f => f.id === q.fish) : null;
   const out = [];
   for (let i = 0; i < runs; i++) {
-    const f = fixed || pickFish(DATA.fish, spot, bait, tod, depthM, rnd);
+    const f = fixed || pickFish(DATA.fish, spot, bait, tod, rigM ? 2 : depthM, rnd, rigM);
     if (!f) break;
-    out.push(fightOnce({ f, spot, bait, rig, style, dragLb: +q.drag || 0, castM, depth, rnd }));
+    out.push(fightOnce({ f, spot, bait, rig, style, dragLb: +q.drag || 0, castM, depth, rnd, rigM }));
   }
-  return { setup: { spot: spotId, fish: fixed ? fixed.id : 'any', bait, rod: rig.rod, reel: rig.reel, line: rig.line, lineLb: rig.lb, maxDragLb: Math.round(lbOf(rig.maxDrag)), style, castM, depth, depthM: +depthM.toFixed(1), tod, seed, runs: out.length }, fights: out };
+  return { setup: { spot: spotId, fish: fixed ? fixed.id : 'any', bait, rod: rig.rod, reel: rig.reel, line: rig.line, lineLb: rig.lb, maxDragLb: Math.round(lbOf(rig.maxDrag)), style, castM, rigM, depth, depthM: +depthM.toFixed(1), tod, seed, runs: out.length }, fights: out };
 }
 
 function summary(b) {

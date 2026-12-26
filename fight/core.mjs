@@ -18,9 +18,15 @@ export const CATALOG = [
   { id: 'mono100', game: 'fish', cat: 'line', name: '100 lb mono', price: 120, lb: 100, kg: 45, shock: .85, cast: .94, cap: .95, abr: .9, note: 'thicker, shorter casts' },
   { id: 'braid80', game: 'fish', cat: 'line', name: '80 lb braid', price: 180, lb: 80, kg: 36, shock: 1, cast: 1.12, cap: 1.6, abr: 1.6, note: 'no stretch, long casts, cuts on lava' },
   { id: 'braid130', game: 'fish', cat: 'line', name: '130 lb braid', price: 450, lb: 130, kg: 59, shock: 1, cast: 1.06, cap: 1.3, abr: 1.5, note: 'for the biggest ulua' },
+  // offshore rigs, Ka Lae only: the ENE trades blow straight off the South Point cliffs, so a bag or a kite carries the bait out past casting range
+  // to the deep drop-off, and a release clip lets go on the strike. reach: metres out at 20 kt, speed: metres a second it goes out at 20 kt,
+  // minWind: knots it needs, sway: how much it wanders and bobs, needRod: the lightest rod that can fight a fish that far out
+  { id: 'bag', game: 'fish', cat: 'rig', name: 'Floating bag rig', price: 150, reach: 150, speed: 7, minWind: 10, sway: 1, needRod: 'ulua', note: 'a blown-up plastic bag, a release clip and your bait; the trades drift it out' },
+  { id: 'kite', game: 'fish', cat: 'rig', name: 'Fishing kite rig', price: 600, reach: 260, speed: 11, minWind: 14, sway: .35, needRod: 'bigame', note: 'a kite on its own line holds the bait at the top of the water, far out' },
 ];
 export const PAYOUT = { perLb: 1, trophy: 25, prized: 500 };
 export const lbOf = kg => kg * 2.20462;
+const TIRE_OFF = 2; // deep-water fish tire this many times faster, to fit the fight on a phone
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -40,8 +46,16 @@ export function rollSize(f, bait, rnd) {
 }
 
 // a new fight, same as startFight() in the game
-export function newFight(f, size, { dist, depth }) {
+export function newFight(f, size, { dist, depth, off }) {
   const trophyFish = lbOf(size.kg) >= f.trophy;
+  // off: hooked on a kite or bag rig far out. A real deep-water fight from the cliff can last an hour, so line in and out moves faster (sc)
+  // and the fish tires sooner, about 2 to 3 minutes in all: a first run that strips line, pump and gain rounds, then the gaff at the cliff
+  const sc = off ? clamp(dist / 110, 1, 3) : 1;
+  const F0 = { sc, off: !!off };
+  if (off) Object.assign(F0, { run: true, runT: 4 + 3 * (size.kg % 1), runMul: 2.1, latV: (size.cm % 2 < 1 ? -1 : 1) * .25 });
+  return { ...F1(f, size, dist, depth, trophyFish), ...F0 };
+}
+function F1(f, size, dist, depth, trophyFish) {
   return { f, kg: size.kg, cm: size.cm, stam: 1, dist: Math.max(dist, 2), d0: Math.max(dist, 2), depth, lat: 0, run: false, runT: 0, runMul: 1, jumping: 0, slack: 0, rock: 0, shark: -1, t: 0,
     base: f.pow * (trophyFish ? 1.2 : 1) * (1.5 + 2.2 * Math.pow(size.kg, .7)), wear: 0, latV: 0, spike: 0, trophyFish, h: 0 };
 }
@@ -53,7 +67,7 @@ export function fightTick(F, c, R, dt, rnd) {
   const f = F.f, L = R.breakKg, ev = [];
   F.t += dt;
   // a pump is a slow lift and wind: a full one needs about 1.4 s since the last, and lifting against a running fish gains little
-  if (c.pump && !(F.jumping > 0)) { const k = Math.min(1, (F.t - (F.lastPump ?? -9)) / 1.4) * (F.run ? .25 : 1); F.lastPump = F.t; F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift * k); ev.push('pump') }
+  if (c.pump && !(F.jumping > 0)) { const k = Math.min(1, (F.t - (F.lastPump ?? -9)) / 1.4) * (F.run ? .25 : 1); F.lastPump = F.t; F.spike = Math.max(F.spike, .22); F.pump = .6; F.dist = Math.max(2, F.dist - (1.1 + .6 * (c.reelK || 0)) * R.lift * k * (F.sc || 1)); ev.push('pump') }
   if (!F.run && !(F.jumping > 0) && rnd() < dt * (.12 + .38 * F.stam) * (f.beh === 'run' ? 1.6 : 1) * (f.big ? 1.2 : 1)) {
     F.run = true; F.runT = 1 + rnd() * (2 + 3 * F.stam) * (F.kg > 8 ? 1.5 : 1); F.runMul = 1.6 + rnd() * .6 * F.stam + .2; F.latV = (rnd() < .5 ? -1 : 1) * (.18 + .3 * rnd()); F.spike = .25; ev.push('run');
     if (f.jump && rnd() < f.jump * 2 && F.stam > .25) { F.jumping = 1.3; ev.push('jump') }
@@ -73,15 +87,15 @@ export function fightTick(F, c, R, dt, rnd) {
   const k1 = Math.min(c.reelK || 0, 1); if (F.pump > 0) F.pump -= dt;
   const tIn = Math.max(0, c.turnsIn || 0);
   const want = force + (F.pump > 0 ? F.base * .3 : 0) + (c.reel ? .12 * F.base * k1 : 0);
-  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1); F.dist += slip * dt; const extra = (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0); tens = c.drag + Math.min(extra, c.drag * (c.reel ? 3 : 1.1)) }
-  else { tens = want; if (tIn > 0) F.dist -= (c.mpt || R.mpt) * tIn * (1 - R.wind * force / Math.max(c.drag, 1)) }
+  if (want > c.drag) { slip = vAway * clamp((want - c.drag) / Math.max(want, 1) * 2, .15, 1) * Math.sqrt(F.sc || 1); F.dist += slip * dt; const extra = (F.spike > 0 ? (want - c.drag) * .3 * R.shock : 0) + (c.reel ? (want - c.drag) * .25 * R.shock : 0); tens = c.drag + Math.min(extra, c.drag * (c.reel ? 3 : 1.1)) }
+  else { tens = want; if (tIn > 0) F.dist -= (c.mpt || R.mpt) * tIn * (1 - R.wind * force / Math.max(c.drag, 1)) * (F.sc || 1) }
   if (F.spike > 0) { F.spike -= dt; if (!slip) tens = Math.min(c.drag, tens * 1.3) }
-  if (c.out) { F.dist += (c.mpt || R.mpt) * Math.max(0, c.turnsOut || 0); tens *= .35 }
+  if (c.out) { F.dist += (c.mpt || R.mpt) * Math.max(0, c.turnsOut || 0) * (F.sc || 1); tens *= .35 }
   F.dist = Math.max(1.5, F.dist);
   if (F.jumping > 0) { F.jumping -= dt; tens = c.reel ? Math.max(tens * 2.1, c.drag * 1.6) : tens * .3; if (c.reel) { F.jbad = (F.jbad || 0) + dt; if (F.jbad > .85 && rnd() < .3) return { tens, slip, force, events: ev, outcome: 'thrown' } } } else F.jbad = 0;
   F.wear = clamp((F.wear || 0) + dt * (Math.max(0, tens / L - .8) * 3.5 - .04), 0, 1.2);
   const sideBonus = Math.abs(side) > .3 ? 1.3 : 1;
-  F.stam = clamp(F.stam - tens * sideBonus * dt / (F.kg * 20 + 20) + (tens < force * .3 ? dt * .02 : 0), 0, 1);
+  F.stam = clamp(F.stam - tens * sideBonus * dt * (F.off ? TIRE_OFF : 1) / (F.kg * 20 + 20) + (tens < force * .3 ? dt * .02 : 0), 0, 1);
   // where the fish is: depth and distance out along the water
   const tipH = c.tipH; let dTarget = f.beh === 'rocks' || f.beh === 'deep' ? (F.run ? c.bottom * .95 : c.bottom * .6 * F.stam) : Math.max(0, c.hookDepth * F.stam * .7);
   // a tired fish comes up, except an ulua that bolts for the ledge on a last run when it sees the cliff
@@ -92,7 +106,7 @@ export function fightTick(F, c, R, dt, rnd) {
   // hazards. Lava: near the ledge, a fish that is taking line or pulling against a slack line reaches the rocks. Turning its head saves you.
   if (!c.inCanoe && rocky && h < 38 && F.depth > 4) { F.rock += dt * ((slip > 0 || tens < force * .5) && Math.abs(side) < .35 ? .26 * R.abr : -.35) * (F.run ? 1.5 : 1); F.rock = clamp(F.rock, 0, 1.05) } else F.rock = Math.max(0, F.rock - dt * .3);
   if (tens < Math.min(1.1, F.base * .15) && F.jumping <= 0) F.slack += dt; else F.slack = Math.max(0, F.slack - dt * 2);
-  if (F.kg > 8 && F.t > 35 && F.shark < 0 && !F.sharkDone && (F.depth < 3 || F.stam < .45) && rnd() < dt * .004) { F.shark = 20; F.sharkDone = 1; ev.push('shark') }
+  if (F.kg > 8 && F.t > 35 && F.shark < 0 && !F.sharkDone && (F.depth < 3 || F.stam < .45) && rnd() < dt * (F.off ? .002 : .004)) { F.shark = 20; F.sharkDone = 1; ev.push('shark') }
   if (F.shark > 0) { F.shark -= dt; if (F.shark <= 0) return { tens, slip, force, events: ev, outcome: 'shark' } }
   let outcome = null;
   if (tens >= L || F.wear >= 1) outcome = 'snap';
@@ -124,11 +138,11 @@ function setDrag(style, R, dragLb) {
 }
 
 // one fish from bite to landed or lost
-export function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb, castM = 45, depth = 'bottom', rnd, maxS = 600, dt = 1 / 30 }) {
+export function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb, castM = 45, depth = 'bottom', rnd, maxS = 600, dt = 1 / 30, rigM = 0 }) {
   const bottom = (spot.bed[0] + spot.bed[1] * Math.max(1, castM) + spot.bed[2] * castM * castM);
   const hookDepth = depth === 'surface' ? 2.5 : depth === 'mid' ? Math.min(22, bottom * .5) : bottom - 1;
-  const size = rollSize(f, bait, rnd);
-  const F = newFight(f, size, { dist: Math.hypot(castM, spot.tipH + hookDepth), depth: hookDepth });
+  const size = rollSize(f, rigM && f.big ? 'big' : bait, rnd);
+  const F = rigM ? newFight(f, size, { dist: Math.hypot(rigM, spot.tipH + 2), depth: 2, off: true }) : newFight(f, size, { dist: Math.hypot(castM, spot.tipH + hookDepth), depth: hookDepth });
   const drag = setDrag(style, rig, dragLb);
   const crankTps = 1.5, stats = { maxTens: 0, maxStrain: 0, lineTaken: 0, runs: 0, jumps: 0, shakes: 0, turned: 0, pumps: 0, shark: false };
   let pumpCd = 2, outcome = null, r;
@@ -156,9 +170,17 @@ export function fightOnce({ f, spot, bait = 'hee', rig, style = 'smart', dragLb,
     kdu: landed ? Math.round(lb) * PAYOUT.perLb + (prized ? PAYOUT.prized : trophy ? PAYOUT.trophy : 0) : 0 };
 }
 
+// a kite or bag puts the bait far out over deep water: open-water fish come in, reef fish drop out. Same as the game's weights()
+export const PELAGIC = ['ulua', 'omilu', 'akule'];
+export function offW(f, offM) {
+  if (f.off) return offM > 60 ? Math.min(1, (offM - 60) / 120) * 1.6 * (f.rare || 1) : 0;
+  if (!offM) return 1;
+  return PELAGIC.includes(f.id) ? 1 : Math.exp(-Math.max(0, offM - 70) / 25);
+}
+
 // pick which fish bites, the same weighting as the game's weights(): ground stars × bait × time of day × depth
-export function pickFish(fishList, spot, bait, tod, depthM, rnd) {
-  const w = fishList.map(f => { if (f.hand) return 0; let x = (spot.stars[f.id] || 0) * (f.bait[bait] || 0) * ((f.tod || {})[tod] || 1); const [a, b] = f.dep; x *= depthM < a ? Math.exp(-(a - depthM) / 10) : depthM > b ? Math.exp(-(depthM - b) / 14) : 1; if (bait === 'lure' && depthM > 40) x *= .2; return x });
+export function pickFish(fishList, spot, bait, tod, depthM, rnd, offM = 0) {
+  const w = fishList.map(f => { if (f.hand) return 0; let x = (spot.stars[f.id] || 0) * (f.bait[bait] || 0) * ((f.tod || {})[tod] || 1) * offW(f, offM); const [a, b] = f.dep; x *= depthM < a ? Math.exp(-(a - depthM) / 10) : depthM > b ? Math.exp(-(depthM - b) / 14) : 1; if (bait === 'lure' && depthM > 40) x *= .2; return x });
   const tot = w.reduce((a, b) => a + b, 0); if (tot < .03) return null;
   let r = rnd() * tot, i = 0; for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break } return fishList[i];
 }
