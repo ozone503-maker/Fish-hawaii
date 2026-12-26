@@ -937,6 +937,7 @@ function move(m) {
   }
   if (J.spin) return;   // one move at a time: a flip or twist finishes before the next one starts
   if (J.presses >= capMoves()) { pop('That\'s all your moves', 'Line up for the water', '#c9d3cf'); return }
+  if (SPINS[m] && SPINS[m].ax === 'p' && toWater() < SPINS[m].dur + LINE * .5) { pop('Not enough air', 'No time left for a full flip', '#c9d3cf'); return }   // a flip you can't finish never starts, so a late tap can't give you a neck breaker
   buzz(12); AU.whoosh(); J.presses++;
   if (SPINS[m]) { const S = SPINS[m]; J.spin = { m, S, t: 0, from: S.ax === 'p' ? me.pitch : me.twist }; J.L = 0; J.pose = S.pose; J.poseT = 0; J.poseName = null; me.setPose(S.pose, 16) }
   else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
@@ -1008,7 +1009,8 @@ const FLOAT = (() => {
 
 function entry() {
   const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI),   // body line against straight up and down, after flips: head first at 180 is straight
-    pose = J.pose, flipping = !!(J.spin && J.spin.S.ax === 'p'), messy = (J.poseT > 0 && !!J.poseName && !J.cannon) || !!(J.spin && J.spin.S.ax === 't');   // a move still playing at the water
+    pose = J.pose, fk = J.spin && J.spin.S.ax === 'p' ? J.spin.t / J.spin.S.dur : 0, flipping = fk > .2 && fk < .85,   // a neck breaker is a flip caught really half way round, not one that's all but done or barely started
+    messy = (J.poseT > 0 && !!J.poseName && !J.cannon) || !!(J.spin && J.spin.S.ax === 't');   // a move still playing at the water
   // Jessie's landing lines: inside 15 is great, 15 to 30 is safe but lowish, past 30 is a dud, past 60 it stings,
   // a flip still turning is a neck breaker (the worst), and only knees to the chest on the last beat is a cannonball
   let kind, verdict, gate, rip = false;
@@ -1040,7 +1042,7 @@ function entry() {
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
   const realTen = (kind === 'pencil' || kind === 'dive') && total >= 45;
-  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? 'neck' : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
+  VO.say(capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
