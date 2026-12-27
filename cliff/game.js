@@ -991,7 +991,7 @@ function runOff() {   // never let go: over the lip at a stumble
 // the dive table: half somersaults by position, half twists, head first and the takeoff
 function ddOf(h, t, head) {
   const pr = (J && J.posRot) || {}, tot = (pr.tuck || 0) + (pr.pike || 0) + (pr.straight || 0), pos = tot > 1 ? ['tuck', 'pike', 'straight'].reduce((a, b) => (pr[a] || 0) >= (pr[b] || 0) ? a : b) : 'straight';
-  const dd = Math.min(4.5, Math.round((1 + h * POS[pos].dd + t * .25 + (head ? .1 : 0) + (SW ? .1 : 0)) * 10) / 10);
+  const dd = Math.min(4.5, Math.round((1 + h * POS[pos].dd + t * .25 + (h >= 2 && t ? .2 : 0) + (head ? .1 : 0) + (SW ? .1 : 0)) * 10) / 10);   // flips and twists in one dive add a little more
   const dir = ((J && J.rot) || 0) < 0 ? 'back' : 'front', Dir = dir === 'back' ? 'Back' : 'Front', N = { 3: '1½', 4: 'Double', 5: '2½', 6: 'Triple', 7: '3½', 8: 'Quad' };
   let name = h === 0 ? 'Feet-first jump' : h === 1 ? `${Dir} dive` : h === 2 ? `${Dir} somersault` : `${N[Math.min(8, h)]} ${dir}`;
   if (h >= 2 && tot > 1) name += `, ${pos}`;
@@ -1098,13 +1098,13 @@ const FLOAT = (() => {
 
 function entry() {
   const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI);   // body line against straight up and down: head first at 180 is straight
-  const pose = J.pose, omRev = Math.abs(J.L / (INERTIA[J.pose] || 1)) / TAU, spinning = !!J.held || omRev > 1, twLeft = Math.abs(J.omt) / TAU > .4;
+  const pose = J.pose, omRev = Math.abs(J.L / (INERTIA[J.pose] || 1)) / TAU, spinning = !!J.held || omRev > 1, caught = !!J.held && errD > 20, twLeft = Math.abs(J.omt) / TAU > .4;
   const stretch = (J.shape === 'head' || J.shape === 'feet') && !J.held && !J.twHeld, h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI), D = ddOf(h, t, headDown);
   // Jessie's lines: inside 15 is great, 15 to 30 is safe but lowish, past 30 is a dud, past 60 it stings,
   // still spinning hard into a crooked entry is a neck breaker (the worst), and only knees to the chest is a cannonball
   let kind, verdict, rip = false;
   if (J.shape === 'cannon' && !J.held) { kind = 'cannon'; verdict = 'Cannonball' }
-  else if (spinning && errD > 30) { kind = 'neck'; verdict = 'Neck breaker!' }
+  else if (caught || (spinning && errD > 30)) { kind = 'neck'; verdict = 'Neck breaker!' }   // caught still tucked in the flip at the water
   else if (errD <= 30) { kind = headDown ? 'dive' : 'pencil'; rip = errD <= 4 && stretch && omRev < .25 && !twLeft; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil' }
   else if (errD <= 60) { kind = 'dud'; verdict = 'Dud: too crooked' }
   else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!' }
@@ -1148,23 +1148,24 @@ function entry() {
 // add the other three and multiply by the dive's degree of difficulty. Every judge watches the takeoff, the flight
 // and the entry, each weighing them their own way, and the entry gates the rest: a bad entry drags the whole card down.
 const LANES = { wailuku: { air: 2.05 }, ocean: { air: 1.95 }, jungle: { air: 1.74 }, tea: { air: 1.56 }, ropeswing: { air: 1.38 } };
-const JUDGES = [['erv', 'Erv', 'Entry', .15, .3, .55, -.3], ['dinny', 'Dinny', 'The show', .45, .25, .3, .2], ['dia', 'Dia', 'Flight', .2, .5, .3, 0], ['buffbot', 'Buffbot Bro', 'Style', .25, .4, .35, .3], ['shockbot', 'ShockBot', 'Takeoff', .5, .2, .3, 0]];
+// every judge scores the whole jump with the landing weighted most, so no one card owns it; each has a taste on top
+const JUDGES = [['erv', 'Erv', 'Entry', .15, .25, .6, -.2], ['dinny', 'Dinny', 'Edge', .3, .2, .5, 0], ['dia', 'Dia', 'Air', .15, .35, .5, 0], ['buffbot', 'Buffbot Bro', 'Style', .2, .3, .5, 0], ['shockbot', 'ShockBot', 'Hype', .3, .2, .5, 0]];
 const ENTRY_CURVE = [[0, 10], [5, 9.8], [15, 8.5], [30, 6], [40, 2.5], [50, 1], [60, 0]];   // smooth, no cliff at 15: straighter is always better
 function entryCurve(x) { for (let i = 1; i < ENTRY_CURVE.length; i++) { const [a, va] = ENTRY_CURVE[i - 1], [b, vb] = ENTRY_CURVE[i]; if (x <= b) return va + (vb - va) * (x - a) / (b - a) } return 0 }
 function judge(r) {
   const half = v => Math.round(clamp(v, 0, 10) * 2) / 2, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, hurt = K === 'flop' || K === 'neck';
   // takeoff: close to the edge, fast, high. Falling off is nothing.
-  const Tk = clamp(r.ranOff ? 0 : 10 * clamp(.45 * r.edge + .35 * r.power + .2 * clamp(r.air / sp.air, 0, 1), 0, 1) - (r.bonked ? 3 : 0), 0, 10);
+  const Tk = clamp(r.ranOff ? 0 : 10 * clamp((.45 * r.edge + .35 * r.power + .2 * clamp(r.air / sp.air, 0, 1)) / .85, 0, 1) - (r.bonked ? 3 : 0), 0, 10);   // a strong leap off the lip is a full takeoff
   // flight: a tight position, the spin stopped before the water, no switching positions mid-spin, arms in. A jump with no spin has little to show.
-  let Fl = !r.h && !r.t ? 6.5 : 9.4 - Math.min(2, r.switches * .5);
+  let Fl = !r.h && !r.t ? 6.5 : 9.8 - Math.min(2, r.switches * .5);
   Fl -= Math.min(3, Math.max(0, r.omRev - .3) * 2); if (r.twLeft) Fl -= 1.5; if (!r.shape) Fl -= 1; if (r.bonked) Fl -= 2; Fl = clamp(Fl, 0, 10);
   // entry: the angle on a smooth curve, then splash: not stretched, still spinning, still twisting
   let En = K === 'cannon' ? 4 : entryCurve(r.errD); if (K !== 'cannon') { if (!r.stretch) En -= 1.5; En -= Math.min(3, Math.max(0, r.omRev - .3) * 3); if (r.twLeft) En -= 1 } En = clamp(En, 0, 10);
-  const raw = JUDGES.map(([, , , wT, wF, wE, off]) => { let v = (wT * Tk + wF * Fl) * (.4 + .6 * En / 10) + wE * En + off; if (K === 'cannon') v = Math.min(v, 6); if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
+  const raw = JUDGES.map(([id, , , wT, wF, wE, off]) => { const E = id === 'erv' && K !== 'cannon' ? Math.max(0, En - Math.min(1.5, r.errD * .06)) : En; let v = (wT * Tk + wF * Fl) * (.4 + .6 * E / 10) + wE * E + off + (id === 'dinny' && !r.ranOff ? (r.edge - .6) * 1.2 : 0); if (K === 'cannon') v = Math.min(v, 5); if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
   const dd = hurt ? 0 : r.ranOff || K === 'cannon' ? 1 : K === 'dud' ? Math.round((1 + (r.dd - 1) * .3) * 10) / 10 : r.dd;   // a dud keeps little of its difficulty; a cannonball and a fall keep none
   const notes = [
     hurt ? 'No.' : r.ranOff ? 'You fell off.' : K === 'cannon' ? 'Safe. Not pretty.' : `${r.errD}° off. ${r.rip ? 'Rip!' : r.errD <= 15 ? 'Clean.' : r.errD <= 30 ? 'Straighter.' : 'Dud.'}`,
-    hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN',
+    hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : K === 'cannon' ? 'SPLASH!' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN',
     hurt ? 'No.' : !r.h && !r.t ? 'Show me a flip.' : r.omRev > .6 ? 'Still spinning!' : !r.shape ? 'Arms everywhere.' : r.switches ? 'Pick a position.' : 'Tight in the air.',
     hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : r.dd >= 2.5 ? 'That dive is nasty!' : r.dd >= 1.7 ? 'Real dive. Respect.' : 'Clean style.',
     hurt ? 'Ooh, that hurt!' : Tk >= 8 ? 'Huge leap!' : Tk >= 5 ? 'Good pop.' : 'Run harder!'];
