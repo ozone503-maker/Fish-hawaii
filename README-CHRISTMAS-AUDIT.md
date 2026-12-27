@@ -1,5 +1,178 @@
 # Christmas Audit
 
+BIG ASS CLIFF JUMPAH, fishhawaii.space/cliff (same game as jumphawaii.space). Updated Saturday evening, December 26, 2026.
+
+The game changed a lot after the December 24 report: new 50 point judging, HEAD / CANNONBALL / FEET buttons, a move cap, tournaments. So this is a fresh 1,000 plays on the game as it is now. The December 24 report is kept word for word at the bottom.
+
+## The short version
+
+- **Tricks:** 3 a jump, 4 on a great leap. That is right. Tea River and the rope swing really hold 2, with 3 as the hero jump.
+- **Landing:** 0 to 6 degrees rip, up to 15 great, 15 to 30 safe but lowish, past 30 dud, past 60 flop. The lines are right. The problem is the buttons land it for you: 82% of head and feet entries hit the water at exactly 0 degrees.
+- **Judges:** one job each, adding up to 50. Erv landing 25, Dinny leap 5, Dia tricks 10, Buffbot variety 5, ShockBot air 5. This is Muse's simple version from Friday night, and it tested well.
+- **Kudoken:** free play only pays after three stings. A player who never flops never gets paid. Fix that first.
+- **One bug is behind a lot of "good jumps score low":** the judges get zero air time on every jump, so nobody can score over 48.3. It is a one line fix, below.
+
+## How the 1,000 plays were run
+
+The run, leap, rope, air, landing and judge functions were pulled straight out of `cliff/game.js` and played by a bot, 5 kinds of player, 5 spots, 40 jumps each. These are the real game functions, not a copy. It is not 1,000 thumb taps on a phone, and the 3D screen was not played: it would not load past "Loading the river" in the test browser. How the five players behave is a judgment call. River tubes and rafts were left out of the jump runs.
+
+## What the game does today
+
+| Player | Score /50 | Middle 80% | Moves | Clean landing | Cannonball | Dud | Flop |
+|---|---|---|---|---|---|---|---|
+| First timer | 26.7 | 2.7 to 40.4 | 0.9 | 73% | 8% | 17% | 3% |
+| Average | 33.9 | 5.5 to 43.8 | 1.7 | 79% | 11% | 6% | 4% |
+| Button masher | 32.0 | 9.7 to 46.1 | 2.0 | 64% | 36% | 1% | 0% |
+| Skilled | 40.5 | 22.1 to 48.3 | 2.2 | 88% | 4% | 8% | 1% |
+| Pro | 48.3 | 48.3 every time | 2.0 | 100% | 0% | 0% | 0% |
+
+### Why it feels all over the place
+
+1. **Height never counts.** `entry()` sets `J.t = 0` and then hands `J.t` to the judges as the air time. Height tops out at 5.6 of 7 on every jump. `score-test.html` types in its own air time, so it passes while the live game is wrong. Fixing it alone takes a clean double back flip from 48.3 to about 50.
+2. **Landing takes no skill.** Tap HEAD any time and the body snaps to perfect. A jump with no flip lands perfect without touching anything: 34.2 of 50 for doing nothing.
+3. **One jump beats the game.** Back flip, back flip, HEAD scores 48.3 at every spot, 14 ft or 48 ft. Nothing scores higher.
+4. **Five judges, one opinion.** Every pair of judge cards moves together (correlation 0.99 or higher), and the highest and lowest card sit 0.46 apart on average.
+5. **Mashing works.** Hitting random buttons scores 32.0 and almost never flops.
+6. **The neck breaker never happens.** Zero in 1,000. Flips are blocked once there is no time to finish them.
+
+## How many tricks
+
+Air you can use is from the moment the buttons show to the last beat before the water. Real seconds are with the normal slow motion.
+
+| Spot | Usable air, great leap | Moves with human reactions | Moves with perfect timing | Flips with human reactions |
+|---|---|---|---|---|
+| Gorge 48 ft | 3.7 s | 3 | 4 | 2 |
+| Ocean 42 ft | 3.5 s | 3 | 4 | 2 |
+| Jungle 32 ft | 3.0 s | 3 | 4 | 2 |
+| Tea River 24 ft | 2.6 s | 2 | 3 | 2 |
+| Rope swing 14 ft | 2.6 s | 2 | 3 | 2 |
+
+The rule:
+
+- 3 moves, 4 on a great leap. Tea River and the rope swing: 2, and 3 on a great leap.
+- A move counts when it finishes. Today a pose scores at 30% of the way through and the next tap can cut it off.
+- Make the great leap rarer. Today 99% of skilled jumps get it. Asking for power .92 and edge .85 (now .85 and .75) drops that to 27%, which fits "a crazy person who really got a great leap."
+
+## What landing counts as good
+
+| Degrees off straight | Call | Erv's points /25 |
+|---|---|---|
+| 0 to 6 | Rip | 24 to 25 |
+| 7 to 15 | Great | 22 to 23.5 |
+| 16 to 30 | Safe, lowish | 15 to 21.5 |
+| 31 to 60 | Dud, tricks pay half | 2 to 14.5 |
+| Over 60 | Flop | 0 for the whole jump, one sting |
+| Flip half done | Neck breaker | 0 for the whole jump, one sting |
+| Knees to chest | Cannonball | 12, tricks pay half |
+
+How the player earns it, keeping the same three buttons:
+
+- Every leap leaves the body leaning a little, so doing nothing drifts to about 25 degrees: safe, not great.
+- Pick HEAD or FEET early and keep doing tricks, same as now. The body lines up by itself at the end, about 22 degrees off: safe.
+- Tap HEAD or FEET in the last beat instead and you nail it. Best window is 0.15 to 0.35 game seconds before the water, just under half a real second wide. The rest of the last beat still gets you inside about 20.
+- Trick buttons stop working in the last beat, so mashing cannot straighten you out.
+
+## How the five judges score it
+
+| Judge | Watches | Points | How |
+|---|---|---|---|
+| Erv | Landing | 25 | The table above |
+| Dinny | Leap | 5 | Close to the edge, with speed |
+| Dia | Tricks | 10 | Pose 1, twist 3, flip 5 |
+| Buffbot Bro | Variety | 5 | One kind 2, two kinds 4, three kinds or a double flip 5 |
+| ShockBot | Air | 5 | Air time for that spot |
+
+Add the five cards and that is the score. Falling off the edge caps the jump at 5. Full write up and code: `audits/fri night jumpah scoring makeover muse.md` in the jump-hawaii repo. **Fix the air bug before dropping it in**, or ShockBot scores 0 on every jump.
+
+Grok's version was the other one on the table. By its own sample table a clean jump with no tricks gets 42 and a clean double back flip gets 47.2, so tricks barely matter. Muse's gives 35 and 50.
+
+### Sample jumps, full power off the lip at the Gorge
+
+| Jump | Today | New |
+|---|---|---|
+| No tricks, never touch a landing button | 34.2 | 27.5 |
+| No tricks, landing timed | 34.2 | 35 |
+| Three different poses, timed | 42.8 | 43 |
+| One back flip, timed | 40.7 | 42 |
+| Double back flip, landing picked early | 48.3 | 43.5 |
+| Double back flip, timed | 48.3 | 50 |
+| Back flip, twist, front flip, timed | 48.3 | 50 |
+| Double back flip into a cannonball | 22.3 | 29.5 |
+
+### Another 1,000 plays with the new rules
+
+Air fix, Muse's judges, poses that have to finish, and the timed landing, all running together. The move cap was left at 3 and 4 everywhere.
+
+| Player | Today | New | Clean landing, new |
+|---|---|---|---|
+| First timer | 26.7 | 26.0 | 72% |
+| Button masher | 32.0 | 30.5 | 47% |
+| Average | 33.9 | 34.7 | 85% |
+| Skilled | 40.5 | 44.0 | 96% |
+| Pro | 48.3 | 48.9 | 100% |
+
+Judges now disagree like real ones (correlations 0.26 to 0.82). Mashing still beats a first timer because half the mashes end in a cannonball. If that bugs you, drop Erv's cannonball from 12 to 8. The timing window is my number and needs your thumbs on a real phone.
+
+## Kudoken
+
+### What is happening now
+
+- **Free play pays only when the day ends, and the day ends only on three stings.** Leave the page or switch spots and the points are gone. An average player would need about 340 cliff jumps to get paid. A pro never does.
+- Points worth of Kudoken pile up at about 18 a jump. A fishing fight pays about 7 (Dec 23 fishing audit), so once paydays are fixed, cliff jumping would pay well over double.
+- **Skipping rivals makes tournaments easy.** Skipped rivals get a random score averaging 27 at the Gorge. Watched rivals really jump and average 38. An average player wins the Gorge 82% of the time by skipping and 24% by watching.
+
+### Where to take it
+
+1. **Pay every jump, right on the score card.** Score divided by 10, rounded down, so 0 to 5, plus 2 for a rip. About the same as a fishing fight, and it saves the moment you land.
+2. **Tubes and rafts:** cut to about 5 and 12. At 15 to 45 now, one raft would be worth more than several great jumps.
+3. **Daily bounties:** a rip at every spot, three clean in a row, a trick list nobody on the crew has done today. 10 to 25 each.
+4. **Call your jump:** name your tricks before you run. Land them, that jump pays double. Miss, it pays nothing.
+5. **Things to spend it on:** Crocs colors, board shorts, Dinny sign cards, splash colors, replay frames, new secret spots. Looks and places, never better scores.
+6. **One wallet:** same balance as Fish Hawaii and Monkey Jockey, with the Kudoken Bank link when it is ready.
+7. **Before it is worth real money:** the balance sits in the phone's browser, where anyone can edit it. Real payouts need a server that keeps the balance and re-checks each jump. Paid entry with prizes also needs a legal look first, more so while rival scores are random rolls.
+
+## 20 suggestions, in the order I would do them
+
+**Fix now**
+
+1. Save the air time before it is zeroed. In `entry()`: `const airT = J.t;` before `J.t = 0`, then pass `air: airT` to `judge()`.
+2. Pay Kudoken after every jump.
+3. Make skipped rivals score like watched ones. Run their jump unseen, or raise the averages in `TOUR.base` to match.
+4. Put `judge()` in its own file used by the game and `score-test.html`, and have the test run a whole jump so a bug like number 1 shows up.
+
+**Scoring and landing**
+
+5. Swap in Muse's five judges.
+6. Make landing a timed tap, with early picks landing safe.
+7. Poses have to finish to count, and finish before the next move starts.
+8. Set the move cap by spot: 3 and 4 on the tall ones, 2 and 3 at Tea River and the rope swing.
+9. Tighten the great leap to .92 power and .85 edge.
+10. Buffbot remembers. Same trick list twice in a session gets 0 for variety, so double back flip on repeat stops being the whole game.
+11. Bring back the neck breaker: turn the flip buttons orange when time is short and let people try anyway. Your call, since the block was put there on purpose. I did not test this one.
+12. Settle the rope swing. You let go tilted back 45 to 55 degrees, and 28% of those jumps end in a dud or flop against 3% on the cliffs. Ease the body toward upright in the first third of a second.
+
+**Feel**
+
+13. Show the last beat: a ring closing around the jumper, green when it is time to tap.
+14. Body outline goes green inside 15 degrees, yellow to 30, red past that.
+15. Score card says why, one line: "4 degrees, great leap, 2 flips."
+16. Buzz the phone when the green window opens, so you can feel it.
+17. Make "Real speed" worth something. It gives less than half the reaction time and pays the same. Add 10% Kudoken.
+
+**Keep people coming back**
+
+18. Jump of the day: one spot, one trick list, everybody gets three tries, scores on a shared board.
+19. Beat my jump: the replay link opens the same spot with your score to beat.
+20. Update the How it works list in settings. It still describes the old Dive button, the old judge jobs and a 10% bonus that is gone.
+
+---
+
+# December 24 report, kept as written
+
+This one tested the older version of the game, scored out of 70. Its numbers do not match the game today.
+
+## Christmas Audit, December 24
+
 Big Island Cliff Jumping, fishhawaii.space/cliff. December 24, 2026.
 
 Jessie asked for 1,000 plays of /cliff, a proper call on how many tricks are reasonable, what landing angle counts as a good entry, how the five judges should score, how Kudoken can go further, and 20 improvement ideas.
