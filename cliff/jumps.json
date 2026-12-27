@@ -60,7 +60,7 @@
      "#9aab5a"
     ],
     "titleImage": "cliff/art/spots/wailuku/title.jpg",
-    "foliageImage": "cliff/art/spots/wailuku/foliage.png",
+    "foliageImage": null,
     "backgroundImage": "cliff/art/backgrounds/bg-main-cliff-wide.webp"
    },
    "crew": {

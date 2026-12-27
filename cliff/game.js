@@ -895,7 +895,7 @@ $('bGo').onclick = async () => {
 const BROLL = (() => {
   const SET = { intro: ['edge-peek', 'edge-peek-2', 'edge-peek-3', 'title-crocs', 'title-crocs-2', 'title-crocs-3', 'wet-rock-run', 'wet-rock-run-2', 'wet-rock-run-3', 'waterfall-drift', 'waterfall-drift-2', 'waterfall-drift-3'],
     jungle: ['jungle-intro', 'jungle-intro-2', 'jungle-intro-3'], tea: ['tea-intro', 'tea-intro-2', 'tea-intro-3'], ropeswing: ['rope-swing', 'rope-swing-2', 'rope-swing-3'], ocean: ['ka-lae-ocean', 'ka-lae-ocean-2', 'ka-lae-ocean-3'],
-    clean: ['perfect-dive', 'perfect-dive-2', 'perfect-dive-3', 'underwater-punch', 'underwater-punch-2', 'underwater-punch-3'], great: ['judge-dia', 'judge-erv'],
+    clean: ['perfect-dive', 'perfect-dive-2', 'perfect-dive-3', 'underwater-punch', 'underwater-punch-2', 'underwater-punch-3'], great: ['judge-dia', 'judge-erv', 'perfect-dive', 'perfect-dive-2', 'perfect-dive-3'],
     ten: ['judges-ten', 'judges-ten-2', 'judges-ten-3', 'judge-buffbot', 'judge-shockbot'], cannon: ['cannonball', 'cannonball-2', 'cannonball-3'], flop: ['belly-flop', 'belly-flop-2', 'belly-flop-3'],
     dud: ['judges-wince', 'judges-wince-2', 'judges-wince-3', 'climb-out', 'climb-out-2', 'climb-out-3'], swept: ['swept', 'swept-2', 'swept-3'],
     win: ['crowd-cheer', 'crowd-cheer-2', 'crowd-cheer-3', 'high-five', 'high-five-2', 'high-five-3'], place: ['high-five', 'high-five-2', 'high-five-3'],
@@ -935,7 +935,7 @@ function toReady() {
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
   $('readyTxt').textContent = '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
-  VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t);   // nothing said or shown on the last jump carries into this one
+  VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t); G.pendingClip = null;   // nothing said or shown on the last jump carries into this one
   $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
   if (T && T.fresh) { T.fresh = false; G.introClip = true; setTimeout(() => BROLL.play('tourstart'), 600) }   // the crew lines up when a tournament starts
   else if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : SPOT.id === 'jungle' ? 'jungle' : SPOT.id === 'tea' ? 'tea' : 'intro'), 600) }   // one clip when you first walk up to a spot
@@ -1123,7 +1123,7 @@ function entry() {
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
   const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : total >= 40 && Math.random() < .5 ? 'great' : Math.random() < .6 ? 'clean' : null) : null;   // a near-perfect jump can get Dia or Erv holding up 9.5
   const res = J.result, snap = (kind === 'pencil' || kind === 'dive' || kind === 'cannon') ? 'good' : (hurt || kind === 'dud') ? 'bad' : null;   // a still only when no clip plays
-  setTimeout(() => { if (!clip) { showCards(res); SNAP.show(snap); return } if (JREC.rec) JREC.stop(); BROLL.play(clip, played => { if (played) cutBack(res); else { showCards(res); SNAP.show(snap) } }) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
+  G.pendingClip = clip; setTimeout(() => { showCards(res); if (!clip) SNAP.show(snap) }, 1400);   // you always swim back yourself; a clip plays as the climb-out once you reach the rock
 }
 // five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
 // gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
@@ -1201,8 +1201,9 @@ function swimStep(dt) {
   me.yaw = Math.atan2(v.x, v.z); me.pitch = lerp(me.pitch, G.swimHold ? 1.35 : .35, dt * 4); me.setPose(G.swimHold ? 'swim' : 'tread', 6);
   if (G.swimHold && Math.random() < dt * 4) spray(v3(P.x, 0, P.z), 2, .5);
   const total = J.from.distanceTo(tgt); $('swI').style.width = clamp((1 - d / total) * 100, 0, 100) + '%'; $('swV').textContent = `${d.toFixed(0)} m`;
+  if (d < .9 && G.pendingClip) { const c = G.pendingClip; G.pendingClip = null; if (JREC.rec) JREC.stop(); BROLL.play(c, played => { if (played && (G.phase === 'walk' || G.phase === 'swim' || G.phase === 'ready')) cutBack(null) }) }
   if (d < .9) { J.st = 'climb'; J.t = 0; J.from = P.clone(); me.setPose('climb', 8); $('swimTxt').textContent = 'Up on the rock.'; G.phase = 'walk' }
-  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'Swept!'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
+  else if (P.x > SHELF.x + 6) { G.pendingClip = null; $('swimTxt').textContent = 'Swept!'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
 }
 // walk back along the worn path to the run-up
 const PATHW = PATH.map(([x, dz]) => { const z = edgeNear(x, topNear(x)) + dz; return v3(x, groundY(x, z), z) });
