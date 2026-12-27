@@ -577,6 +577,7 @@ const POSES = {
   climb: [-1.2, 1.4, -.4, .6, .1, .1, [.3, .9, .5], [-.3, .9, .5]],
   flop: [-.1, .2, -.1, .2, .4, .4, [1, .2, 0], [-1, .2, 0]],
   hang: [-.45, .35, -.45, .35, .06, .06, [.12, 1, .05], [-.12, 1, .05]],
+  sit: [-1.45, 1.5, -1.45, 1.5, .18, .18, [.55, -.55, .35], [-.55, -.55, .35]],   // sat in a tube or a raft, arms resting on the sides
 };
 // a jumper with a real skeleton can curl the back and bend the elbows, so these moves go all the way (same numbers as POSES, plus elbow bend and pointed toes)
 const SKEL_POSES = {
@@ -584,6 +585,7 @@ const SKEL_POSES = {
   pike: [-2.9, 0, -2.9, 0, .06, .06, [.18, .75, .65], [-.18, .75, .65], 0, 0, 0, 1.15, .1, .9],   // folded flat at the hips, legs straight out, hands to the toes
   grab: [-2.55, 2.45, -.25, .1, .05, .05, [.25, -.75, .6], [-1, .15, .1], 0, 0, 0, .35, .45, .6],   // one knee hugged up high with that hand, the other leg long, free arm out
   lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0], 0, 0, 0, 0, .05, .9],   // straight as a pencil, toes pointed
+  sit: [-1.5, 1.55, -1.5, 1.55, .15, .15, [.6, -.55, .3], [-.6, -.55, .3], 0, 0, 0, .1, .35, .4],   // sat back in a tube or a raft
 };
 function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0, elbow: a[12] != null ? a[12] : .12, toe: a[13] || 0 } }
 
@@ -679,7 +681,7 @@ const TOUR = {
     { spot: 'wailuku', entry: 60, prize: [150, 90, 45] },  // the championship at the gorge
   ],
   JUMPS: 3,
-  MAX: 50,   // top of the score scale today (five judge cards out of 10). If the scoring changes, set this one number and the crew's scores follow.
+  MAX: 75,   // a strong field's best: three judges' cards times the dive's difficulty. The crew's unwatched scores follow this one number.
   base: [.4, .46, .52, .58],   // how good the field is at each rung, as a share of MAX
 };
 const MODE = qs.get('mode') === 'tour' ? 'tour' : 'free';
@@ -751,15 +753,20 @@ function cpuDrive(dt) {
     if (J.st === 'run' && dz <= C.relD + J.v * .6 + .6) { C.up = 0; runDown(); C.hold = C.t + .38; return }   // bend and leap with room to spare, never run off
     if (C.t >= C.next) { runDown(); C.up = C.t + .04; C.next = C.t + C.gap * (.85 + Math.random() * .3) }
     return }
-  if (G.phase === 'air' && J && J.pad && !J.cannon && !J.line) {
-    const tw = toWater(), vy = J.vel.y, free = !J.spin && !(J.poseT > 0);
-    if (tw < LINE && vy < 0) { if (!C.lined && free) { C.lined = true; if (Math.random() < .55 + C.sk * .4) move(Math.random() < .12 ? 'tuck' : 'lock') } return }
-    if (free && C.beats < C.plan && Math.random() < dt * 3) {
-      const flipOk = tw > SPINS.back.dur + LINE * .5 + .15 && Math.random() < .25 + C.sk * .5;
-      const m = flipOk ? (Math.random() < .5 ? 'back' : 'front') : Math.random() < .3 * C.sk ? 'twist' : ['tuck', 'pike', 'spread', 'grab', 'kick'][Math.floor(Math.random() * 5)];
-      C.beats++; move(m) }
-    else if (free && C.beats >= C.plan && vy < 0 && tw > .6 && tw < 1 && Math.random() < dt * (C.sk > .7 ? .6 : .2)) move(Math.random() < .5 ? 'head' : Math.random() < .5 ? 'feet' : 'cannon')
-  }
+  if (G.phase === 'air' && J && J.pad) autoAir(C, dt);
+}
+// a jumper on autopilot (the crew in a tournament): plan a dive that fits the air, pick the shape early, spin, let go in time
+function autoAir(C, dt) {
+  const tw = toWater(), sk = C.sk;
+  if (!C.air) { const room = Math.max(0, tw - .55), maxH = Math.floor(room * 2 * POS.tuck.rev * (.75 + sk * .25)); let h = Math.min(maxH, Math.round(Math.random() * (.5 + sk * 4.2))); if (Math.random() < .08 * (1 - sk)) h = -1;
+    const pos = sk > .6 && Math.random() < .4 ? 'pike' : 'tuck', btn = Math.random() < .6 ? 'back' : 'front';
+    C.air = { h, btn, done: h <= 0, err: (1 - sk) * (Math.random() * 2 - 1) * .7, twist: h === 0 && Math.random() < .2 + sk * .3 };
+    press(pos, true); press(h < 0 ? 'cannon' : h % 2 ? 'head' : 'feet', true); if (h > 0) press(btn, true); return }
+  const A = C.air;
+  if (A.twist && !A.tw0 && J.t > .35) { A.tw0 = true; press('twist', true) }
+  if (A.twist && J.twHeld && Math.abs(J.tw) >= TAU - Math.abs(J.omt) * .12) press('twist', false);
+  if (!A.done) { const wOpen = Math.abs(J.L) / .95, goal = A.h * Math.PI - wOpen * CTRL.tau + A.err;
+    if (Math.abs(J.rot) >= goal || tw < .25) { A.done = true; press(A.btn, false) } }
 }
 const sum = a => Math.round(a.reduce((x, y) => x + y, 0) * 10) / 10;
 function tourTable() { return [{ name: 'You', me: true, t: sum(T.me) }, ...T.cpu.map(c => ({ name: c.name, t: sum(c.s) }))].sort((a, b) => b.t - a.t) }
@@ -874,7 +881,7 @@ async function setJumper() {
   const others = ['rich', 'ipo', 'gavin', 'jason', '4waze', 'jessie', 'vidu'].filter(i => i !== S.who).slice(0, 2);
   const spots = [v3(JX - 3.2, 0, EDGE.z + 3.4), v3(JX + 2.6, 0, EDGE.z + 3.9)];
   for (let k = 0; k < others.length; k++) { const p = new Person(await loadCrew(others[k])); p.id = others[k]; const s = spots[k]; s.y = groundY(s.x, s.z) + p.rig.com; p.g.position.copy(s); p.yaw = Math.atan2(LAUNCH.x - s.x, LAUNCH.z - 1 - s.z); G.crew.push(p) }
-  toReady();
+  toReady(); setTimeout(() => RIDE.ok = true, 5000);   // riders join the river once the jump spot has loaded
 }
 addEventListener('pointerdown', () => { AU.init(); AU.ctx?.resume?.(); AU.set(S.snd); AU.music() }, { once: true });   // the soundtrack starts on your first tap anywhere (phones won't play sound before a tap)
 $('bGo').onclick = async () => {
@@ -952,21 +959,23 @@ function runUp() { bRun.classList.remove('hot'); if (G.phase !== 'ready' || !J) 
   if (J.st === 'run' && J.press) { J.press = 0; const now = performance.now(), inst = Math.min(12, 1000 / Math.max(60, now - J.last)); J.last = now; J.rate = J.rate * .45 + inst * .55; buzz(8); AU.thump(140, .12) } }
 bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bRun.addEventListener(ev, runUp));
 
-// air moves: Jessie's four beats, one press each: off the lip, the top, on the way down, then line up.
-// A pose move scores once you hit it. A flip is one full turn and a twist one full twist, and both stop on their own,
-// so a flip that's finished can be landed. Inside the last beat a press lines you up instead: Tuck is a cannonball,
-// any other button straightens you out feet first or head first, whichever is closer.
-const MOVES = { tuck: { pts: 100, dur: .42, name: 'Tuck', diff: .1 }, pike: { pts: 150, dur: .45, name: 'Pike', diff: .2 }, spread: { pts: 120, dur: .42, name: 'Starfish', diff: .15 }, grab: { pts: 130, dur: .45, name: 'Knee grab', diff: .15 }, kick: { pts: 110, dur: .45, name: 'Bicycle kick', diff: .1 } };
-const SPINS = { back: { pts: 500, dur: .52, name: 'Back flip', diff: .6, ax: 'p', dir: -1, pose: 'tuck' }, front: { pts: 550, dur: .55, name: 'Front flip', diff: .7, ax: 'p', dir: 1, pose: 'tuck' }, twist: { pts: 400, dur: .48, name: 'Twist', diff: .5, ax: 't', dir: 1, pose: 'lock' } };
-const LINE = .45;   // the last beat, in seconds before the water
+// The air, rebuilt after the real sport and the cliff diving games that work (Jessie's makeover, Dec 27).
+// Hold BACK FLIP or FRONT FLIP to spin; TUCK spins fastest, PIKE slower, STRAIGHT slowest. Let go and the spin keeps going, slower, until you stretch out.
+// HEAD, FEET or CANNONBALL picks the shape you hit the water in, any time, and never locks anything: a stretched HEAD or FEET
+// bleeds the spin off and trues up the last few degrees, so letting go at the right moment is the skill shot.
+// A running leap tips you forward a little, so doing nothing ends in a belly flop. Difficulty comes from a table, not from mashing:
+// half somersaults by position, half twists, head first, the takeoff. Five judges, drop the high and the low, the other three times DD.
+const POS = { tuck: { rev: 2.0, dd: .35, pose: 'tuck' }, pike: { rev: 1.5, dd: .42, pose: 'pike' }, straight: { rev: 1.05, dd: .5, pose: 'lock' } };
+const TWIST_REV = 1.8;
 const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
-const TW_I = { tuck: 1.5, pike: 1.4, grab: 1.3, kick: 1.2, open: 1, lock: .55, dive: .55, spread: 2.2, crouch: 1.3, run: 1, flop: 1.5 };
-const TEN = 30 * Math.PI / 180;           // within 30 degrees of straight up and down is a clean head or feet entry (his call: the goal is not breaking your back)
-const capMoves = () => J.great ? 4 : 3;   // three moves a jump, four on a great leap
+const HFT = JM.heightFt || 18, CTRL = { tau: .11 + .08 * clamp((HFT - 24) / 24, 0, 1), wob: .2 + 1.1 * clamp((HFT - 14) / 34, 0, 1) };   // higher spots: more air, but the spin bleeds off slower and the air pushes you around more
+G.pos = G.pos || 'tuck';
 function toWater() { const P = G.me.g.position, h = Math.max(0, P.y - .55), vy = J.vel.y; return (vy + Math.sqrt(vy * vy + 2 * 9.8 * h)) / 9.8 }
 function airInit(vel, how) {
-  J.st = 'air'; J.t = 0; J.vel = vel; J.L = 0; J.Lt = 0; J.pose = 'open'; J.poseT = 0; J.poseName = null; J.moves = []; J.mv = []; J.kinds = new Set(); J.raw = 0; J.diff = 0; J.cnt = 0; J.presses = 0; J.spin = null; J.line = null; J.lastBeat = false; J.cannon = false; J.great = false; J.bonked = false; J.how = how; J.short = false;
-  G.phase = 'air'; panel(null); J.pad = false; $('combo').style.display = 'none'; AU.whoosh();   // the move buttons wait until the jumper is clear of the rock
+  J.st = 'air'; J.t = 0; J.vel = vel; J.how = how; J.pose = 'open'; J.held = null; J.twHeld = false; J.pos = G.pos; J.shape = null; J.cannon = false; J.bonked = false; J.short = false; J.great = false;
+  J.rot = 0; J.tw = 0; J.omt = 0; J.wob = 0; J.posRot = { tuck: 0, pike: 0, straight: 0 }; J.switches = 0; J.hs = 0; J.ts = 0; J.moves = []; J.mv = []; J.kinds = new Set();
+  J.L = SW ? -(J.w || 0) * .5 : TAU * (.1 + .08 * (J.power || 0));   // the run tips you forward; the rope swing tips you back
+  G.phase = 'air'; panel(null); J.pad = false; $('combo').style.display = 'none'; AU.whoosh(); padShow();   // the buttons wait until the jumper is clear of the rock
 }
 function leap() {
   const me = G.me, P = me.g.position, spring = clamp(J.crouch / .3, .15, 1), d = Math.max(0, P.z - LAUNCH.z);
@@ -979,59 +988,64 @@ function runOff() {   // never let go: over the lip at a stumble
   const me = G.me; J.edgeD = 0; J.edge = 0; airInit(v3(0, .2, -(J.v * .35)), 'stumble'); J.L = (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 2); me.setPose('flop', 10);
   pop('Ran off the edge!', 'You never let go', '#ff6b5e'); VO.say('clip', { cut: true }); buzz([60, 30, 60]);
 }
-function comboShow() { document.querySelectorAll('#land button').forEach(b => b.classList.toggle('armed', !!J && J.arm === b.dataset.m)); $('combo').innerHTML = ''; const b = document.createElement('div'), cap = capMoves(); b.textContent = J.cannon ? 'Cannonball' : J.line ? 'Lined up' : `Move ${Math.min(J.presses, cap)} of ${cap}${J.great ? ' · great leap' : ''}${J.arm ? ' · ' + (J.arm === 'head' ? 'HEAD' : J.arm === 'feet' ? 'FEET' : 'CANNONBALL') : ''}`; const s = document.createElement('small'); s.textContent = J.moves.length ? J.moves.slice(-4).join(' · ') : ''; $('combo').append(b, s) }
-function addMove(name, pts, kind, diff) { const rep = J.moves.filter(m => m === name).length, got = Math.round(pts * Math.pow(.5, rep)); J.raw += got; J.diff += diff; J.cnt++; J.kinds.add(kind); J.moves.push(name); J.mv.push({ name, kind, diff, pts: got }); pop(`${name} +${got}`); AU.ding(660 + J.moves.length * 60); comboShow() }
-function enter(m) {   // the landing attempt itself: head first, feet first or a cannonball
-  const me = G.me; if (J.spin && J.spin.S.ax === 'p') return false;   // a flip finishes first, then the landing goes
-  buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0; J.arm = null;
-  if (m === 'cannon') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', null, '#ffd27a'); comboShow(); return true }
-  const a = wrapA(me.pitch), head = m === 'head', to = head ? me.pitch - a + (a >= 0 ? Math.PI : -Math.PI) : me.pitch - a;
-  J.line = { from: me.pitch, to, t: 0, dur: clamp(toWater() * .85, .12, .45) }; J.pose = head ? 'dive' : 'lock'; me.setPose(J.pose, 22); pop(head ? 'Head first' : 'Feet first', null, '#7fe0b4'); comboShow(); return true
+// the dive table: half somersaults by position, half twists, head first and the takeoff
+function ddOf(h, t, head) {
+  const pr = (J && J.posRot) || {}, tot = (pr.tuck || 0) + (pr.pike || 0) + (pr.straight || 0), pos = tot > 1 ? ['tuck', 'pike', 'straight'].reduce((a, b) => (pr[a] || 0) >= (pr[b] || 0) ? a : b) : 'straight';
+  const dd = Math.min(4.5, Math.round((1 + h * POS[pos].dd + t * .25 + (head ? .1 : 0) + (SW ? .1 : 0)) * 10) / 10);
+  const dir = ((J && J.rot) || 0) < 0 ? 'back' : 'front', Dir = dir === 'back' ? 'Back' : 'Front', N = { 3: '1½', 4: 'Double', 5: '2½', 6: 'Triple', 7: '3½', 8: 'Quad' };
+  let name = h === 0 ? 'Feet-first jump' : h === 1 ? `${Dir} dive` : h === 2 ? `${Dir} somersault` : `${N[Math.min(8, h)]} ${dir}`;
+  if (h >= 2 && tot > 1) name += `, ${pos}`;
+  const TN = ['', 'half twist', 'full twist', '1½ twists', 'double twist']; if (t) name += ` with ${TN[Math.min(4, t)]}`;
+  return { dd, name, pos };
 }
-function move(m) {
-  if (G.phase !== 'air' || !J || J.st !== 'air' || J.cannon || J.line || !J.pad) return;
-  const b = document.querySelector(`#pad [data-m="${m}"],#land [data-m="${m}"]`); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 160) }
-  const me = G.me;
-  if (m === 'head' || m === 'feet' || m === 'cannon') {
-    if (toWater() >= LINE) { J.arm = m; buzz(8); comboShow(); return }   // picked: keep doing tricks, the body lines up on the last beat
-    enter(m); return
-  }
-  if (toWater() < LINE) {   // the last beat: line up for the water
-    if (J.spin && J.spin.S.ax === 'p') { pop('Still turning!', 'Finish the flip before the water', '#ff9a5e'); return }
-    buzz(12); AU.whoosh(); J.poseT = 0; J.poseName = null; J.L = 0; J.Lt = 0;
-    if (m === 'tuck') { J.cannon = true; J.pose = 'tuck'; J.poseT = 99; me.setPose('tuck', 20); pop('Cannonball!', 'Knees to the chest', '#ffd27a'); comboShow(); return }
-    const a = wrapA(me.pitch), head = Math.abs(a) > Math.PI / 2, to = me.pitch - a + (head ? Math.sign(a) * Math.PI : 0);
-    J.line = { from: me.pitch, to, t: 0, dur: clamp(toWater() * .8, .1, .3) }; J.pose = head ? 'dive' : 'lock'; me.setPose(J.pose, 22); pop('Lined up', head ? 'Head first' : 'Feet first', '#7fe0b4'); comboShow(); return
-  }
-  if (J.spin) return;   // one move at a time: a flip or twist finishes before the next one starts
-  if (J.presses >= capMoves()) { pop('That\'s all your moves', 'Line up for the water', '#c9d3cf'); return }
-  if (SPINS[m] && SPINS[m].ax === 'p' && toWater() < SPINS[m].dur + LINE * .5) { pop('Not enough air', 'No time left for a full flip', '#c9d3cf'); return }   // a flip you can't finish never starts, so a late tap can't give you a neck breaker
-  buzz(12); AU.whoosh(); J.presses++;
-  if (SPINS[m]) { const S = SPINS[m]; J.spin = { m, S, t: 0, from: S.ax === 'p' ? me.pitch : me.twist }; J.L = 0; J.pose = S.pose; J.poseT = 0; J.poseName = null; me.setPose(S.pose, 16) }
-  else { const M = MOVES[m]; J.pose = m; J.poseT = M.dur; J.poseName = m; J.poseHeld = 0; J.poseScored = false; me.setPose(m, 15) }
-  comboShow();
+function padShow() {
+  document.querySelectorAll('#pos button').forEach(b => b.classList.toggle('on', b.dataset.m === ((J && J.st === 'air' && J.pos) || G.pos)));
+  document.querySelectorAll('#land button').forEach(b => b.classList.toggle('armed', !!J && J.shape === b.dataset.m));
+  document.querySelectorAll('#pad button').forEach(b => b.classList.toggle('held', !!J && ((b.dataset.m === 'back' && J.held === -1) || (b.dataset.m === 'front' && J.held === 1) || (b.dataset.m === 'twist' && J.twHeld))));
 }
-document.querySelectorAll('#pad button,#land button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.m) }));
-addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); const map = { '1': 'tuck', '2': 'pike', '3': 'spread', '4': 'grab', '5': 'kick', 'q': 'back', 'e': 'front', 'r': 'twist', 'd': 'head', 'c': 'cannon', 'f': 'feet' }; if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (map[k]) move(map[k]) });
-addEventListener('keyup', e => { if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } });
+function comboShow() {
+  padShow(); if (!J || J.st !== 'air') return; const h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI), D = ddOf(h, t, h % 2 === 1);
+  $('combo').innerHTML = ''; const b = document.createElement('div'); b.textContent = `${D.name} · DD ${D.dd.toFixed(1)}`;
+  const s = document.createElement('small'); s.textContent = J.shape === 'head' ? 'HEAD first' : J.shape === 'feet' ? 'FEET first' : J.shape === 'cannon' ? 'CANNONBALL' : 'Pick HEAD or FEET for the water'; $('combo').append(b, s)
+}
+function bodyPose() { const p = J.held ? POS[J.pos].pose : J.twHeld ? 'lock' : J.shape === 'head' ? 'dive' : J.shape === 'feet' ? 'lock' : J.shape === 'cannon' ? 'tuck' : 'open'; if (p !== J.pose) { J.pose = p; G.me.setPose(p, 16) } }
+function press(m, down) {
+  if (POS[m] && down) { if (J && J.st === 'air' && J.held && J.pos !== m) J.switches++; G.pos = m; if (J && J.st === 'air') J.pos = m; buzz(6); padShow(); comboShow(); return }
+  if (G.phase !== 'air' || !J || J.st !== 'air' || !J.pad) return;
+  const dir = m === 'back' ? -1 : m === 'front' ? 1 : 0;
+  if (dir) { if (down) { J.held = dir; buzz(10); AU.whoosh() } else if (J.held === dir) J.held = null }
+  else if (m === 'twist') { J.twHeld = down; if (down) { buzz(8); AU.whoosh() } }
+  else if (!down) return;
+  else if (m === 'head' || m === 'feet' || m === 'cannon') { J.shape = J.shape === m ? null : m; J.cannon = J.shape === 'cannon'; buzz(8) }
+  bodyPose(); comboShow();
+}
+function move(m) { press(m, true) }
+document.querySelectorAll('#pos button,#pad button,#land button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) { } press(b.dataset.m, true) });
+  if (b.hasAttribute('data-hold')) ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, () => press(b.dataset.m, false)));
+});
+const KEYS = { '1': 'tuck', '2': 'pike', '3': 'straight', 'q': 'back', 'e': 'front', 'r': 'twist', 'd': 'head', 'f': 'feet', 'c': 'cannon' };
+addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (k === ' ') { if (G.phase === 'ready') runDown(); else if (G.phase === 'swim') G.swimHold = true } if (KEYS[k]) press(KEYS[k], true) });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (e.key === ' ') { if (G.phase === 'ready') runUp(); G.swimHold = false } if (KEYS[k] === 'back' || KEYS[k] === 'front' || KEYS[k] === 'twist') press(KEYS[k], false) });
 
 function airStep(dt) {
   const me = G.me, P = me.g.position;
   J.t += dt; J.vel.y -= 9.8 * dt; P.addScaledVector(J.vel, dt);
   if (SW && P.y > -.2 && P.z < edgeFar(P.x, Math.max(P.y, 0)) + .5) return bankCrash();   // over-cranked the swing all the way across the river
-  if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel(G.cpu ? 'pWatch' : 'pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the moves show
-  if (J.pad && !J.lastBeat && J.vel.y < 0 && toWater() < LINE) { J.lastBeat = true; comboShow() }
-  if (J.arm && J.lastBeat && !J.spin && !J.line && !J.cannon) enter(J.arm);   // the landing you picked goes now
-  if (J.pad) { const late = toWater() < SPINS.back.dur + LINE * .5; if (late !== J.flipLate) { J.flipLate = late; document.querySelectorAll('#pad [data-m="back"],#pad [data-m="front"]').forEach(b => b.classList.toggle('late', late)) } }   // flips grey out when there's no time left to land one
+  if (!J.pad && P.z < LAUNCH.z - .4) { J.pad = true; panel(G.cpu ? 'pWatch' : 'pAir'); $('combo').style.display = 'block'; comboShow() }   // off the rock: now the buttons show
   // let go too far back and you come down on the rock
   if (P.z > LAUNCH.z && J.vel.y < 0 && P.y - me.rig.com <= groundY(P.x, P.z)) { P.y = groundY(P.x, P.z) + me.rig.com; return cameShort() }
-  if (J.poseT > 0) { J.poseT -= dt; if (J.poseName) { J.poseHeld = (J.poseHeld || 0) + dt; const M = MOVES[J.poseName]; if (!J.poseScored && J.poseHeld >= M.dur * .3) { J.poseScored = true; addMove(M.name, M.pts, J.poseName, M.diff) } } if (J.poseT <= 0) { J.poseName = null; if (J.pose !== 'lock' && J.pose !== 'dive') { J.pose = 'open'; me.setPose('open', 12) } } }
-  if (J.spin) { const s = J.spin, S = s.S; s.t += dt; const k = Math.min(1, s.t / S.dur), v = s.from + S.dir * TAU * k; if (S.ax === 'p') me.pitch = v; else me.twist = v;
-    if (k >= 1) { J.spin = null; addMove(S.name, S.pts, s.m, S.diff); if (!J.line && !J.cannon) { J.pose = 'open'; me.setPose('open', 12) }
-      if (S.ax === 'p') { J.L = S.dir * .3; pop(S.dir < 0 ? 'Full back flip!' : 'Full front flip!', null, '#7fe0b4') } } }   // a flip carries a little steady over-rotation, the same every time, to fix on the last beat
-  else if (J.line) { const l = J.line; l.t += dt; const k = Math.min(1, l.t / l.dur); me.pitch = l.from + (l.to - l.from) * (1 - (1 - k) * (1 - k)) }
-  else { me.pitch += (J.L / (INERTIA[J.pose] || 1)) * dt; me.twist += (J.Lt / (TW_I[J.pose] || 1)) * dt }
-  if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.line = null; J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
+  bodyPose();
+  const I = INERTIA[J.pose] || 1, stretched = (J.shape === 'head' || J.shape === 'feet') && !J.held;   // twisting keeps you stretched
+  if (J.held) { const tgt = J.held * TAU * POS[J.pos].rev; let w = J.L / I; w += (tgt - w) * (1 - Math.exp(-dt * 9)); J.L = w * I }
+  else if (stretched || J.shape === 'cannon') J.L *= Math.exp(-dt / (J.shape === 'cannon' ? .35 : CTRL.tau));   // stretching out, or hugging into a ball, kills the spin; open arms keep it going
+  J.wob = lerp(J.wob, Math.random() * 2 - 1, Math.min(1, dt * 2)); J.L += J.wob * CTRL.wob * dt;   // the air pushes you around, more the higher you go
+  const w = J.L / I, d = w * dt; me.pitch += d; J.rot += d; if (J.held) J.posRot[J.pos] += Math.abs(d);
+  if (stretched && Math.abs(w) < TAU * .45) { const a = wrapA(me.pitch), want = J.shape === 'head' ? (a >= 0 ? Math.PI : -Math.PI) : 0, e = wrapA(want - a); if (Math.abs(e) < .35) { const c = e * (1 - Math.exp(-dt * 2.2)); me.pitch += c; J.rot += c } }   // a stretched body trues up the last few degrees, no more
+  if (J.twHeld) J.omt += (TAU * TWIST_REV - J.omt) * (1 - Math.exp(-dt * 10)); else J.omt *= Math.exp(-dt / .12);
+  me.twist += J.omt * dt; J.tw += J.omt * dt;
+  if (J.pad) { const h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI); if (h !== J.hs || t !== J.ts) { J.hs = h; J.ts = t; comboShow() } }
+  if (!J.bonked && P.y < EDGE.y - .2 && P.y > -.2 && P.z > edgeNear(P.x, P.y) - .6) { J.bonked = true; J.vel.z = -1.2; J.vel.y = Math.min(J.vel.y, -1); J.L += (Math.random() < .5 ? -1 : 1) * 4; AU.thump(90, .7); AU.burst(1200, .8, .3, .5); buzz([80, 40, 80]); pop('Clipped the rock!', null, '#ff6b5e'); VO.say('clip', { cut: true }) }
   AU.wind && AU.wind.gain.setTargetAtTime(Math.min(.12, Math.abs(J.vel.y) * .015), AU.ctx.currentTime, .05);
   if (P.y <= .55) entry();
 }
@@ -1041,23 +1055,28 @@ function bankCrash() { tourJump(0); G.phase = 'short'; panel(null); $('combo').s
 function cameShort() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 /* =================== TUBERS AND RAFTERS =================== */
 // river traffic floats through the pool; land a cannonball on one and it flips, riders dumped in laughing
+// the crew who aren't jumping ride the river: whoever isn't up on the rock, on the jump or in this tournament takes a tube or a raft
+const RIDE = { busy: new Set(), ok: false };
+function freeRider() { const used = new Set([S.who, ...G.crew.map(p => p.id), ...(T ? T.cpu.map(c => c.id) : []), G.cpu && G.cpu.c && G.cpu.c.id, ...RIDE.busy]); const ids = CREW.map(c => c.id).filter(id => GLB[id] && !used.has(id)); return ids.length ? ids[Math.floor(Math.random() * ids.length)] : null }
+function seatCrew(parent, x, y, z, ry, f) {
+  if (!RIDE.ok || (navigator.connection && navigator.connection.saveData)) return false; const id = freeRider(); if (!id) return false; RIDE.busy.add(id); f.crew.push(id);
+  loadCrew(id).then(rig => { if (f.gone || f.flip > 0) { RIDE.busy.delete(id); return } const p = new Person(rig); scene.remove(p.g); p.id = id; p.yaw = ry; p.pose = poseOf('sit', rig.spine); p.setPose('sit', 99); p.update(.016, 0);
+    p.g.position.set(x, y + rig.com * .45, z); p.g.traverse(o => { if (o.isMesh) o.castShadow = true }); parent.add(p.g); f.riders.push(p.g) });
+  return true }
 const FLOAT = (() => {
   const list = [], ST = new THREE.MeshStandardMaterial({ color: '#202326', roughness: .5 }), SKINS = ['#e0b08f', '#b57a52', '#8a5a3b', '#f1c9a5', '#6e4630'], SUITS = ['#e8433a', '#2a7de1', '#f2b330', '#22a67a', '#d84aa8', '#1d1d1d'], RAFTS = ['#f2c230', '#e8433a', '#2a7de1'];
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .6 }), pick = a => a[Math.floor(Math.random() * a.length)];
-  function rider() { const g = new THREE.Group(), suit = mat(pick(SUITS)), skin = mat(pick(SKINS));
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .32, 4, 8), suit); body.position.y = .32; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 10), skin); head.position.y = .7; g.add(head);
-    for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .3, 3, 6), skin); arm.position.set(sx * .24, .4, .05); arm.rotation.z = sx * .9; g.add(arm); const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.06, .36, 3, 6), skin); leg.position.set(sx * .09, .12, .3); leg.rotation.x = 1.3; g.add(leg) }
-    g.traverse(o => o.castShadow = true); return g }
   function make(type) {
-    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const riders = [];
-    if (type === 'tube') { const t = new THREE.Mesh(new THREE.TorusGeometry(.5, .2, 10, 22), Math.random() < .6 ? ST : mat(pick(['#f2b330', '#ff7aa8', '#3fb6e8']))); t.rotation.x = Math.PI / 2; t.position.y = .1; body.add(t); const r = rider(); r.position.set(0, -.05, -.1); body.add(r); riders.push(r) }
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const riders = [], crew = [];
+    if (type === 'tube') { const t = new THREE.Mesh(new THREE.TorusGeometry(.5, .2, 10, 22), Math.random() < .6 ? ST : mat(pick(['#f2b330', '#ff7aa8', '#3fb6e8']))); t.rotation.x = Math.PI / 2; t.position.y = .1; body.add(t); }
     else { const c = mat(pick(RAFTS)), base = new THREE.Mesh(new THREE.BoxGeometry(2.3, .22, 1.25), c); base.position.y = .1; body.add(base);
       for (const z of [-.58, .58]) { const rim = new THREE.Mesh(new THREE.CapsuleGeometry(.15, 2.0, 4, 10), c); rim.rotation.z = Math.PI / 2; rim.position.set(0, .26, z); body.add(rim) }
       for (const x of [-1.1, 1.1]) { const rim = new THREE.Mesh(new THREE.CapsuleGeometry(.15, .95, 4, 10), c); rim.rotation.x = Math.PI / 2; rim.position.set(x, .26, 0); body.add(rim) }
-      for (const x of [-.55, .55]) { const r = rider(); r.position.set(x, .15, 0); r.rotation.y = Math.PI / 2; body.add(r); riders.push(r) } }
+    }
     g.traverse(o => { if (o.isMesh) o.castShadow = true });
-    return { g, body, riders, type, r: type === 'tube' ? .75 : 1.35, x: -9, z: -13.5 + Math.random() * 6.5, vx: .55 + TODAY.cur * .7 + Math.random() * .25, spin: (Math.random() - .5) * .3, flip: 0, rock: 0, t: Math.random() * 9, swim: [] };
+    const f = { g, body, riders, crew, type, r: type === 'tube' ? .75 : 1.35, x: -9, z: -13.5 + Math.random() * 6.5, vx: .55 + TODAY.cur * .7 + Math.random() * .25, spin: (Math.random() - .5) * .3, flip: 0, rock: 0, t: Math.random() * 9, swim: [] };
+    if (type === 'tube') seatCrew(body, 0, -.05, -.1, Math.random() * TAU, f); else for (const x of [-.55, .55]) seatCrew(body, x, .15, 0, Math.PI / 2, f);
+    return f;
   }
   let next = 2.5;
   return {
@@ -1067,7 +1086,7 @@ const FLOAT = (() => {
         if (f.flip > 0) { f.flip = Math.min(1, f.flip + dt * 1.6); f.body.rotation.x = Math.PI * (1 - Math.pow(1 - f.flip, 3)); f.body.position.y = Math.sin(f.flip * Math.PI) * .8 }
         if (f.rock > 0) { f.rock = Math.max(0, f.rock - dt); f.body.rotation.z = Math.sin(f.t * 14) * .35 * f.rock }
         for (const w of f.swim) { w.t += dt; w.m.position.x += (f.vx * .8 + w.vx) * dt; w.m.position.z += w.vz * dt; w.m.position.y = -.45 + Math.sin(w.t * 3) * .05; w.m.rotation.x = Math.sin(w.t * 5) * .2 }
-        if (f.x > 17) { scene.remove(f.g); f.swim.forEach(w => scene.remove(w.m)); list.splice(i, 1) } } },
+        if (f.x > 17) { scene.remove(f.g); f.swim.forEach(w => scene.remove(w.m)); f.gone = true; f.crew.forEach(id => RIDE.busy.delete(id)); list.splice(i, 1) } } },
     hit(P) { for (const f of list) if (f.flip === 0 && Math.hypot(P.x - f.x, P.z - f.z) < f.r + .3) return f; return null },
     capsize(f) { f.flip = .001; f.vx *= .6;
       f.riders.forEach((r, k) => { const wp = new THREE.Vector3(); r.getWorldPosition(wp); f.body.remove(r); r.position.copy(wp); r.rotation.set(0, Math.random() * TAU, 0); scene.add(r); f.swim.push({ m: r, t: Math.random() * 3, vx: (Math.random() - .3) * .4, vz: (k ? 1 : -1) * (.25 + Math.random() * .2) }) });
@@ -1078,86 +1097,81 @@ const FLOAT = (() => {
 })();
 
 function entry() {
-  const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI),   // body line against straight up and down, after flips: head first at 180 is straight
-    pose = J.pose, fk = J.spin && J.spin.S.ax === 'p' ? J.spin.t / J.spin.S.dur : 0, flipping = fk > .2 && fk < .85,   // a neck breaker is a flip caught really half way round, not one that's all but done or barely started
-    messy = (J.poseT > 0 && !!J.poseName && !J.cannon) || !!(J.spin && J.spin.S.ax === 't');   // a move still playing at the water
-  // Jessie's landing lines: inside 15 is great, 15 to 30 is safe but lowish, past 30 is a dud, past 60 it stings,
-  // a flip still turning is a neck breaker (the worst), and only knees to the chest on the last beat is a cannonball
-  let kind, verdict, gate, rip = false;
-  if (flipping) { kind = 'neck'; verdict = 'Neck breaker!'; gate = 0 }
-  else if (J.cannon) { kind = 'cannon'; verdict = 'Cannonball'; gate = .5 }
-  else if (errD <= 30) { kind = headDown ? 'dive' : 'pencil';   // his rule: finish your turns and go in head or feet first within 30 degrees, and that's a clean landing
-    rip = errD <= 6 && (pose === 'lock' || pose === 'dive') && !messy; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil'; gate = 1 }
-  else if (errD <= 60) { kind = 'dud'; verdict = 'Dud: too crooked'; gate = .3 }
-  else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!'; gate = 0 }
+  const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI);   // body line against straight up and down: head first at 180 is straight
+  const pose = J.pose, omRev = Math.abs(J.L / (INERTIA[J.pose] || 1)) / TAU, spinning = !!J.held || omRev > 1, twLeft = Math.abs(J.omt) / TAU > .4;
+  const stretch = (J.shape === 'head' || J.shape === 'feet') && !J.held && !J.twHeld, h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI), D = ddOf(h, t, headDown);
+  // Jessie's lines: inside 15 is great, 15 to 30 is safe but lowish, past 30 is a dud, past 60 it stings,
+  // still spinning hard into a crooked entry is a neck breaker (the worst), and only knees to the chest is a cannonball
+  let kind, verdict, rip = false;
+  if (J.shape === 'cannon' && !J.held) { kind = 'cannon'; verdict = 'Cannonball' }
+  else if (spinning && errD > 30) { kind = 'neck'; verdict = 'Neck breaker!' }
+  else if (errD <= 30) { kind = headDown ? 'dive' : 'pencil'; rip = errD <= 4 && stretch && omRev < .25 && !twLeft; verdict = rip ? (headDown ? 'Rip dive!' : 'Rip! Pencil') : headDown ? 'Clean dive' : 'Clean pencil' }
+  else if (errD <= 60) { kind = 'dud'; verdict = 'Dud: too crooked' }
+  else { kind = 'flop'; verdict = wrapA(me.pitch) > 0 ? 'Belly flop!' : 'Back slap!' }
   if (J.how === 'stumble' && kind !== 'flop' && kind !== 'neck') verdict = 'Fell off the edge';
-  const hurt = kind === 'flop' || kind === 'neck';
-  const vm = 1 + .25 * Math.max(0, J.kinds.size - 1), tricks = kind === 'cannon' ? 0 : Math.round(J.mv.reduce((t, m) => t + m.pts, 0) * vm * gate);   // moves before a cannonball don't count
+  const hurt = kind === 'flop' || kind === 'neck', tricks = 0;
+  J.moves = [D.name]; J.mv = [{ name: D.name, kind: 'dive', diff: D.dd, pts: 0 }];
   J.st = 'splash'; J.t = 0; G.phase = 'splash'; panel(null); $('combo').style.display = 'none';
   // the hit: how fast and how flat decides the splash, the sound and the shake
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
-  const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 : .7 + hit * 2.4;
-  const J5 = judge({ kind, errD, rip, messy, mv: J.mv, edge: J.edge || 0, power: J.power || 0, splash: pw, air: J.t, ranOff: J.how === 'stumble', bonked: J.bonked }), cards = J5.cards;
+  const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 + (stretch ? 0 : .4) : .7 + hit * 2.4;
+  const J5 = judge({ kind, errD, rip, omRev, twLeft, stretch, shape: J.shape, h, t, switches: J.switches, dd: D.dd, edge: J.edge || 0, power: J.power || 0, air: J.t, ranOff: J.how === 'stumble', bonked: J.bonked }), cards = J5.cards;
   // landed on river traffic: a cannonball flips them, anything else just bounces off the tube
   const fl = FLOAT.hit(P), capsize = !!fl && kind === 'cannon', bonus = !fl ? 0 : capsize ? (fl.type === 'raft' ? 800 : 500) : 150;
   // capsizes pay Kudoken by how much damage: a raft beats a tube, every rider dumped counts, and a harder hit pays more (a 30 lb ulua pays about 30)
   let kduCap = 0; if (capsize) { const imp = clamp(J.vel.length() / 18, .5, 1.2); kduCap = Math.round(((fl.type === 'raft' ? 25 : 10) + 6 * fl.riders.length) * imp); if (!G.cpu) addKdu(kduCap) }
-  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, Math.round((dn.score + 2.5) * 10) / 10); dn.note = 'CAPSIZED!'; if (!G.cpu) setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'tube' ? ' · bounced off a tube' : ' · bounced off a raft' } }
-  const total = Math.min(50, Math.round(cards.reduce((a, c) => a + c.score, 0) * J5.mult * 10) / 10), pts = hurt ? 0 : Math.round((tricks + bonus + total * 34) * (J.how === 'stumble' ? .5 : 1));
+  if (fl) { if (capsize) { FLOAT.capsize(fl); verdict = fl.type === 'raft' ? 'Capsized the raft!' : 'Flipped a tuber!'; const dn = cards.find(c => c.id === 'dinny'); dn.score = Math.min(10, Math.round((dn.score + 2.5) * 2) / 2); dn.note = 'CAPSIZED!'; if (!G.cpu) setTimeout(() => pop(`+${kduCap} Kudoken`, fl.type === 'raft' ? 'Raft wrecked' : 'Tube flipped', '#ffd27a'), 1100) } else { FLOAT.bonk(fl); verdict += fl.type === 'tube' ? ' · bounced off a tube' : ' · bounced off a raft' } }
+  if (capsize) J5.rescore();   // Dinny's capsize bump counts in the total too
+  const total = J5.total, pts = hurt ? 0 : Math.round((bonus + total * 19) * (J.how === 'stumble' ? .5 : 1));
   tourJump(total);
-  if (G.cpu) { J.result = { kduCap: 0, verdict: `${G.cpu.c.name}: ${verdict}`, kind, pts: 0, tricks, cards, total, mult: J5.mult, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI };
+  if (G.cpu) { J.result = { kduCap: 0, verdict: `${G.cpu.c.name}: ${verdict}`, kind, pts: 0, tricks, cards, total, mult: 1, dd: J5.dd, sum: J5.sum, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI };
     P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); AU.splash(Math.min(1.6, .5 + pw * .35)); if (hurt) AU.sting();
-    pop(`${G.cpu.c.name}: ${verdict}`, `${total.toFixed(1)} / 50`, hurt ? '#ff6b5e' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
+    pop(`${G.cpu.c.name}: ${verdict}`, `${D.name} · ${total.toFixed(1)}`, hurt ? '#ff6b5e' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
     me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8); J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y)); const res = J.result; setTimeout(() => { if (G.cpu) showCards(res) }, 1300); return }
-  J.result = { kduCap, verdict, kind, pts, tricks, cards, total, mult: J5.mult, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
+  J.result = { kduCap, verdict, kind, pts, tricks, cards, total, mult: 1, dd: J5.dd, sum: J5.sum, parts: J5.parts, splash: pw, moves: J.moves.slice(), err: err * 180 / Math.PI, edgeD: J.edgeD };
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(hurt ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
   if (hurt) { G.hearts--; hearts(); flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
-  const realTen = (kind === 'pencil' || kind === 'dive') && total >= 46;
-  VO.say(J.how === 'stumble' && !hurt ? 'clip' : capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : J.moves.length >= 3 ? 'big' : 'clean', { cut: true });
+  const realTen = (kind === 'pencil' || kind === 'dive') && cards.every(c => c.score >= 9.5);   // a real 10: every judge at 9.5 or better
+  VO.say(J.how === 'stumble' && !hurt ? 'clip' : capsize ? 'capsize' : kind === 'cannon' ? 'cannon' : kind === 'neck' ? (Math.random() < .4 ? 'neck' : 'flop') : hurt ? 'flop' : kind === 'safe' || kind === 'dud' ? 'sloppy' : realTen && !G.lastTen ? 'ten' : D.dd >= 2.4 ? 'big' : 'clean', { cut: true });
   me.setPose(hurt ? 'flop' : pose === 'dive' ? 'dive' : 'lock', 8);
   J.sink = v3(P.x, 0, P.z); J.vin = Math.min(9, Math.abs(J.vel.y));
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
-  const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : total >= 40 && Math.random() < .5 ? 'great' : Math.random() < .6 ? 'clean' : null) : null;   // a near-perfect jump can get Dia or Erv holding up 9.5
+  const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : J5.sum >= 26 && Math.random() < .5 ? 'great' : Math.random() < .6 ? 'clean' : null) : null;   // a near-perfect jump can get Dia or Erv holding up 9.5
   const res = J.result, snap = (kind === 'pencil' || kind === 'dive' || kind === 'cannon') ? 'good' : (hurt || kind === 'dud') ? 'bad' : null;   // a still only when no clip plays
   setTimeout(() => { if (!clip) { showCards(res); SNAP.show(snap); return } if (JREC.rec) JREC.stop(); BROLL.play(clip, played => { if (played) cutBack(res); else { showCards(res); SNAP.show(snap) } }) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
 }
-// five judges, one lane each, out of 50 in all. Every card is something the game measured, so the same jump
-// gets the same cards. Erv technique, Dinny the show (he never talks, he holds up signs), Dia difficulty,
-// Buffbot Bro creativity, ShockBot hype. The landing gates the other four; a clean landing earns a small difficulty bonus.
-const LANES = { wailuku: { diff: 1.6, kinds: 3, air: 2.05 }, ocean: { diff: 1.6, kinds: 3, air: 1.95 }, jungle: { diff: 1.2, kinds: 2, air: 1.74 }, tea: { diff: 1.2, kinds: 2, air: 1.56 }, ropeswing: { diff: .7, kinds: 1, air: 1.38 } };
+// five judges, scored like the real sport: each card 0 to 10 in half points, drop the highest and the lowest,
+// add the other three and multiply by the dive's degree of difficulty. Every judge watches the takeoff, the flight
+// and the entry, each weighing them their own way, and the entry gates the rest: a bad entry drags the whole card down.
+const LANES = { wailuku: { air: 2.05 }, ocean: { air: 1.95 }, jungle: { air: 1.74 }, tea: { air: 1.56 }, ropeswing: { air: 1.38 } };
+const JUDGES = [['erv', 'Erv', 'Entry', .15, .3, .55, -.3], ['dinny', 'Dinny', 'The show', .45, .25, .3, .2], ['dia', 'Dia', 'Flight', .2, .5, .3, 0], ['buffbot', 'Buffbot Bro', 'Style', .25, .4, .35, .3], ['shockbot', 'ShockBot', 'Takeoff', .5, .2, .3, 0]];
+const ENTRY_CURVE = [[0, 10], [5, 9.8], [15, 8.5], [30, 6], [40, 2.5], [50, 1], [60, 0]];   // smooth, no cliff at 15: straighter is always better
+function entryCurve(x) { for (let i = 1; i < ENTRY_CURVE.length; i++) { const [a, va] = ENTRY_CURVE[i - 1], [b, vb] = ENTRY_CURVE[i]; if (x <= b) return va + (vb - va) * (x - a) / (b - a) } return 0 }
 function judge(r) {
-  // Jessie's order, most important first: clean landing 22, clean jump 7, height and distance 7, tricks 10, different tricks 4 = 50.
-  // Any head or feet entry inside 30 degrees is clean and scores in the 30s with no tricks. Flips are the big payoff when you time them
-  // and still land clean: a flip is worth 5 trick points (a double flip fills the tricks, his anchor: a clean double back flip is about 9.9 a judge),
-  // a twist 3, a tuck, pike, starfish, knee grab or kick 1.5 and a repeated pose half that. Flips never lose value for repeating.
-  // The judges all score that same jump; each leans half a point at most toward the part they care about.
-  const c10 = v => Math.round(clamp(v, 0, 10) * 10) / 10, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, mv = r.mv;
-  const clean = K === 'pencil' || K === 'dive', hurt = K === 'flop' || K === 'neck';
-  const names = mv.map(m => m.name), uniq = new Set(names).size, reps = names.length - uniq, count = uniq + .5 * reps;
-  let land = clean ? 22 - .1 * r.errD :  K === 'cannon' ? 10 : K === 'dud' ? 1 : 0;
-  if (clean && (r.rip || K === 'dive')) land = Math.min(22, land + 1);   // a rip, or going in head first, is the hardest clean entry there is
-  let form = clamp(1 - (r.messy ? .5 : 0) - (r.bonked ? .6 : 0), 0, 1), jump = 7 * (Math.min(.6, r.power) + .4 * (.55 * r.edge + .45 * form));   // a real leap earns most of these; a weak one doesn't   // any real leap earns most of these; a perfect takeoff earns the rest
-  let high = 7 * (Math.min(.6, r.power) + .4 * (.5 * r.power + .5 * clamp(r.air / (sp.air * .9), 0, 1)));
-  const seen = {}, isFlip = m => m.kind === 'back' || m.kind === 'front', flips = mv.filter(isFlip).length;
-  let trick = Math.min(10, mv.reduce((t, m) => { const u = isFlip(m) ? 5 : m.kind === 'twist' ? 3 : 1.5, rep = seen[m.name] = (seen[m.name] || 0) + 1; return t + (rep > 1 && !isFlip(m) ? u * .5 : u) }, 0));
-  let vary = [0, 1.5, 3, 4, 4][Math.min(4, uniq + (flips >= 2 ? 2 : 0))];   // linking flips is a combo in itself
-  if (K === 'safe') { trick *= .5; vary *= .5 } else if (K === 'dud') { jump *= .2; high *= .2; trick *= .2; vary *= .2 } else if (K === 'cannon') { trick = 0; vary = 0 }
-  if (r.ranOff) { land *= .3; jump = 0; high = 0; trick *= .3; vary *= .3 }   // fell off the edge: whatever happened after barely counts
-  if (hurt) land = jump = high = trick = vary = 0;
-  const parts = { land: r1(land), jump: r1(jump), high: r1(high), trick: r1(trick), vary: r1(vary) }, base = land + jump + high + trick + vary, br = base / 50;
-  const lean = x => clamp(x - br, -.5, .5) * (hurt ? 0 : 1), card = x => c10(base / 5 + lean(x));
-  const cards = [
-    { id: 'erv', name: 'Erv', lane: 'Technique', score: card(land / 22), note: hurt ? 'No.' : r.ranOff ? 'You fell off.' : K === 'cannon' ? 'Safe. Not pretty.' : K === 'dud' ? 'Way off line.' : K === 'safe' ? `${r.errD}° off. Straighter.` : r.rip ? 'Perfect line.' : `${r.errD}° off. Clean.` },
-    { id: 'dinny', name: 'Dinny', lane: 'The show', score: card(jump / 7), note: hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.messy ? 'MESSY' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN', sign: true },
-    { id: 'dia', name: 'Dia', lane: 'Difficulty', score: card(trick / 10), note: hurt ? 'No.' : K === 'cannon' ? 'No tricks count.' : !mv.length ? 'Try a move.' : count >= 3 ? 'Now THAT is a lot.' : 'Fit in another one.' },
-    { id: 'buffbot', name: 'Buffbot Bro', lane: 'Creativity', score: card(vary / 4), note: hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : !mv.length ? 'Mix it up!' : reps ? 'Don\'t repeat yourself!' : uniq >= 3 ? 'Love the variety!' : 'Nice. Add a new one.' },
-    { id: 'shockbot', name: 'ShockBot', lane: 'Hype', score: card(high / 7), note: hurt ? 'Ooh, that hurt!' : high >= 8 ? 'Huge air! Hype!' : high >= 5 ? 'Good height!' : 'Run harder, fly higher!' },
-  ];
-  return { cards, mult: 1, parts };
+  const half = v => Math.round(clamp(v, 0, 10) * 2) / 2, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, hurt = K === 'flop' || K === 'neck';
+  // takeoff: close to the edge, fast, high. Falling off is nothing.
+  const Tk = clamp(r.ranOff ? 0 : 10 * clamp(.45 * r.edge + .35 * r.power + .2 * clamp(r.air / sp.air, 0, 1), 0, 1) - (r.bonked ? 3 : 0), 0, 10);
+  // flight: a tight position, the spin stopped before the water, no switching positions mid-spin, arms in. A jump with no spin has little to show.
+  let Fl = !r.h && !r.t ? 6.5 : 9.4 - Math.min(2, r.switches * .5);
+  Fl -= Math.min(3, Math.max(0, r.omRev - .3) * 2); if (r.twLeft) Fl -= 1.5; if (!r.shape) Fl -= 1; if (r.bonked) Fl -= 2; Fl = clamp(Fl, 0, 10);
+  // entry: the angle on a smooth curve, then splash: not stretched, still spinning, still twisting
+  let En = K === 'cannon' ? 4 : entryCurve(r.errD); if (K !== 'cannon') { if (!r.stretch) En -= 1.5; En -= Math.min(3, Math.max(0, r.omRev - .3) * 3); if (r.twLeft) En -= 1 } En = clamp(En, 0, 10);
+  const raw = JUDGES.map(([, , , wT, wF, wE, off]) => { let v = (wT * Tk + wF * Fl) * (.4 + .6 * En / 10) + wE * En + off; if (K === 'cannon') v = Math.min(v, 6); if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
+  const dd = hurt ? 0 : r.ranOff || K === 'cannon' ? 1 : K === 'dud' ? Math.round((1 + (r.dd - 1) * .3) * 10) / 10 : r.dd;   // a dud keeps little of its difficulty; a cannonball and a fall keep none
+  const notes = [
+    hurt ? 'No.' : r.ranOff ? 'You fell off.' : K === 'cannon' ? 'Safe. Not pretty.' : `${r.errD}° off. ${r.rip ? 'Rip!' : r.errD <= 15 ? 'Clean.' : r.errD <= 30 ? 'Straighter.' : 'Dud.'}`,
+    hurt ? 'OOF' : r.ranOff ? 'RAN OFF' : r.bonked ? 'HIT THE ROCK' : r.edge > .8 ? 'OFF THE LIP!' : r.edge < .3 ? 'CLOSER!' : 'CLEAN',
+    hurt ? 'No.' : !r.h && !r.t ? 'Show me a flip.' : r.omRev > .6 ? 'Still spinning!' : !r.shape ? 'Arms everywhere.' : r.switches ? 'Pick a position.' : 'Tight in the air.',
+    hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : r.dd >= 2.5 ? 'That dive is nasty!' : r.dd >= 1.7 ? 'Real dive. Respect.' : 'Clean style.',
+    hurt ? 'Ooh, that hurt!' : Tk >= 8 ? 'Huge leap!' : Tk >= 5 ? 'Good pop.' : 'Run harder!'];
+  const cards = JUDGES.map(([id, name, lane], i) => ({ id, name, lane, score: raw[i], note: notes[i], sign: id === 'dinny' }));
+  const out = { cards, dd, mult: 1, parts: { takeoff: r1(Tk), flight: r1(Fl), entry: r1(En) },
+    rescore() { const s = cards.map((c, i) => [c.score, i]).sort((a, b) => a[0] - b[0]), lo = s[0][1], hi = s[4][1]; cards.forEach((c, i) => c.drop = i === lo || i === hi); this.sum = cards.reduce((a, c, i) => i === lo || i === hi ? a : a + c.score, 0); this.total = Math.round(this.sum * dd * 10) / 10 } };
+  out.rescore(); return out;
 }
 // after a clip you're already back up top: the clip stands in for the swim, the climb out and the walk back
 function cutBack(r) {
@@ -1168,8 +1182,8 @@ function cutBack(r) {
 }
 function showCards(r) {
   if (!r || !r.cards) return; const el = $('cards'); el.innerHTML = '';
-  r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = c.auto ? 'jc auto' : 'jc'; d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.lane ? `${c.name} · ${c.lane}` : c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
-  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = `${r.verdict} · ${r.moves.length} trick${r.moves.length === 1 ? '' : 's'} · ${r.total.toFixed(1)} / 50${r.parts ? ` (landing ${r.parts.land} · jump ${r.parts.jump} · height ${r.parts.high} · tricks ${r.parts.trick} · variety ${r.parts.vary})` : ''}`; el.append(tot);
+  r.cards.forEach((c, i) => { const d = document.createElement('div'); d.className = (c.auto ? 'jc auto' : 'jc') + (c.drop ? ' drop' : ''); d.style.animationDelay = (i * .25) + 's'; const im = c.auto ? null : new Image(); if (im) { im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name } const n = document.createElement('b'); n.textContent = c.lane ? `${c.name} · ${c.lane}` : c.name; const sc = document.createElement('div'); sc.className = 'sc'; sc.textContent = c.score.toFixed(1); const t = document.createElement('small'); t.textContent = c.sign ? `holds up: ${c.note}` : c.note; if (im) d.append(im); d.append(n, sc, t); el.append(d) });
+  const tot = document.createElement('div'); tot.className = 'jt'; tot.textContent = r.dd != null ? `${r.verdict} · ${r.moves[0] || ''} · ${(r.sum || 0).toFixed(1)} × DD ${r.dd.toFixed(1)} = ${r.total.toFixed(1)}` : `${r.verdict} · ${r.total.toFixed(1)}`; el.append(tot);
   el.classList.add('on'); AU.ding(990); clearTimeout(showCards.t); showCards.t = setTimeout(() => el.classList.remove('on'), 5200);
 }
 function flashRed() { const f = $('flashR'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0 }) }
@@ -1220,7 +1234,7 @@ $('bSkip').onclick = () => { if (G.hearts <= 0) return endSession(); AU.under(fa
 $('bReplayR').onclick = () => $('bReplay').onclick();
 $('bReplay').onclick = () => { if (!JREC.url) return; const v = $('rv'); v.src = JREC.url; $('sReplay').classList.add('on'); v.play().catch(() => { }) };
 $('bShare').onclick = async () => { if (!JREC.blob) return; const ext = JREC.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([JREC.blob], `${SPOT.id}-jump.${ext}`, { type: JREC.blob.type });
-  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} out of 50 on BIG ASS CLIFF JUMPAH. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { const sc = J && J.result && J.result.total != null ? `I scored ${J.result.total.toFixed(1)} on BIG ASS CLIFF JUMPAH. ` : ''; await navigator.share({ files: [f], title: `${SPOT.name} jump`, text: `${sc}Beat my score? Come try! https://fishhawaii.space/cliff` }); return } } catch (e) { }
   const a = document.createElement('a'); a.href = JREC.url; a.download = f.name; a.click() };
 
 function endSession() {
@@ -1322,4 +1336,4 @@ function step() {
 hearts(); points();
 $('load').remove();
 loop();
-window.__KR = { camDrag: (y, p, z) => { dragYaw = y; dragPitch = p; zoom = z }, FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
+window.__KR = { press, autoAir, ddOf, camDrag: (y, p, z) => { dragYaw = y; dragPitch = p; zoom = z }, FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };

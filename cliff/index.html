@@ -31,8 +31,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4fc3f7,#7fe0b4,#ffd27a,#ff6b5e)}
 .meter .zone{position:absolute;top:0;bottom:0;left:62%;width:26%;border:2px solid rgba(255,255,255,.85);border-radius:8px}
 .meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
-#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-#pad button{min-height:56px;border-radius:15px;background:rgba(10,40,44,.86);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px;line-height:1.1;padding:4px 2px}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#pos{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:7px}#pos button{min-height:36px;border-radius:12px;background:rgba(10,40,44,.7);border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:13px;letter-spacing:.5px}#pos button.on{background:#ffd27a;color:#3a2502}#pad button.held{background:#2f8f7a;transform:scale(.97)}#cards .jc.drop{opacity:.45}#cards .jc.drop .sc{text-decoration:line-through}
+#pad button{min-height:66px;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:15px;background:rgba(10,40,44,.86);border:1px solid rgba(255,255,255,.22);font-weight:700;font-size:14px;line-height:1.1;padding:4px 2px}
 #pad button.late{opacity:.35}
 #land{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:7px;margin-top:7px}#land button{min-height:52px;border-radius:15px;background:rgba(14,70,58,.9);border:1px solid rgba(127,224,180,.45);font-weight:900;font-size:15px;letter-spacing:.5px}#land button.armed{background:#7fe0b4;color:#05302a}
 #pad button small{display:block;font-weight:500;font-size:10px;color:var(--dim)}
@@ -123,16 +123,8 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
   <div class="row" style="margin-top:8px"><button class="ghost" id="bReplayR" style="display:none">Watch replay</button></div>
 </div>
 <div class="panel" id="pAir">
-  <div id="pad">
-    <button data-m="tuck">Tuck<small>knees in</small></button>
-    <button data-m="pike">Pike<small>toe touch</small></button>
-    <button data-m="spread">Starfish<small>arms, legs out</small></button>
-    <button data-m="grab">Knee grab<small>one leg</small></button>
-    <button data-m="kick">Kick<small>bicycle</small></button>
-    <button data-m="back">Back flip<small>spin back</small></button>
-    <button data-m="front">Front flip<small>spin forward</small></button>
-    <button data-m="twist">Twist<small>spin around</small></button>
-  </div>
+  <div id="pos"><button data-m="tuck">TUCK</button><button data-m="pike">PIKE</button><button data-m="straight">STRAIGHT</button></div>
+  <div id="pad"><button data-m="back" data-hold>BACK FLIP<small>hold to spin</small></button><button data-m="twist" data-hold>TWIST<small>hold to twist</small></button><button data-m="front" data-hold>FRONT FLIP<small>hold to spin</small></button></div>
   <div id="land"><button data-m="head">HEAD</button><button data-m="cannon">CANNONBALL</button><button data-m="feet">FEET</button></div>
 </div>
 <div class="panel" id="pSwim">
@@ -161,12 +153,12 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
   <ul class="list">
     <li>Tap to start running. Drag to swing the camera either way, pinch to zoom, double tap to reset. The faster you tap, the faster you run, and your speed at the edge is your jump power.</li>
     <li>Press and hold to bend your knees, let go to leap. The closer to the edge you let go, the better. Never let go and you run off the edge.</li>
-    <li>In the air you get three moves, four on a great leap: one off the lip, one at the top, one on the way down. A flip is one full turn and a twist one full twist, and each has to finish before the water. The same move again counts half.</li>
-    <li>The last beat before the water is for lining up. Press any move and you straighten out feet first or head first, whichever is closer. Press Tuck, or the Cannonball button any time, for a cannonball, and Dive to tip over and go in head first. Within 30 degrees of straight up and down, head or feet first, is a clean landing, and the straighter the better. Past 30 is a dud, and a flip still turning when you hit is a neck breaker. A rip barely splashes and scores best.</li>
+    <li>In the air, hold BACK FLIP or FRONT FLIP to spin, and let go to slow down. TUCK spins fastest, PIKE slower, STRAIGHT slowest but worth the most. Hold TWIST to twist.</li>
+    <li>Tap HEAD, FEET or CANNONBALL any time to pick how you hit the water. HEAD and FEET stretch you out, stop the spin and line you up, so let go of the flip a little before you're straight. Pick nothing and your arms stay out and you keep turning. The run tips you forward, so doing nothing ends in a belly flop.</li>
     <li>Tubers and rafters float through the pool. Land a cannonball on one to flip it and dump the riders for bonus points and Kudoken: the bigger the wreck, the more it pays (a raft beats a tube, every rider dumped and a harder hit pay more). Any other entry just bounces off.</li>
-    <li>Cannonball is the safe bail out: Tuck on the last beat, knees to your chest, and you go in fine, for fewer points. Dinny loves the splash; the other judges don’t.</li>
+    <li>Cannonball is the safe bail out: knees to your chest and you go in fine, for fewer points. Dinny loves the splash; the other judges don’t.</li>
     <li>A belly flop, a back slap or a neck breaker costs a sting. Three stings ends the day. Points pay out in Kudoken.</li>
-    <li>Five judges, one thing each, 10 points apiece for a total out of 50. Erv judges technique: your line into the water. Dinny judges the show: how close to the edge you leave, your power and your splash (he holds up a sign). Dia judges difficulty: how hard your finished moves are. Buffbot Bro judges creativity: different kinds of moves, no repeats. ShockBot judges hype: power, air time and a full set of moves. A clean landing adds up to 10% for hard moves.</li>
+    <li>Scored like the real sport: five judges each give 0 to 10 for your takeoff, flight and entry, each in their own way. The highest and lowest cards are dropped, and the other three are added and multiplied by your dive's degree of difficulty (DD). More somersaults, harder positions, twists and going in head first raise the DD. Entry matters most: straight, stretched and done spinning is a rip.</li>
 </ul>
 </div></div>
 
@@ -182,6 +174,6 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
   <a href="/cliff/how-to-play/" style="display:block;text-align:center;margin-top:10px;color:#bff3dc;font-weight:700">How to play</a>
 </div>
 
-<script type="module" src="/cliff/game.js?v=12261931"></script>
+<script type="module" src="/cliff/game.js?v=12272110"></script>
 </body>
 </html>
