@@ -545,11 +545,17 @@ class Person {
     for (const key of ['hP', 'kP', 'hN', 'kN', 'sP', 'sN', 'lean', 'elbow', 'toe']) p[key] = lerp(p[key], q[key], k);
     this.inner.rotation.x = this.rig.spine ? 0 : p.lean;   // the upper body folds forward at the hips for a tuck or a pike (a real skeleton bends its own spine)
     p.aP.lerp(q.aP, k).normalize(); p.aN.lerp(q.aN, k).normalize();
+    const A = q.arm, mP = this.mP ??= v3(), mN = this.mN ??= v3(); let mE = 0; const dP = v3(), dN = v3();
+    if (A && A.swing && q.cycle) { const s = Math.sin(t * q.cycle) * A.swing; dP.set(0, 1 - Math.cos(s), Math.sin(s)); dN.set(0, 1 - Math.cos(s), -Math.sin(s)); mE = A.el * (.6 + .4 * Math.abs(Math.sin(t * q.cycle))) }   // each arm swings against the leg on its side
+    else if (A && A.scull) { const c = t * A.scull; dP.set(-.1 * Math.cos(c), .08 * Math.sin(2 * c), .55 * Math.sin(c)); dN.set(.1 * Math.cos(c), .08 * Math.sin(2 * c), .55 * Math.sin(c)); mE = .55 + .3 * Math.cos(c) }   // hands sweep in and out just under the water
+    else if (A && A.wave) { const c = t * A.wave, a = A.amt || .3; if (A.side) { dP.set(a * Math.sin(c), 0, 0); dN.set(a * Math.sin(c), 0, 0) } else { dP.set(0, a * Math.sin(c), .12 * a * Math.cos(c)); dN.set(0, a * Math.sin(c + .7), .12 * a * Math.cos(c + .7)) } }   // a slow balancing wave
+    else if (A && A.sway) { const c = t * A.sway; dP.set(0, 0, A.amt * Math.sin(c)); dN.set(0, 0, A.amt * Math.sin(c + 1.3)) }   // a little life while standing around
+    mP.lerp(dP, k); mN.lerp(dN, k); this.mE = lerp(this.mE || 0, mE, k);
     let { hP, kP, hN, kN, sP, sN } = p;
     if (q.cycle) { const c = Math.sin(t * q.cycle); hP += c * q.amp; hN -= c * q.amp; kP += Math.max(0, -c) * q.amp * 1.4; kN += Math.max(0, c) * q.amp * 1.4 }
-    if (this.rig.apply) { let aP = p.aP, aN = p.aN; if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() } this.rig.apply({ hP, kP, hN, kN, sP, sN, lean: p.lean, elbow: p.elbow, toe: p.toe }, aP, aN) } else {
+    if (this.rig.apply) { let aP = p.aP.clone().add(mP).normalize(), aN = p.aN.clone().add(mN).normalize(); if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() } this.rig.apply({ hP, kP, hN, kN, sP, sN, lean: p.lean, elbow: p.elbow + this.mE, toe: p.toe }, aP, aN) } else {
     const b = this.rig.b; b.hipP.rotation.set(hP, 0, sP); b.hipN.rotation.set(hN, 0, -sN); b.kneeP.rotation.x = kP; b.kneeN.rotation.x = kN;
-    let aP = p.aP, aN = p.aN; if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() }
+    let aP = p.aP.clone().add(mP).normalize(), aN = p.aN.clone().add(mN).normalize(); if (q.armCycle) { const c = t * q.armCycle; aP = v3(.35, Math.cos(c), Math.sin(c)).normalize(); aN = v3(-.35, Math.cos(c + Math.PI), Math.sin(c + Math.PI)).normalize() }
     b.armP.quaternion.setFromUnitVectors(v3(1, 0, 0), aP); b.armN.quaternion.setFromUnitVectors(v3(-1, 0, 0), aN); }
     const qy = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.yaw), qx = new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), this.pitch), qt = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), this.twist);
     this.g.quaternion.copy(qy).multiply(qx).multiply(qt);
@@ -558,7 +564,7 @@ class Person {
 }
 // poses: hip angle (negative brings the thigh forward), knee bend, leg spread, arm directions in body space (+z is forward)
 const POSES = {
-  stand: [0, 0, 0, 0, .05, .05, [.25, -1, .08], [-.25, -1, .08]],
+  stand: [0, 0, 0, 0, .05, .05, [.14, -1, .05], [-.14, -1, .05]],
   ready: [-.25, .45, -.25, .45, .05, .05, [.4, -.7, -.5], [-.4, -.7, -.5]],
   open: [-.05, .1, -.05, .1, .12, .12, [1, .1, .15], [-1, .1, .15]],
   lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0]],
@@ -571,9 +577,9 @@ const POSES = {
   kick: [-.6, .6, -.6, .6, .05, .05, [1, .3, .3], [-1, .3, .3], 9, .9],
   cheer: [0, 0, 0, 0, .1, .1, [.4, 1, .1], [-.4, 1, .1]],
   swim: [.1, .2, .1, .2, 0, 0, [.3, 1, 0], [-.3, 1, 0], 7, .35, 5],
-  tread: [-.3, .6, -.3, .6, .2, .2, [1, -.1, .4], [-1, -.1, .4], 4, .3],
-  run: [-.3, .4, -.3, .4, 0, 0, [.3, -.9, .3], [-.3, -.9, .3], 13, .8],
-  walk: [-.1, .2, -.1, .2, 0, 0, [.2, -1, .1], [-.2, -1, .1], 7, .45],
+  tread: [-.3, .6, -.3, .6, .2, .2, [.8, -.5, .2], [-.8, -.5, .2], 4, .3],
+  run: [-.3, .4, -.3, .4, 0, 0, [.16, -.9, .15], [-.16, -.9, .15], 13, .8],
+  walk: [-.1, .2, -.1, .2, 0, 0, [.12, -1, .04], [-.12, -1, .04], 7, .45],
   climb: [-1.2, 1.4, -.4, .6, .1, .1, [.3, .9, .5], [-.3, .9, .5]],
   flop: [-.1, .2, -.1, .2, .4, .4, [1, .2, 0], [-1, .2, 0]],
   hang: [-.45, .35, -.45, .35, .06, .06, [.12, 1, .05], [-.12, 1, .05]],
@@ -587,7 +593,8 @@ const SKEL_POSES = {
   lock: [0, 0, 0, 0, 0, 0, [.07, -1, 0], [-.07, -1, 0], 0, 0, 0, 0, .05, .9],   // straight as a pencil, toes pointed
   sit: [-1.5, 1.55, -1.5, 1.55, .15, .15, [.6, -.55, .3], [-.6, -.55, .3], 0, 0, 0, .1, .35, .4],   // sat back in a tube or a raft
 };
-function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0, elbow: a[12] != null ? a[12] : .12, toe: a[13] || 0 } }
+const ARMS = { stand: { sway: 1.1, amt: .04 }, walk: { swing: .4, el: .25 }, run: { swing: .75, el: .9 }, tread: { scull: 3.2 }, open: { wave: 2.6 }, cheer: { wave: 5, amt: .45, side: 1 } };
+function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSES.stand; return { hP: a[0], kP: a[1], hN: a[2], kN: a[3], sP: a[4], sN: a[5], aP: v3(...a[6]).normalize(), aN: v3(...a[7]).normalize(), cycle: a[8] || 0, amp: a[9] || 0, armCycle: a[10] || 0, lean: a[11] || 0, elbow: a[12] != null ? a[12] : .12, toe: a[13] || 0, arm: ARMS[n] || null } }
 
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
