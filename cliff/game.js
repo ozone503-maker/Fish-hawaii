@@ -591,7 +591,7 @@ function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSE
 
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
-  ctx: null, on: S.snd, init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return } const c = this.ctx;
+  ctx: null, on: S.snd, init() { if (this.ctx) return; try { this.ctx = (window.__EA && window.__EA.ctx) || new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return } const c = this.ctx;
     this.out = c.createGain(); this.out.gain.value = S.snd ? .6 : 0; this.out.connect(c.destination);
     this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 8000; this.lp.connect(this.out);
     const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + .04 * w) / 1.04; d[i] = b * 3.2 + w * .12 }
@@ -602,6 +602,7 @@ const AU = {
   },
   // the soundtrack: one looping song for now (a spot can name its own later in jumps.json "music"), loaded after the page opens and only once you tap Go
   music() { if (!this.ctx || this.mus || S.mus === 'off' || (navigator.connection && navigator.connection.saveData)) return; const c = this.ctx; this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.lp);
+    const e = window.__EA; if (e && e.ctx === c && !e.failed) { this.mus.gain.value = .32; e.src.disconnect(); e.src.connect(this.mus); e.g.disconnect(); this.musSrc = e.el; return }   // already streaming from the first tap: hand it to the game's mixer
     fetch(ROOT + 'cliff/music/' + ((SPOT.music) || 'pier-walk.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(this.mus); s.start(); this.musSrc = s; this.mus.gain.setTargetAtTime(S.mus === 'off' ? 0 : .32, c.currentTime, .8) }).catch(() => { }) },
   musSet(on) { if (on) { if (!this.mus) this.music(); else this.mus.gain.setTargetAtTime(.32, this.ctx.currentTime, .3) } else if (this.mus) this.mus.gain.setTargetAtTime(0, this.ctx.currentTime, .1) },
   set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? .6 : 0, this.ctx.currentTime, .05) },
@@ -853,7 +854,7 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 $('today').textContent = '';
 { const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; const tb = $('title'); tb.style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}cliff/art/title-crocs.webp)`; tb.style.backgroundSize = 'cover'; tb.style.backgroundPosition = '50% 40%';
   // looking down past Jessie's Crocs into the pool: a still shows at once, the short loop plays over it unless the phone is saving data
-  if (!(navigator.connection && navigator.connection.saveData)) { const v = document.createElement('video'); v.id = 'titleVid'; Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto', poster: ROOT + 'cliff/art/title-crocs.webp', src: ROOT + 'cliff/broll/web/title-crocs.mp4' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); tb.prepend(v); v.play?.().catch(() => { }) } }
+}
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) })
   const mx = document.createElement('button'); mx.className = 'soon'; mx.disabled = true; const mi = new Image(); mi.src = ROOT + 'cliff/art/maxwell.jpg'; mi.alt = 'Maxwell Edison'; const mn = document.createElement('b'); mn.textContent = 'Maxwell · soon'; mx.append(mi, mn); w.append(mx) }   // Maxwell Edison joins once his profile is in
 buildWho();
@@ -1329,5 +1330,6 @@ function step() {
 }
 hearts(); points();
 $('load').remove();
+if (window.__goWait) $('bGo').click();
 loop();
 window.__KR = { camDrag: (y, p, z) => { dragYaw = y; dragPitch = p; zoom = z }, FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
