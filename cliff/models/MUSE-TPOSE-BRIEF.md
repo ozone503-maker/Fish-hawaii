@@ -107,35 +107,40 @@ Save all 8 transparent PNGs in `cliff/models/tpose-input/`:
 - [ ] BuffBot keeps his oversized chrome muscle build with clean neutral-silver reflections
 - [ ] Dave, Ryan, Skippy, and Dia match their `cliff/art/river-outfits/` faces and real builds
 
-## Round 2: back views for all 12, and 4 new characters
+## Round 2: the 20-character fighting game cast
 
-Dave and Skippy are not in this round. Skip them.
+The core cast is the 20 fighters from the fighting game. These 8 are already done: Ozone, Gavin, Jay, 4Waze, Rich, Ipo, Vidu, Maxwell. Dinny, Dave, and Skippy are not in this round. Skip them.
 
-Why: the free 3D tool only sees the front still, so it guesses the back, and on Erv, Dinny, BuffBot, ShockBot, and Ryan it guessed nearly black. Dinny also came out missing his shins. A matching back view fixes this.
+Why back views: the free 3D tool only sees the front still, so it guesses the back, and on Erv, BuffBot, ShockBot, and Ryan it guessed nearly black. A matching back view fixes this.
 
-### A. Back views for 6 already in `tpose-input/`
-
-For each of `erv`, `dinny`, `dia`, `buffbot`, `shockbot`, `ryan`, make `<name>-back.png` next to the existing `<name>-tpose.png`.
+### Rules for every back view
 
 - Same character, same outfit, same T-pose, seen from directly behind
 - Exact same canvas, scale, and framing as the front still, so the two line up: 1536x1536 transparent RGBA, same head height, same arm span, same feet position, 10% margins
 - Same bright, flat, neutral studio lighting as the front. The back must be as bright as the front, with no dark shading or shadow on it
-- Show the real back of everything: back of the head and hair, back of the hat, back of the shirt or tank, back of the shorts, calves, and heels
-- Dinny: full legs with shins clearly visible from knee to foot, front and back. Fix `dinny-tpose.png` too if his shins are hidden
+- Show the real back of everything: back of the head and hair, back of the hat, back of the shirt, back of the shorts or pants, calves, and heels
+
+### A. Back views for 5 already in `tpose-input/`
+
+Make `<name>-back.png` next to the existing `<name>-tpose.png` for `erv`, `dia`, `buffbot`, `shockbot`, `ryan`.
+
 - BuffBot: neutral silver chrome on the back, same brightness as the front
 - ShockBot: headphone band visible across the back of the head, no cord
 
-### B. 4 new characters: front and back
+### B. 7 new characters: front and back
 
-Make `<name>-tpose.png` and `<name>-back.png` for each, with all the same rules as above and in this brief:
+Make `<name>-tpose.png` and `<name>-back.png` for each:
 
+- `jeff` (Jeff "Straight Lace")
 - `dirtyblakk` (Gabe "Dirty Blakk")
+- `pilot`
 - `mantis`
 - `monkeyjockey` (Monkey Jockey)
 - `nonna`
+- `tank` (7 ft, about 1.17x a human's height measured to the top of the skull)
 
 Use each character's existing approved look from the fighting game art (`ozone503-maker/brobots-space-academy`, `fighter-art/`, and your own earlier character art). Do not invent a new outfit or look. If a character has no approved reference, skip them and say so in your commit message.
 
 ### Output
 
-All files go in `cliff/models/tpose-input/`. 14 files total: 6 back views, plus 4 fronts and 4 backs.
+All files go in `cliff/models/tpose-input/`. 19 files total: 5 back views, plus 7 fronts and 7 backs.
