@@ -109,11 +109,13 @@ Save all 8 transparent PNGs in `cliff/models/tpose-input/`:
 
 ## Round 2: back views for all 12, and 4 new characters
 
+Dave and Skippy are not in this round. Skip them.
+
 Why: the free 3D tool only sees the front still, so it guesses the back, and on Erv, Dinny, BuffBot, ShockBot, and Ryan it guessed nearly black. Dinny also came out missing his shins. A matching back view fixes this.
 
-### A. Back views for the 8 already in `tpose-input/`
+### A. Back views for 6 already in `tpose-input/`
 
-For each of `erv`, `dinny`, `dia`, `buffbot`, `shockbot`, `dave`, `ryan`, `skippy`, make `<name>-back.png` next to the existing `<name>-tpose.png`.
+For each of `erv`, `dinny`, `dia`, `buffbot`, `shockbot`, `ryan`, make `<name>-back.png` next to the existing `<name>-tpose.png`.
 
 - Same character, same outfit, same T-pose, seen from directly behind
 - Exact same canvas, scale, and framing as the front still, so the two line up: 1536x1536 transparent RGBA, same head height, same arm span, same feet position, 10% margins
@@ -136,4 +138,4 @@ Use each character's existing approved look from the fighting game art (`ozone50
 
 ### Output
 
-All files go in `cliff/models/tpose-input/`. 20 files total: 8 back views, plus 4 fronts and 4 backs.
+All files go in `cliff/models/tpose-input/`. 14 files total: 6 back views, plus 4 fronts and 4 backs.
