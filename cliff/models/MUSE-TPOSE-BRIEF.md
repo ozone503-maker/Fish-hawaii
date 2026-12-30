@@ -1,3 +1,5 @@
+> Moved: this brief and all new character stills now live in `ozone503-maker/characters` (`MUSE-BRIEF.md`, `tpose-input/`). Use that repo, not this one.
+
 # Muse Brief: Clean T-Pose River-Outfit Stills for 3D Models
 
 Date: 2026-12-27
