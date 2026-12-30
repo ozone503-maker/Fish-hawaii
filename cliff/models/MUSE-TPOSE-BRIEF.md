@@ -106,3 +106,34 @@ Save all 8 transparent PNGs in `cliff/models/tpose-input/`:
 - [ ] Erv and Dinny keep their true short/compact toad and frog proportions
 - [ ] BuffBot keeps his oversized chrome muscle build with clean neutral-silver reflections
 - [ ] Dave, Ryan, Skippy, and Dia match their `cliff/art/river-outfits/` faces and real builds
+
+## Round 2: back views for all 12, and 4 new characters
+
+Why: the free 3D tool only sees the front still, so it guesses the back, and on Erv, Dinny, BuffBot, ShockBot, and Ryan it guessed nearly black. Dinny also came out missing his shins. A matching back view fixes this.
+
+### A. Back views for the 8 already in `tpose-input/`
+
+For each of `erv`, `dinny`, `dia`, `buffbot`, `shockbot`, `dave`, `ryan`, `skippy`, make `<name>-back.png` next to the existing `<name>-tpose.png`.
+
+- Same character, same outfit, same T-pose, seen from directly behind
+- Exact same canvas, scale, and framing as the front still, so the two line up: 1536x1536 transparent RGBA, same head height, same arm span, same feet position, 10% margins
+- Same bright, flat, neutral studio lighting as the front. The back must be as bright as the front, with no dark shading or shadow on it
+- Show the real back of everything: back of the head and hair, back of the hat, back of the shirt or tank, back of the shorts, calves, and heels
+- Dinny: full legs with shins clearly visible from knee to foot, front and back. Fix `dinny-tpose.png` too if his shins are hidden
+- BuffBot: neutral silver chrome on the back, same brightness as the front
+- ShockBot: headphone band visible across the back of the head, no cord
+
+### B. 4 new characters: front and back
+
+Make `<name>-tpose.png` and `<name>-back.png` for each, with all the same rules as above and in this brief:
+
+- `dirtyblakk` (Gabe "Dirty Blakk")
+- `mantis`
+- `monkeyjockey` (Monkey Jockey)
+- `nonna`
+
+Use each character's existing approved look from the fighting game art (`ozone503-maker/brobots-space-academy`, `fighter-art/`, and your own earlier character art). Do not invent a new outfit or look. If a character has no approved reference, skip them and say so in your commit message.
+
+### Output
+
+All files go in `cliff/models/tpose-input/`. 20 files total: 8 back views, plus 4 fronts and 4 backs.
