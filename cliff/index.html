@@ -87,7 +87,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-height:42px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:600;padding:0 8px}
 .seg button.on{background:var(--gold);color:#2b1a05}
 .lbl{font-size:13px;color:var(--dim);margin:12px 0 6px}
-#load{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#0d2a2c;font-weight:700;color:var(--dim)}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:#0d2a2c;font-weight:700;color:var(--dim)}
 video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
 .list{font-size:14px;color:var(--dim);margin:0 0 10px;padding-left:18px}
 </style>
@@ -174,6 +174,23 @@ video#rv{width:100%;max-height:60vh;border-radius:14px;background:#000}
   <a href="/cliff/how-to-play/" style="display:block;text-align:center;margin-top:10px;color:#bff3dc;font-weight:700">How to play</a>
 </div>
 
-<script type="module" src="/cliff/game.js?v=12272121"></script>
+<script>
+// the title and the music come up at once: the title photo and its loop show before the game finishes loading (the loading screen sits behind the title),
+// and the soundtrack streams from your first tap instead of waiting for the whole song to download
+(function () {
+  var P = '/cliff/', t = document.getElementById('title'), sd = navigator.connection && navigator.connection.saveData, sv = {};
+  try { sv = JSON.parse(localStorage.getItem('fishhawaii-cliff') || '{}') } catch (e) { }
+  t.style.backgroundImage = 'linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(' + P + 'art/title-crocs.webp)'; t.style.backgroundSize = 'cover'; t.style.backgroundPosition = '50% 40%';
+  if (!sd) { var v = document.createElement('video'); v.id = 'titleVid'; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto'; v.poster = P + 'art/title-crocs.webp'; v.src = P + 'broll/web/title-crocs.mp4'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); t.insertBefore(v, t.firstChild); var p = v.play && v.play(); if (p && p.catch) p.catch(function () { }) }
+  var el = null;
+  if (!sd && sv.mus !== 'off' && sv.snd !== false) { el = new Audio(); el.preload = 'auto'; el.loop = true; el.src = P + 'music/pier-walk.mp3' }
+  function go() { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); if (!el || window.__EA) return;
+    try { var C = window.AudioContext || window.webkitAudioContext, c = new C(), s = c.createMediaElementSource(el), gn = c.createGain(); gn.gain.value = .19; s.connect(gn); gn.connect(c.destination);
+      var e = window.__EA = { ctx: c, el: el, src: s, g: gn }; if (c.resume) c.resume(); var q = el.play(); if (q && q.catch) q.catch(function () { e.failed = true }) } catch (x) { } }
+  addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
+  var b = document.getElementById('bGo'); b.onclick = function () { window.__goWait = true; b.textContent = 'Loading…' };   // PLAY before the game is ready starts it the moment it is
+})();
+</script>
+<script type="module" src="/cliff/game.js?v=12310610"></script>
 </body>
 </html>

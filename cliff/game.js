@@ -598,7 +598,7 @@ function poseOf(n, skel) { const a = (skel && SKEL_POSES[n]) || POSES[n] || POSE
 
 /* =================== AUDIO: rapids, splashes, wind, Rich's voice =================== */
 const AU = {
-  ctx: null, on: S.snd, init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return } const c = this.ctx;
+  ctx: null, on: S.snd, init() { if (this.ctx) return; try { this.ctx = (window.__EA && window.__EA.ctx) || new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return } const c = this.ctx;
     this.out = c.createGain(); this.out.gain.value = S.snd ? .6 : 0; this.out.connect(c.destination);
     this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 8000; this.lp.connect(this.out);
     const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = (b + .04 * w) / 1.04; d[i] = b * 3.2 + w * .12 }
@@ -609,6 +609,7 @@ const AU = {
   },
   // the soundtrack: one looping song for now (a spot can name its own later in jumps.json "music"), loaded after the page opens and only once you tap Go
   music() { if (!this.ctx || this.mus || S.mus === 'off' || (navigator.connection && navigator.connection.saveData)) return; const c = this.ctx; this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.lp);
+    const e = window.__EA; if (e && e.ctx === c && !e.failed) { this.mus.gain.value = .32; e.src.disconnect(); e.src.connect(this.mus); e.g.disconnect(); this.musSrc = e.el; return }   // already streaming from the first tap: hand it to the game's mixer
     fetch(ROOT + 'cliff/music/' + ((SPOT.music) || 'pier-walk.mp3')).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(buf => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(this.mus); s.start(); this.musSrc = s; this.mus.gain.setTargetAtTime(S.mus === 'off' ? 0 : .32, c.currentTime, .8) }).catch(() => { }) },
   musSet(on) { if (on) { if (!this.mus) this.music(); else this.mus.gain.setTargetAtTime(.32, this.ctx.currentTime, .3) } else if (this.mus) this.mus.gain.setTargetAtTime(0, this.ctx.currentTime, .1) },
   set(on) { this.on = on; if (this.out) this.out.gain.setTargetAtTime(on ? .6 : 0, this.ctx.currentTime, .05) },
@@ -865,7 +866,7 @@ function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') 
 $('today').textContent = '';
 { const sub = document.querySelector('#title .sub'); if (sub) sub.textContent = `${SPOT.name} · ${SPOT.district}`; const tb = $('title'); tb.style.backgroundImage = `linear-gradient(transparent 30%,rgba(4,18,20,.92) 75%),url(${ROOT}cliff/art/title-crocs.webp)`; tb.style.backgroundSize = 'cover'; tb.style.backgroundPosition = '50% 40%';
   // looking down past Jessie's Crocs into the pool: a still shows at once, the short loop plays over it unless the phone is saving data
-  if (!(navigator.connection && navigator.connection.saveData)) { const v = document.createElement('video'); v.id = 'titleVid'; Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto', poster: ROOT + 'cliff/art/title-crocs.webp', src: ROOT + 'cliff/broll/web/title-crocs.mp4' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); tb.prepend(v); v.play?.().catch(() => { }) } }
+}
 function buildWho() { const w = $('who'); w.innerHTML = ''; CREW.forEach(c => { const b = document.createElement('button'); b.className = S.who === c.id ? 'sel' : ''; const im = new Image(); im.src = ROOT + 'cliff/art/' + c.id + '.jpg'; im.alt = c.name; const n = document.createElement('b'); n.textContent = c.name; b.append(im, n); b.onclick = () => { S.who = c.id; persist(); buildWho(); if (G.phase !== 'title') setJumper() }; w.append(b) })
   const mx = document.createElement('button'); mx.className = 'soon'; mx.disabled = true; const mi = new Image(); mi.src = ROOT + 'cliff/art/maxwell.jpg'; mi.alt = 'Maxwell Edison'; const mn = document.createElement('b'); mn.textContent = 'Maxwell · soon'; mx.append(mi, mn); w.append(mx) }   // Maxwell Edison joins once his profile is in
 buildWho();
@@ -909,7 +910,7 @@ $('bGo').onclick = async () => {
 const BROLL = (() => {
   const SET = { intro: ['edge-peek', 'edge-peek-2', 'edge-peek-3', 'title-crocs', 'title-crocs-2', 'title-crocs-3', 'wet-rock-run', 'wet-rock-run-2', 'wet-rock-run-3', 'waterfall-drift', 'waterfall-drift-2', 'waterfall-drift-3'],
     jungle: ['jungle-intro', 'jungle-intro-2', 'jungle-intro-3'], tea: ['tea-intro', 'tea-intro-2', 'tea-intro-3'], ropeswing: ['rope-swing', 'rope-swing-2', 'rope-swing-3'], ocean: ['ka-lae-ocean', 'ka-lae-ocean-2', 'ka-lae-ocean-3'],
-    clean: ['perfect-dive', 'perfect-dive-2', 'perfect-dive-3', 'underwater-punch', 'underwater-punch-2', 'underwater-punch-3'], great: ['judge-dia', 'judge-erv'],
+    clean: ['perfect-dive', 'perfect-dive-2', 'perfect-dive-3', 'underwater-punch', 'underwater-punch-2', 'underwater-punch-3'], great: ['judge-dia', 'judge-erv', 'perfect-dive', 'perfect-dive-2', 'perfect-dive-3'],
     ten: ['judges-ten', 'judges-ten-2', 'judges-ten-3', 'judge-buffbot', 'judge-shockbot'], cannon: ['cannonball', 'cannonball-2', 'cannonball-3'], flop: ['belly-flop', 'belly-flop-2', 'belly-flop-3'],
     dud: ['judges-wince', 'judges-wince-2', 'judges-wince-3', 'climb-out', 'climb-out-2', 'climb-out-3'], swept: ['swept', 'swept-2', 'swept-3'],
     win: ['crowd-cheer', 'crowd-cheer-2', 'crowd-cheer-3', 'high-five', 'high-five-2', 'high-five-3'], place: ['high-five', 'high-five-2', 'high-five-3'],
@@ -949,7 +950,7 @@ function toReady() {
   $('pmI').style.width = '0%'; $('pmV').textContent = ''; $('bRun').textContent = SW ? 'Hold to lean back' : 'Tap to run';
   $('readyTxt').textContent = '';
   if (SW) { ROPE.free = null; me.setPose('hang', 20); me.pitch = 0; ropeTo(me.g.position.clone().add(v3(0, HOFF, 0))) }
-  VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t);   // nothing said or shown on the last jump carries into this one
+  VO.hush(); $('pop').innerHTML = ''; $('snap').classList.remove('on'); clearTimeout(showCards.t); G.pendingClip = null;   // nothing said or shown on the last jump carries into this one
   $('bReplay').style.display = 'none'; $('bReplayR').style.display = 'none'; G.cutBack = false; AU.under(false); $('under').style.opacity = 0; shafts.visible = false; $('cards').classList.remove('on');
   if (T && T.fresh) { T.fresh = false; G.introClip = true; setTimeout(() => BROLL.play('tourstart'), 600) }   // the crew lines up when a tournament starts
   else if (!G.introClip && G.hearts > 0) { G.introClip = true; setTimeout(() => BROLL.play(SW ? 'ropeswing' : SPOT.id === 'ocean' ? 'ocean' : SPOT.id === 'jungle' ? 'jungle' : SPOT.id === 'tea' ? 'tea' : 'intro'), 600) }   // one clip when you first walk up to a spot
@@ -1082,7 +1083,7 @@ const FLOAT = (() => {
     }
     g.traverse(o => { if (o.isMesh) o.castShadow = true });
     const f = { g, body, riders, crew, type, r: type === 'tube' ? .75 : 1.35, x: -9, z: -13.5 + Math.random() * 6.5, vx: .55 + TODAY.cur * .7 + Math.random() * .25, spin: (Math.random() - .5) * .3, flip: 0, rock: 0, t: Math.random() * 9, swim: [] };
-    if (type === 'tube') seatCrew(body, 0, -.05, -.1, Math.random() * TAU, f); else for (const x of [-.55, .55]) seatCrew(body, x, .15, 0, Math.PI / 2, f);
+    if (type === 'tube') seatCrew(body, 0, -.05, -.1, Math.random() * TAU, f); else for (const x of [-.55, .55]) seatCrew(body, x, -.02, 0, Math.PI / 2, f);
     return f;
   }
   let next = 2.5;
@@ -1149,7 +1150,7 @@ function entry() {
   const top = realTen && !G.lastTen; G.lastTen = top;   // Dinny's 10 only for a real 10, never two jumps running
   const clip = hurt ? 'flop' : kind === 'cannon' ? 'cannon' : kind === 'dud' ? (Math.random() < .5 ? 'dud' : null) : (kind === 'pencil' || kind === 'dive') ? (top ? 'ten' : J5.sum >= 26 && Math.random() < .5 ? 'great' : Math.random() < .6 ? 'clean' : null) : null;   // a near-perfect jump can get Dia or Erv holding up 9.5
   const res = J.result, snap = (kind === 'pencil' || kind === 'dive' || kind === 'cannon') ? 'good' : (hurt || kind === 'dud') ? 'bad' : null;   // a still only when no clip plays
-  setTimeout(() => { if (!clip) { showCards(res); SNAP.show(snap); return } if (JREC.rec) JREC.stop(); BROLL.play(clip, played => { if (played) cutBack(res); else { showCards(res); SNAP.show(snap) } }) }, clip ? 1700 : 1400);   // the splash, then the clip, then the judges' cards
+  G.pendingClip = clip; setTimeout(() => { showCards(res); if (!clip) SNAP.show(snap) }, 1400);   // you always swim back yourself; a clip plays as the climb-out once you reach the rock
 }
 // five judges, scored like the real sport: each card 0 to 10 in half points, drop the highest and the lowest,
 // add the other three and multiply by the dive's degree of difficulty. Every judge watches the takeoff, the flight
@@ -1223,8 +1224,9 @@ function swimStep(dt) {
   me.yaw = Math.atan2(v.x, v.z); me.pitch = lerp(me.pitch, G.swimHold ? 1.35 : .35, dt * 4); me.setPose(G.swimHold ? 'swim' : 'tread', 6);
   if (G.swimHold && Math.random() < dt * 4) spray(v3(P.x, 0, P.z), 2, .5);
   const total = J.from.distanceTo(tgt); $('swI').style.width = clamp((1 - d / total) * 100, 0, 100) + '%'; $('swV').textContent = `${d.toFixed(0)} m`;
+  if (d < .9 && G.pendingClip) { const c = G.pendingClip; G.pendingClip = null; if (JREC.rec) JREC.stop(); BROLL.play(c, played => { if (played && (G.phase === 'walk' || G.phase === 'swim' || G.phase === 'ready')) cutBack(null) }) }
   if (d < .9) { J.st = 'climb'; J.t = 0; J.from = P.clone(); me.setPose('climb', 8); $('swimTxt').textContent = 'Up on the rock.'; G.phase = 'walk' }
-  else if (P.x > SHELF.x + 6) { $('swimTxt').textContent = 'Swept!'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
+  else if (P.x > SHELF.x + 6) { G.pendingClip = null; $('swimTxt').textContent = 'Swept!'; VO.say('swept', { cut: true }); BROLL.play('swept'); J.st = 'climb'; J.t = 0; J.from = P.clone(); G.phase = 'walk'; J.swept = true }
 }
 // walk back along the worn path to the run-up
 const PATHW = PATH.map(([x, dz]) => { const z = edgeNear(x, topNear(x)) + dz; return v3(x, groundY(x, z), z) });
@@ -1343,5 +1345,6 @@ function step() {
 }
 hearts(); points();
 $('load').remove();
+if (window.__goWait) $('bGo').click();
 loop();
 window.__KR = { press, autoAir, ddOf, camDrag: (y, p, z) => { dragYaw = y; dragPitch = p; zoom = z }, FLOAT, renderer, G, S, TODAY, move, scene, cam, EDGE, J: () => J, runDown, runUp, setJumper };
