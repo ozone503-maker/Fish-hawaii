@@ -975,6 +975,7 @@ bRun.addEventListener('pointerdown', runDown); ['pointerup', 'pointercancel', 'p
 // half somersaults by position, half twists, head first, the takeoff. Five judges, drop the high and the low, the other three times DD.
 const POS = { tuck: { rev: 2.0, dd: .35, pose: 'tuck' }, pike: { rev: 1.5, dd: .42, pose: 'pike' }, straight: { rev: 1.05, dd: .5, pose: 'lock' } };
 const TWIST_REV = 1.8;
+const DIVE_W = 4.2;   // how fast a stretched body can roll over into a dive, radians a second (half a turn takes about three quarters of a second)
 const INERTIA = { tuck: .38, pike: .6, grab: .7, kick: .85, open: 1, lock: .95, dive: .95, spread: 1.45, crouch: .5, run: 1, flop: 1.2 };
 const HFT = JM.heightFt || 18, CTRL = { tau: .11 + .08 * clamp((HFT - 24) / 24, 0, 1), wob: .2 + 1.1 * clamp((HFT - 14) / 34, 0, 1) };   // higher spots: more air, but the spin bleeds off slower and the air pushes you around more
 G.pos = G.pos || 'tuck';
@@ -1046,10 +1047,15 @@ function airStep(dt) {
   bodyPose();
   const I = INERTIA[J.pose] || 1, stretched = (J.shape === 'head' || J.shape === 'feet') && !J.held;   // twisting keeps you stretched
   if (J.held) { const tgt = J.held * TAU * POS[J.pos].rev; let w = J.L / I; w += (tgt - w) * (1 - Math.exp(-dt * 9)); J.L = w * I }
-  else if (stretched || J.shape === 'cannon') J.L *= Math.exp(-dt / (J.shape === 'cannon' ? .35 : CTRL.tau));   // stretching out, or hugging into a ball, kills the spin; open arms keep it going
+  else if (J.shape === 'cannon') J.L *= Math.exp(-dt / .35);   // hugging into a ball kills the spin
+  else if (stretched) {   // HEAD or FEET: a flip's spin dies first, then the body drives over to head first (or back to feet first) at a real diver's pace, so it takes time to get there
+    const w0 = J.L / I, p = me.pitch, base = J.shape === 'head' ? Math.PI : 0, fwd = w0 > -.3 ? 1 : -1;
+    let tgt = base + TAU * Math.round((p - base) / TAU); if (Math.abs(tgt - p) > 2.6) { if (fwd > 0 && tgt < p) tgt += TAU; if (fwd < 0 && tgt > p) tgt -= TAU }   // the nearest way in; when it's about even, keep rolling the way you're going
+    if (Math.abs(w0) > DIVE_W + .6) J.L *= Math.exp(-dt / CTRL.tau);   // still flipping hard: stretching out bleeds the spin off
+    else { const wt = clamp((tgt - p) * 4, -DIVE_W, DIVE_W); J.L += (wt * I - J.L) * (1 - Math.exp(-dt * 7)) }
+  }
   J.wob = lerp(J.wob, Math.random() * 2 - 1, Math.min(1, dt * 2)); J.L += J.wob * CTRL.wob * dt;   // the air pushes you around, more the higher you go
   const w = J.L / I, d = w * dt; me.pitch += d; J.rot += d; if (J.held) J.posRot[J.pos] += Math.abs(d);
-  if (stretched && Math.abs(w) < TAU * .45) { const a = wrapA(me.pitch), want = J.shape === 'head' ? (a >= 0 ? Math.PI : -Math.PI) : 0, e = wrapA(want - a); if (Math.abs(e) < .35) { const c = e * (1 - Math.exp(-dt * 2.2)); me.pitch += c; J.rot += c } }   // a stretched body trues up the last few degrees, no more
   if (J.twHeld) J.omt += (TAU * TWIST_REV - J.omt) * (1 - Math.exp(-dt * 10)); else J.omt *= Math.exp(-dt / .12);
   me.twist += J.omt * dt; J.tw += J.omt * dt;
   if (J.pad) { const h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI); if (h !== J.hs || t !== J.ts) { J.hs = h; J.ts = t; comboShow() } }
