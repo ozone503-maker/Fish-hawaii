@@ -857,7 +857,7 @@ function ropeRelease() {
 function ropeFree(dt) { if (!SW || !ROPE.free || (G.phase === 'ready' && J && J.st !== 'stand')) return; const f = ROPE.free; f.w -= 9.8 / ROPE.R * Math.sin(f.th) * dt; f.w *= 1 - .25 * dt; f.th += f.w * dt; ropeTo(ROPE.piv.clone().addScaledVector(ropeDir(f.th), ROPE.R)) }
 
 function hearts() { $('hearts').textContent = '❤'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, 3 - G.hearts)) }
-function points() { $('score').textContent = G.points.toLocaleString() }
+function points() { $('score').textContent = G.points.toLocaleString(); if (!T) { const k = Math.floor(G.points / 100); if (k < (G.paid || 0)) G.paid = k; else if (k > (G.paid || 0)) { addKdu(k - (G.paid || 0)); G.paid = k } if (G.points > S.bestSession) { S.bestSession = G.points; persist() } } else G.paid = Math.floor(G.points / 100) }
 function panel(id) { ['pReady', 'pAir', 'pSwim', 'pWatch'].forEach(p => $(p).classList.toggle('on', p === id)) }
 function pop(t, sub, col) { if (sub && !/^[+\d]/.test(sub)) sub = null; const d = document.createElement('div'); d.innerHTML = ''; d.textContent = t; if (col) d.style.color = col; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s) } $('pop').append(d); setTimeout(() => d.remove(), 1150) }
 function buzz(p) { try { const sv = JSON.parse(localStorage.getItem('kalae-v1') || 'null'); if (sv && sv.vib === false) return; navigator.vibrate && navigator.vibrate(p) } catch (e) { } }   // shared vibration setting
@@ -1058,7 +1058,7 @@ function airStep(dt) {
   if (P.y <= .55) entry();
 }
 function bankCrash() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); const me = G.me; me.setPose('flop', 8); J.vel.set(0, 0, 0);
-  if (!G.cpu) { G.hearts--; hearts(); flashRed() } AU.sting(); buzz([80, 40, 120]); pop('Into the far bank!', 'Way too much swing. No score.', '#ff6b5e'); VO.say('bank', { cut: true });
+  if (!G.cpu) flashRed(); AU.sting(); buzz([80, 40, 120]); pop('Into the far bank!', 'Way too much swing. No score.', '#ff6b5e'); VO.say('bank', { cut: true });
   setTimeout(() => { if (G.phase !== 'short') return; if (G.hearts <= 0) endSession(); else toReady() }, 2200) }
 function cameShort() { tourJump(0); G.phase = 'short'; panel(null); $('combo').style.display = 'none'; JREC.stop(); G.me.setPose('stand', 8); pop('Came up short', 'You let go too far back', '#ffd27a'); VO.say('short', { cut: true }); buzz(40); setTimeout(() => { if (G.phase === 'short') toReady() }, 1600) }
 /* =================== TUBERS AND RAFTERS =================== */
@@ -1140,7 +1140,7 @@ function entry() {
   G.points += pts; points(); G.jumpsDone = (G.jumpsDone || 0) + 1; S.jumps++; if (pts > S.best) S.best = pts; persist();
   P.y = .5; spray(P, Math.round(4 + pw * 60), pw); crown(P, rip ? .3 : Math.max(.6, pw * .75)); bloom(P, rip ? .8 : 1.6 + pw * 1.6); ring(P, pw * .7); ring(P, pw * .45); AU.splash(Math.min(1.6, .5 + pw * .35));
   const ms = Math.round(25 + clamp(hit, 0, 1) * 380); buzz(hurt ? [ms, 50, Math.round(ms * .7), 50, Math.round(ms * .4)] : [ms]);
-  if (hurt) { G.hearts--; hearts(); flashRed(); AU.sting() }
+  if (hurt) { flashRed(); AU.sting() }
   pop(verdict, pts ? `+${pts}` : 'No points', hurt ? '#ff6b5e' : kind === 'safe' ? '#ffd27a' : kind === 'dud' ? '#ff9a5e' : '#7fe0b4');
   JREC.banner = `${verdict} ${pts ? '+' + pts : ''}`;
   const realTen = (kind === 'pencil' || kind === 'dive') && cards.every(c => c.score >= 9.5);   // a real 10: every judge at 9.5 or better
