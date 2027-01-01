@@ -1163,7 +1163,7 @@ function entry() {
 // and the entry, each weighing them their own way, and the entry gates the rest: a bad entry drags the whole card down.
 const LANES = { wailuku: { air: 2.05 }, ocean: { air: 1.95 }, jungle: { air: 1.74 }, tea: { air: 1.56 }, ropeswing: { air: 1.38 } };
 // every judge scores the whole jump with the landing weighted most, so no one card owns it; each has a taste on top
-const JUDGES = [['erv', 'Erv', 'Entry', .15, .25, .6, -.2], ['dinny', 'Dinny', 'Edge', .3, .2, .5, 0], ['dia', 'Dia', 'Air', .15, .35, .5, 0], ['buffbot', 'Buffbot Bro', 'Style', .2, .3, .5, 0], ['shockbot', 'ShockBot', 'Hype', .3, .2, .5, 0]];
+const JUDGES = [['erv', 'Erv', 'Entry'], ['dinny', 'Dinny', 'Edge'], ['dia', 'Dia', 'Air'], ['buffbot', 'Buffbot Bro', 'Style'], ['shockbot', 'ShockBot', 'Hype']];
 const ENTRY_CURVE = [[0, 10], [5, 9.8], [15, 8.5], [30, 6], [40, 2.5], [50, 1], [60, 0]];   // smooth, no cliff at 15: straighter is always better
 function entryCurve(x) { for (let i = 1; i < ENTRY_CURVE.length; i++) { const [a, va] = ENTRY_CURVE[i - 1], [b, vb] = ENTRY_CURVE[i]; if (x <= b) return va + (vb - va) * (x - a) / (b - a) } return 0 }
 function judge(r) {
@@ -1175,7 +1175,13 @@ function judge(r) {
   Fl -= Math.min(3, Math.max(0, r.omRev - .3) * 2); if (r.twLeft) Fl -= 1.5; if (!r.shape) Fl -= 1; if (r.bonked) Fl -= 2; Fl = clamp(Fl, 0, 10);
   // entry: the angle on a smooth curve, then splash: not stretched, still spinning, still twisting
   let En = K === 'cannon' ? 4 : entryCurve(r.errD); if (K !== 'cannon') { if (!r.stretch) En -= 1.5; En -= Math.min(3, Math.max(0, r.omRev - .3) * 3); if (r.twLeft) En -= 1 } En = clamp(En, 0, 10);
-  const raw = JUDGES.map(([id, , , wT, wF, wE, off]) => { const E = id === 'erv' && K !== 'cannon' ? Math.max(0, En - Math.min(1.5, r.errD * .06)) : En; let v = (wT * Tk + wF * Fl) * (.4 + .6 * E / 10) + wE * E + off + (id === 'dinny' && !r.ranOff ? (r.edge - .6) * 1.2 : 0); if (K === 'cannon') v = Math.min(v, 5); if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
+  // what you did in the air sets how high a card can go: a plain feet-first jump has nothing to show, a clean double is worth a 10.
+  // Flips and twists count through the dive's difficulty, done cleanly (spin stopped, one position, a shape for the water).
+  const did = r.h || r.t ? clamp((r.dd - 1) / 1.4, 0, 1) * clamp(Fl / 9.8, 0, 1) : 0;
+  const raw = JUDGES.map(([id]) => { const E = id === 'erv' && K !== 'cannon' ? Math.max(0, En - Math.min(1.5, r.errD * .06)) : En;
+    let v = K === 'cannon' ? Math.min(5, 3 + 1.5 * Tk / 10) : (E / 10) * (2.5 + 5.5 * did + 2 * Tk / 10);   // the landing gates everything: 2.5 for going in straight, 5.5 for the tricks, 2 for the leap
+    if (K !== 'cannon') v += id === 'dinny' && !r.ranOff ? (r.edge - .6) * 1.2 : id === 'dia' ? (did - .5) * .8 : id === 'buffbot' ? (r.shape ? 0 : -.5) - (r.switches ? .5 : 0) : id === 'shockbot' ? (Tk / 10 - .6) : 0;
+    if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
   const dd = hurt ? 0 : r.ranOff || K === 'cannon' ? 1 : K === 'dud' ? Math.round((1 + (r.dd - 1) * .3) * 10) / 10 : r.dd;   // a dud keeps little of its difficulty; a cannonball and a fall keep none
   const notes = [
     hurt ? 'No.' : r.ranOff ? 'You fell off.' : K === 'cannon' ? 'Safe. Not pretty.' : `${r.errD}° off. ${r.rip ? 'Rip!' : r.errD <= 15 ? 'Clean.' : r.errD <= 30 ? 'Straighter.' : 'Dud.'}`,
