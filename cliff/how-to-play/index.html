@@ -54,7 +54,7 @@ T.forEach(([id,t],i)=>{const b=document.createElement('button');b.className='t';
   const im=document.createElement('img');im.src=base+id+'.jpg';im.alt=t;im.loading='lazy';im.decoding='async';b.append(im);b.onclick=()=>play(i);g.append(b)});
 function showText(){const[id,t,host,name,lines]=T[cur];v.style.display='none';say.style.display='block';document.getElementById('sImg').src='/cliff/art/'+host+'.jpg';document.getElementById('sT').textContent=t;
   const box=document.getElementById('sTxt');box.innerHTML='';lines.forEach(l=>{const p=document.createElement('p');p.textContent=name+': '+l;box.append(p)})}
-function play(i){cur=(i+T.length)%T.length;const[id]=T[cur];pl.classList.add('on');say.style.display='none';v.style.display='block';v.poster=base+id+'.jpg';v.onerror=showText;v.src=base+id+'.mp4';v.play().catch(()=>{})}
+function play(i){cur=(i+T.length)%T.length;const[id]=T[cur];pl.classList.add('on');say.style.display='none';v.style.display='block';v.poster=base+id+'.jpg';v.onerror=showText;v.src=base+id+'.mp4?v=0102';v.play().catch(()=>{})}
 function stop(){v.pause();v.removeAttribute('src');v.load();pl.classList.remove('on')}
 document.getElementById('x').onclick=stop;document.getElementById('next').onclick=()=>play(cur+1);document.getElementById('prev').onclick=()=>play(cur-1);
 v.onended=()=>{if(cur<T.length-1)play(cur+1)};
