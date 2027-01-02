@@ -968,7 +968,7 @@ G.pos = G.pos || 'tuck';
 function toWater() { const P = G.me.g.position, h = Math.max(0, P.y - .55), vy = J.vel.y; return (vy + Math.sqrt(vy * vy + 2 * 9.8 * h)) / 9.8 }
 function airInit(vel, how) {
   J.st = 'air'; J.t = 0; J.vel = vel; J.how = how; J.pose = 'open'; J.held = null; J.twHeld = false; J.pos = G.pos; J.shape = null; J.cannon = false; J.bonked = false; J.short = false; J.great = false;
-  J.rot = 0; J.drv = 0; J.driving = false; J.tw = 0; J.omt = 0; J.wob = 0; J.posRot = { tuck: 0, pike: 0, straight: 0 }; J.switches = 0; J.hs = 0; J.ts = 0; J.moves = []; J.mv = []; J.kinds = new Set();
+  J.z0 = G.me.g.position.z; J.rot = 0; J.drv = 0; J.own = 0; J.Lf = 0; J.driving = false; J.tw = 0; J.omt = 0; J.wob = 0; J.posRot = { tuck: 0, pike: 0, straight: 0 }; J.switches = 0; J.hs = 0; J.ts = 0; J.moves = []; J.mv = []; J.kinds = new Set();
   J.L = SW ? -(J.w || 0) * .5 : TAU * (.1 + .08 * (J.power || 0));   // the run tips you forward; the rope swing tips you back
   G.phase = 'air'; panel(null); J.pad = false; $('combo').style.display = 'none'; AU.whoosh(); padShow();   // the buttons wait until the jumper is clear of the rock
 }
@@ -1042,8 +1042,11 @@ function airStep(dt) {
     if (!J.driving) J.L *= Math.exp(-dt / CTRL.tau);   // still flipping hard: stretching out bleeds the spin off
     else { const wt = clamp((tgt - p) * 4, -DIVE_W, DIVE_W); J.L += (wt * I - J.L) * (1 - Math.exp(-dt * 7)) }
   }
+  if (stretched && J.driving) J.Lf *= Math.exp(-dt / CTRL.tau); else J.Lf = J.L;   // the spin you put in yourself, fading as it would with nobody rolling you over
   J.wob = lerp(J.wob, Math.random() * 2 - 1, Math.min(1, dt * 2)); J.L += J.wob * CTRL.wob * dt;   // the air pushes you around, more the higher you go
-  const w = J.L / I, d = w * dt; me.pitch += d; J.rot += d; if (J.driving) J.drv += d; if (J.held) J.posRot[J.pos] += Math.abs(d);
+  const w = J.L / I, d = w * dt; me.pitch += d; J.rot += d;
+  let own = d; if (J.driving) { const df = J.Lf / I * dt; own = d * df > 0 ? Math.sign(d) * Math.min(Math.abs(d), Math.abs(df)) : 0 }   // while HEAD or FEET rolls you, only what your own spin would have turned counts as yours
+  J.own += own; J.drv += d - own; if (J.held) J.posRot[J.pos] += Math.abs(d);
   if (J.twHeld) J.omt += (TAU * TWIST_REV - J.omt) * (1 - Math.exp(-dt * 10)); else J.omt *= Math.exp(-dt / .12);
   me.twist += J.omt * dt; J.tw += J.omt * dt;
   if (J.pad) { const h = Math.round(Math.abs(J.rot) / Math.PI), t = Math.round(Math.abs(J.tw) / Math.PI); if (h !== J.hs || t !== J.ts) { J.hs = h; J.ts = t; comboShow() } }
@@ -1101,7 +1104,7 @@ const FLOAT = (() => {
 function entry() {
   const me = G.me, P = me.g.position, a = Math.abs(wrapA(me.pitch)), headDown = a > Math.PI / 2, err = headDown ? Math.PI - a : a, errD = Math.round(err * 180 / Math.PI);   // body line against straight up and down: head first at 180 is straight
   const pose = J.pose, omRev = Math.abs(J.L / (INERTIA[J.pose] || 1)) / TAU, spinning = !!J.held || omRev > 1, caught = !!J.held && errD > 20, twLeft = Math.abs(J.omt) / TAU > .4;
-  const stretch = (J.shape === 'head' || J.shape === 'feet') && !J.held && !J.twHeld, hMine = Math.round(Math.abs(J.rot - J.drv) / Math.PI);
+  const stretch = (J.shape === 'head' || J.shape === 'feet') && !J.held && !J.twHeld, hMine = Math.round(Math.abs(J.own) / Math.PI);
   let h = Math.round(Math.abs(J.rot) / Math.PI); while (h > hMine + 1) h -= 2;   // only the turns you flipped count: a roll HEAD or FEET did for you adds at most the half turn into a dive
   const t = Math.round(Math.abs(J.tw) / Math.PI), D = ddOf(h, t, headDown);
   // Jessie's lines: inside 15 is great, 15 to 30 is safe but lowish, past 30 is a dud, past 60 it stings,
@@ -1119,7 +1122,7 @@ function entry() {
   // the hit: how fast and how flat decides the splash, the sound and the shake
   const speed = J.vel.length(), flat = kind === 'cannon' ? .45 : Math.sin(Math.min(err, Math.PI / 2)), hit = clamp(speed / 16, 0, 1.2) * (.2 + .8 * flat);
   const pw = kind === 'cannon' ? 2.6 : rip ? .12 : kind === 'dive' || kind === 'pencil' ? .3 + hit * 1.6 + (stretch ? 0 : .4) : .7 + hit * 2.4;
-  const J5 = judge({ kind, errD, rip, omRev, twLeft, stretch, shape: J.shape, h, hm: hMine, pos: D.pos, pw, t, switches: J.switches, dd: D.dd, edge: J.edge || 0, power: J.power || 0, air: J.t, ranOff: J.how === 'stumble', bonked: J.bonked }), cards = J5.cards;
+  const J5 = judge({ kind, errD, rip, omRev, twLeft, stretch, shape: J.shape, h, hm: Math.min(hMine, h), pos: D.pos, pw, t, switches: J.switches, dd: D.dd, edge: J.edge || 0, power: J.power || 0, air: J.t, dist: Math.max(0, (J.z0 ?? LAUNCH.z) - P.z), headDown, ranOff: J.how === 'stumble', bonked: J.bonked }), cards = J5.cards;
   // landed on river traffic: a cannonball flips them, anything else just bounces off the tube
   const fl = FLOAT.hit(P), capsize = !!fl && kind === 'cannon', bonus = !fl ? 0 : capsize ? (fl.type === 'raft' ? 800 : 500) : 150;
   // capsizes pay Kudoken by how much damage: a raft beats a tube, every rider dumped counts, and a harder hit pays more (a 30 lb ulua pays about 30)
@@ -1158,22 +1161,26 @@ const ENTRY_CURVE = [[0, 10], [5, 9.9], [15, 9.5], [30, 7], [40, 3], [50, 1], [6
 function entryCurve(x) { for (let i = 1; i < ENTRY_CURVE.length; i++) { const [a, va] = ENTRY_CURVE[i - 1], [b, vb] = ENTRY_CURVE[i]; if (x <= b) return va + (vb - va) * (x - a) / (b - a) } return 0 }
 function judge(r) {
   const half = v => Math.round(clamp(v, 0, 10) * 2) / 2, r1 = v => Math.round(v * 10) / 10, sp = LANES[SPOT.id] || LANES.wailuku, K = r.kind, hurt = K === 'flop' || K === 'neck';
-  // takeoff: close to the edge, fast, high. Falling off is nothing.
-  const Tk = clamp(r.ranOff ? 0 : 10 * clamp((.45 * r.edge + .35 * r.power + .2 * clamp(r.air / sp.air, 0, 1)) / .85, 0, 1) - (r.bonked ? 3 : 0), 0, 10);   // a strong leap off the lip is a full takeoff
-  // Jessie's four segments, out of 10 on every card: takeoff 1, tricks 5, entry 3, splash 1.
-  // tricks: only the flips and twists you did yourself (a roll HEAD or FEET does for you doesn't count), more for each one you add
-  const hm = r.hm, pos = r.pos || 'tuck';
-  let Tr = hm * 1 + r.t * .75 + (hm >= 2 && r.t >= 1 ? .5 : 0) + (hm >= 2 ? (pos === 'straight' ? .5 : pos === 'pike' ? .25 : 0) * hm / 2 : 0);   // a half somersault is 1, a half twist .75, flips and twists together .5 more, pike and straight a little more
-  Tr -= r.switches * .25 + Math.min(1.5, Math.max(0, r.omRev - .3) * 1.5) + (r.twLeft ? .5 : 0) + (r.bonked ? 1 : 0);   // still spinning or twisting into the water, or switching positions mid-flip, takes some back
-  Tr = clamp(Tr, 0, 5); if (K === 'dud') Tr *= .3;
-  // entry: full 3 inside 15 degrees, tapped HEAD or FEET or not; 15 to 30 drops to 1.5; a dud (30 to 60) drops to nothing
-  const En = K === 'cannon' ? 0 : r.errD <= 15 ? 3 : r.errD <= 30 ? 3 - (r.errD - 15) / 15 * 1.5 : clamp(1.5 * (1 - (r.errD - 30) / 30), 0, 1.5);
-  // splash: a rip gets it all, a small splash most of it, a big one little
-  const Sp = r.rip ? 1 : clamp(1.1 - (r.pw || 0) * .7, 0, 1);
-  const Fl = Tr * 2;   // kept for the replay readout: tricks on a 0 to 10 scale
+  // Jessie's scoring, out of 100 and shown on every card out of 10: top run speed 10, how close to the edge you jumped 10,
+  // landing 30 (head first 30, feet first 20, cannonball 10, all at 0°), distance of the jump 10, tricks 40
+  const Run = r.ranOff ? 0 : 10 * clamp(r.power, 0, 1), Edge = r.ranOff ? 0 : 10 * clamp(r.edge, 0, 1);
+  const Dist = r.ranOff ? 0 : 10 * clamp(r.dist / (6.2 * sp.air), 0, 1);   // full marks for about the farthest a flat-out run and a strong leap can carry you at this spot
+  // landing: inside 15° is a great landing, 15 to 30 safe but lower, 30 to 60 a dud
+  const aF = x => x <= 15 ? 1 - x / 150 : x <= 30 ? .9 - (x - 15) / 15 * .4 : clamp(.5 - (x - 30) / 30 * .5, 0, .5);
+  const Land = K === 'cannon' ? 10 : hurt ? 0 : (K === 'dive' || (K === 'dud' && r.headDown) ? 30 : 20) * aF(r.errD);
+  // tricks: a full flip is one trick, a full twist is one trick (halves count half), your own flips only (a roll HEAD or FEET does for you doesn't count)
+  // 1 trick is worth up to 20, 2 up to 30, 3 or more up to 40; flips score best, flips with other tricks better still, tricks with no flips less
+  const hm = r.hm, pos = r.pos || 'tuck', fl = hm / 2, tw = r.t / 2, n = fl + tw;
+  const cap = n >= 3 ? 40 : n >= 2 ? 30 + 10 * (n - 2) : n >= 1 ? 20 + 10 * (n - 1) : 20 * n;
+  const q = fl >= 1 && tw >= .5 ? 1 : fl > 0 ? (pos === 'straight' ? .95 : pos === 'pike' ? .9 : .85) : .7;
+  let Tr = cap * q - r.switches * 2 - Math.min(12, Math.max(0, r.omRev - .3) * 12) - (r.twLeft ? 4 : 0) - (r.bonked ? 8 : 0);   // still spinning or twisting into the water, switching positions or clipping the rock takes some back
+  Tr = clamp(Tr, 0, 40); if (K === 'dud') Tr *= .3;
+  const Tk = (Run + Edge) / 2;   // for the judges' notes: 0 to 10
+  // each judge weighs the five parts their own way, out of 100; the five together average out to Jessie's split (run 10, edge 10, landing 30, distance 10, tricks 40)
+  const W = { erv: [5, 5, 45, 5, 40], dinny: [10, 25, 30, 10, 25], dia: [5, 5, 25, 10, 55], buffbot: [10, 5, 25, 5, 55], shockbot: [20, 10, 25, 20, 25] };
+  const f = [Run / 10, Edge / 10, Land / 30, Dist / 10, Tr / 40];
   const raw = JUDGES.map(([id]) => {
-    let v = K === 'cannon' ? Math.min(5, 3 + 1.5 * Tk / 10) : Tk / 10 + Tr + En + Sp;
-    if (K !== 'cannon') v += id === 'erv' ? (r.rip ? .3 : r.errD > 15 ? -.3 : 0) : id === 'dinny' && !r.ranOff ? (r.edge - .6) * .8 : id === 'dia' ? (Tr / 5 - .5) * .6 : id === 'buffbot' ? (hm >= 2 && r.t >= 1 ? .3 : 0) - (r.switches ? .3 : 0) : id === 'shockbot' ? (Tk / 10 - .6) * .8 : 0;   // each judge's own taste, a half point either way at most
+    let v = W[id].reduce((a, w, i) => a + w * f[i], 0) / 10;
     if (r.ranOff) v *= .2; if (hurt) v = 0; return half(v) });
   const dd = hurt ? 0 : r.ranOff || K === 'cannon' ? 1 : K === 'dud' ? Math.round((1 + (r.dd - 1) * .3) * 10) / 10 : r.dd;   // a dud keeps little of its difficulty; a cannonball and a fall keep none
   const notes = [
@@ -1183,7 +1190,7 @@ function judge(r) {
     hurt ? 'Ouch.' : K === 'cannon' ? 'Classic.' : r.dd >= 2.5 ? 'That dive is nasty!' : r.dd >= 1.7 ? 'Real dive. Respect.' : 'Clean style.',
     hurt ? 'Ooh, that hurt!' : Tk >= 8 ? 'Huge leap!' : Tk >= 5 ? 'Good pop.' : 'Run harder!'];
   const cards = JUDGES.map(([id, name, lane], i) => ({ id, name, lane, score: raw[i], note: notes[i], sign: id === 'dinny' }));
-  const out = { cards, dd, mult: 1, parts: { takeoff: r1(Tk / 10), tricks: r1(Tr), entry: r1(En), splash: r1(Sp), flight: r1(Fl) },
+  const out = { cards, dd, mult: 1, parts: { run: r1(Run), edge: r1(Edge), landing: r1(Land), distance: r1(Dist), tricks: r1(Tr), dist: r1(r.dist) },
     rescore() { const s = cards.map((c, i) => [c.score, i]).sort((a, b) => a[0] - b[0]), lo = s[0][1], hi = s[4][1]; cards.forEach((c, i) => c.drop = i === lo || i === hi); this.sum = cards.reduce((a, c, i) => i === lo || i === hi ? a : a + c.score, 0); this.total = Math.round(this.sum * dd * 10) / 10 } };
   out.rescore(); return out;
 }
